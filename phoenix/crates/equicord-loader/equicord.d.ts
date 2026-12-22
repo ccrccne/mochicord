@@ -380,7 +380,7 @@ declare namespace Equicord {
         commands?: readonly Equicord.SlashCommand[];
         /** Profile badges added while the plugin is running. */
         userProfileBadges?: readonly Equicord.ProfileBadge[];
-        /** Shown after names in member lists and the DM list, see equicord.memberListDecorators. */
+        /** Shown after names in member lists, the DM list and the Friends page, see equicord.memberListDecorators. */
         renderMemberListDecorator?: Equicord.MemberListDecoratorFactory;
         /** Render an icon next to the nickname in a user profile. */
         renderNicknameIcon?: Equicord.NicknameIconFactory;
@@ -987,7 +987,8 @@ declare namespace Equicord {
     }
 
     interface DecoratorProps {
-        type: "guild" | "dm";
+        /** "friend" is a row of the Friends page, which neither `onlyIn` value shows in. */
+        type: "guild" | "dm" | "friend";
         /** Missing in a group DM's list item. Only has an id when the user is not known yet. */
         user?: any;
         /** only present when this is a DM list item */
@@ -1389,7 +1390,7 @@ declare const equicord: {
         get(userId: string, guildId?: string): Equicord.ProfileBadge[];
         list(): Equicord.ProfileBadge[];
     };
-    /** Equicord's @api/MemberListDecorators: icons and text after names in member lists and the DM list. */
+    /** Equicord's @api/MemberListDecorators: icons and text after names in member lists, the DM list and the Friends page. */
     readonly memberListDecorators: {
         /** render is asked when a row shows, at most once a second for each row, and its answer shows right after. A promise is ignored. */
         addMemberListDecorator(identifier: string, render: Equicord.MemberListDecoratorFactory, onlyIn?: "guilds" | "dms"): void;

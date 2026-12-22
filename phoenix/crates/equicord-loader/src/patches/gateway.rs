@@ -8,6 +8,7 @@ use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 
 use super::locate::{FEW_CALLERS_SITES_MAX, functions_referencing};
+use crate::api::accounts;
 use crate::api::gateway::{self, GatewayOp, OutboundVerdict};
 use crate::log;
 use crate::utils::arguments::{self, Abi};
@@ -107,6 +108,14 @@ extern "C-unwind" fn detour(
         log("gateway: this session uses ETF, plugins will not see its events");
     }
     NOW.store(now, Ordering::Relaxed);
+    let shown = catch_unwind(|| accounts::arrived(session as usize, bytes)).unwrap_or(true);
+    if !shown {
+        // SAFETY: installed while the process is still starting, before any session exists.
+        let original: Handle = unsafe { std::mem::transmute(TRAMPOLINE.load(Ordering::Acquire)) };
+        let result = original(out, session, frame, wire, now, events);
+        let _ = catch_unwind(|| accounts::background(session as usize, bytes));
+        return result;
+    }
     let result = handle(out, session, frame, bytes, wire, now, events);
     local(session, now, events);
     result
@@ -141,7 +150,7 @@ fn handle(
 }
 
 fn local(session: *mut u8, now: u64, events: *mut u8) {
-    if ETF_SEEN.load(Ordering::Relaxed) || !gateway::has_local_frames() {
+    if ETF_SEEN.load(Ordering::Relaxed) || !gateway::has_local_frames() || !accounts::is_shown(session as usize) {
         return;
     }
     for _ in 0..gateway::LOCAL_QUEUE {

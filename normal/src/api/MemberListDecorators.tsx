@@ -21,7 +21,8 @@ import { Channel, User } from "@vencord/discord-types";
 import { JSX } from "react";
 
 export type DecoratorProps = {
-    type: "guild" | "dm";
+    /** "friend" is a row of the Friends page, which neither `onlyIn` value shows in */
+    type: "guild" | "dm" | "friend";
     user: User;
     /** only present when this is a DM list item */
     channel: Channel;
@@ -42,7 +43,7 @@ export function removeMemberListDecorator(identifier: string) {
     decoratorsFactories.delete(identifier);
 }
 
-export function __getDecorators(props: DecoratorProps, type: "guild" | "dm"): JSX.Element {
+export function __getDecorators(props: DecoratorProps, type: DecoratorProps["type"]): JSX.Element {
     const decorators = Array.from(
         decoratorsFactories.entries(),
         ([key, { render: Decorator, onlyIn }]) => {

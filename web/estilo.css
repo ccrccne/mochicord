@@ -63,7 +63,10 @@ button { cursor: pointer; }
 .elegir [aria-pressed="true"][data-ir="phoenix"] { background: var(--brasa); color: #4a1430; }
 .lema .cuantos { margin-top: .7rem; min-height: 1.6em; color: var(--texto); }
 
-.aviso { padding: 1.1rem 1rem; text-align: center; background: var(--cielo); }
+.aviso { padding: 2rem 1rem; text-align: center; background: var(--cielo); }
+.aviso p { max-width: 38rem; margin: .8rem auto 0; color: var(--suave); }
+.descargar { display: inline-block; padding: .8rem 2rem; border-radius: 2rem; background: var(--lila); color: #1d1450; font-weight: 700; font-size: 1.2rem; text-decoration: none; }
+.descargar:hover { background: var(--texto); color: #1d1450; }
 
 .propios, .buscador, .cambio, .preguntas { width: min(1080px, 100% - 2rem); margin: clamp(4rem, 9vw, 7rem) auto 0; }
 .cabeza { max-width: 38rem; }
@@ -132,7 +135,7 @@ footer a { margin: 0 .6rem; }
     #propios li { grid-template-columns: 1fr; }
     #propios em { justify-self: start; margin-top: .4rem; border-radius: 1.1rem 1.1rem 1.1rem .3rem; white-space: normal; }
     .cambio { grid-template-columns: 1fr; }
-    .barra nav a[href="#preguntas"] { display: none; }
+    .barra nav a:is([href="#preguntas"], [href="#descargar"]) { display: none; }
 }
 @media (max-width: 420px) {
     .barra nav a[href="#buscador"] { display: none; }

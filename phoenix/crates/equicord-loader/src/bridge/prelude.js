@@ -148,13 +148,13 @@
             type: row.type,
             user: userId ? equicord.stores.user(userId) ?? channel?.recipients?.[0] ?? { id: userId } : undefined,
             channel,
-            isOwner: dm ? undefined : row.isOwner,
+            isOwner: row.type === "guild" ? row.isOwner : undefined,
             guildId: row.guildId || undefined,
         };
         if (decorationAnswers.size > 4096) decorationAnswers.clear();
         const decorators = [];
         for (const [identifier, { render, onlyIn }] of memberDecorators) {
-            if ((onlyIn === "guilds" && dm) || (onlyIn === "dms" && !dm)) continue;
+            if (onlyIn && onlyIn !== `${row.type}s`) continue;
             const items = [guard(`member list decorator ${identifier}`, () => render(props))].flat().filter(item => item && typeof item === "object" && !(item instanceof Promise));
             decorationAnswers.set(decorationKey(row, identifier), items);
             decorators.push({

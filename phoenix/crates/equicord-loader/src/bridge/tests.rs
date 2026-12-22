@@ -9609,17 +9609,23 @@ fn a_member_list_decorator_shows_in_the_lists_it_is_for_and_gets_its_clicks() {
         owner: true,
     };
     let dm = Row::Dm { channel: 77 };
+    let friend = Row::Friend {
+        user: 848339671629299742,
+    };
     let texts = |row: Row| -> Vec<String> { for_row(row).into_iter().filter_map(|shown| shown.text).collect() };
+    assert!(texts(friend).is_empty());
     assert!(texts(member).is_empty());
     assert!(texts(dm).is_empty());
     let rows = json!({ "rows": [
         { "type": "guild", "guildId": "55", "userId": "1", "channelId": "", "isOwner": true },
         { "type": "dm", "guildId": "", "userId": "", "channelId": "77", "isOwner": false },
         { "type": "guild", "guildId": "55", "userId": "2", "channelId": "", "isOwner": false },
+        { "type": "friend", "guildId": "", "userId": "848339671629299742", "channelId": "", "isOwner": false },
     ] });
     rig.after("equicord:member-decorators", &rows.to_string());
     assert_eq!(texts(member), ["guild,1,,true,55", "guild only"]);
     assert_eq!(texts(dm), ["dm,848339671629299742,77,,", "dm only"]);
+    assert_eq!(texts(friend), ["friend,848339671629299742,,,"]);
     assert_eq!(for_row(member)[0].background, Some([0.0, 0.0, 1.0, 1.0]));
 
     let click = for_row(dm)[0].click.clone().unwrap();

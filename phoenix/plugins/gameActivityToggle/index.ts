@@ -4,6 +4,7 @@ import { definePluginSettings, Settings } from "@api/Settings";
 import { addUserAreaButton, openUserAreaButtonMenu, updateUserAreaButton } from "@api/UserArea";
 import { getUserSettingLazy, onUserSettingsChange } from "@api/UserSettings";
 import { Devs } from "@utils/constants";
+import { t } from "@utils/i18n";
 import definePlugin, { OptionType } from "@utils/types";
 
 const ShowCurrentGame = getUserSettingLazy<boolean>("status", "showCurrentGame")!;
@@ -46,7 +47,7 @@ function buttonState() {
         icon: settings.store.oldIcon
             ? "icons/Joystick.svg"
             : showGameActivity ? "equicord/user-area/game-controller.svg" : "equicord/user-area/game-controller-slash.svg",
-        tooltip: showGameActivity ? "Disable Game Activity" : "Enable Game Activity",
+        tooltip: t(showGameActivity ? "Disable Game Activity" : "Enable Game Activity"),
         slash: settings.store.oldIcon && !showGameActivity,
         contextMenu: true,
         redGlow: !showGameActivity,

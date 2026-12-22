@@ -23,7 +23,7 @@ import managedStyle from "./style.css?managed";
 
 export default definePlugin({
     name: "MemberListDecoratorsAPI",
-    description: "API to add decorators to member list (both in servers and DMs)",
+    description: "API to add decorators to member list (in servers, DMs and the friends list)",
     authors: [Devs.TheSun, Devs.Ven],
 
     managedStyle,
@@ -43,6 +43,13 @@ export default definePlugin({
             replacement: {
                 match: /decorators:(\i\.isSystemDM\(\)\?.{0,100}:null)/,
                 replace: "decorators:[Vencord.Api.MemberListDecorators.__getDecorators(arguments[0],'dm'),$1]"
+            }
+        },
+        {
+            find: ",showGuildTag:!0})",
+            replacement: {
+                match: /\(0,(\i)\.jsx\)\(\i\.\i,\{user:(\i),nick:.{0,200}?showGuildTag:!0\}\)/,
+                replace: "(0,$1.jsxs)(\"div\",{className:\"vc-friend-name\",children:[$&,Vencord.Api.MemberListDecorators.__getDecorators({user:$2},'friend')]})"
             }
         },
     ]

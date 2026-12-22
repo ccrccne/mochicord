@@ -13,3 +13,23 @@
 [class*="withDisplayNameStyles"] [class^="name"] {
     flex: initial;
 }
+
+.vc-friend-name {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+}
+
+/* Discord keeps room for the username it only shows on hover, so the decorators go before it */
+.vc-friend-name > :first-child {
+    display: contents;
+}
+
+.vc-friend-name > .vc-member-list-decorators-wrapper {
+    flex-shrink: 0;
+    order: 1;
+}
+
+.vc-friend-name [class*="discriminator"] {
+    order: 2;
+}

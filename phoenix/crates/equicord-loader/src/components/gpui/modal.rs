@@ -1004,6 +1004,60 @@ extern "C-unwind" fn detour_update_entity(
             orig(app, entity_id, type_name, type_len, data, vtable);
         }
     }
+    // The Workspace is no longer leased here, so its account can be read.
+    #[cfg(windows)]
+    if !entity_id.is_null()
+        && !type_name.is_null()
+        // SAFETY: as above, Phoenix passes the type name as a &str.
+        && unsafe { std::slice::from_raw_parts(type_name, type_len) } == WORKSPACE_TYPE.as_bytes()
+        && let Some(users) = crate::api::accounts::several()
+        // SAFETY: Phoenix's App and the live id it just updated.
+        && let Some(user) = unsafe { workspace_user(app, entity_id.read_unaligned(), &users) }
+    {
+        crate::api::accounts::show(user);
+    }
+}
+
+// Which of `users` owns the Workspace. Its session's user store names its own user and none of the others.
+#[cfg(windows)]
+unsafe fn workspace_user(app: *mut c_void, workspace: u64, users: &[u64]) -> Option<u64> {
+    const STORE: usize = 0x20;
+    const LINE: usize = 8;
+    unsafe extern "system" {
+        fn GetCurrentProcess() -> *mut c_void;
+        fn ReadProcessMemory(process: *mut c_void, at: usize, out: *mut u64, len: usize, read: *mut usize) -> i32;
+    }
+    let (&scope, avatars) = (SCOPE.get()?, AVATARS.get()?);
+    if app.is_null() || workspace == 0 {
+        return None;
+    }
+    let mut key = [0u64; 2];
+    eq_call_pair(&[app as u64, workspace], scope, &mut key);
+    let session: extern "C" fn(u64, u64, usize) -> usize = transmute(avatars.session);
+    let entry = session(key[0], key[1], app as usize);
+    if entry == 0 {
+        return None;
+    }
+    let store = ((entry + STORE) as *const usize).read();
+    let mut words = [0u64; 256];
+    // The size of the store is not known, so a part past its page fails to read instead of faulting.
+    for (index, line) in words.chunks_mut(LINE).enumerate() {
+        ReadProcessMemory(
+            GetCurrentProcess(),
+            store.wrapping_add(index * LINE * 8),
+            line.as_mut_ptr(),
+            LINE * 8,
+            std::ptr::null_mut(),
+        );
+    }
+    only_user(&words, users)
+}
+
+#[cfg(windows)]
+fn only_user(words: &[u64], users: &[u64]) -> Option<u64> {
+    let mut found = users.iter().copied().filter(|user| words.contains(user));
+    let user = found.next()?;
+    found.next().is_none().then_some(user)
 }
 
 fn update_workspace(app: *mut c_void, data: *mut c_void, vtable: &'static CallbackVtable) {
@@ -4417,6 +4471,14 @@ impl Gpui {
 mod tests {
     use super::*;
     use crate::utils::pins::{Offset, Pins, Size};
+
+    #[cfg(windows)]
+    #[test]
+    fn a_workspace_belongs_to_the_only_account_its_store_names() {
+        assert_eq!(super::only_user(&[7, 0, 42, 42, 9], &[41, 42]), Some(42));
+        assert_eq!(super::only_user(&[41, 42], &[41, 42]), None);
+        assert_eq!(super::only_user(&[0; 4], &[41, 42]), None);
+    }
 
     #[test]
     fn forgetting_modal_inputs_keeps_the_others() {

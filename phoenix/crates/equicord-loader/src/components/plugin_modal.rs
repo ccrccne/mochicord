@@ -648,7 +648,7 @@ pub fn on_closed() {
     emit_modal_close(closed);
 }
 
-fn apply_box_style(g: &Gpui, mut div: Div, node: &Value) -> Div {
+pub(crate) fn apply_box_style(g: &Gpui, mut div: Div, node: &Value) -> Div {
     let active = node["active"].as_bool() == Some(true);
     let hover = node["hover"].as_bool() == Some(true) || node["action"].as_str().is_some();
 

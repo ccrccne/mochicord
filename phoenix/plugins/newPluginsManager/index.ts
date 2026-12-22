@@ -3,6 +3,7 @@ import { Settings } from "@api/Settings";
 import { UserStore } from "@api/Stores";
 import { Devs } from "@utils/constants";
 import { openModal } from "@utils/modal";
+import { t } from "@utils/i18n";
 import { listPluginSettings } from "@utils/native";
 import definePlugin from "@utils/types";
 
@@ -29,7 +30,7 @@ function showChanges(changes: PluginChange[], known: PluginSettings): void {
         children: [
             {
                 type: "text",
-                text: "Review the plugins and settings added since your last visit.",
+                text: t("Review the plugins and settings added since your last visit."),
                 color: "muted",
                 size: 13,
             },
@@ -46,8 +47,8 @@ function showChanges(changes: PluginChange[], known: PluginSettings): void {
                 justify: "between",
                 flexShrink: 0,
                 children: [
-                    { type: "checkbox", label: "Don't show this again", value: hide, action: "hide" },
-                    { type: "button", id: "continue", label: "Continue", variant: "primary", action: "continue" },
+                    { type: "checkbox", label: t("Don't show this again"), value: hide, action: "hide" },
+                    { type: "button", id: "continue", label: t("Continue"), variant: "primary", action: "continue" },
                 ],
             },
         ],

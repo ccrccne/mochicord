@@ -98,7 +98,7 @@ pub fn enter(row: Row) {
     BUILDING.set(Some(row));
 }
 
-fn shown(row: Row) -> Vec<Decoration> {
+pub(super) fn shown(row: Row) -> Vec<Decoration> {
     if !gpui::is_ready() {
         return Vec::new();
     }
@@ -191,7 +191,7 @@ fn member_item_id(index: usize) -> Option<&'static str> {
     IDS.get(index, || format!("equicord-member-{index}"))
 }
 
-fn dm_item(g: &Gpui, index: usize, decoration: &Decoration) -> Div {
+pub(super) fn dm_item(g: &Gpui, index: usize, decoration: &Decoration) -> Div {
     let mut item = g.style(g.flex(g.div()), |style| {
         style.flex_shrink(0.0);
         style.put(style.layout.align_items, 4u8);

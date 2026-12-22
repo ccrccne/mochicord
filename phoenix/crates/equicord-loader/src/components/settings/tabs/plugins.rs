@@ -1475,6 +1475,9 @@ fn render_extension_node_at(
                     render_extension_node_at(g, next, slot, owner, id, child, depth + 1),
                 );
             }
+            if node["background"].is_string() {
+                container = crate::components::plugin_modal::apply_box_style(g, container, node);
+            }
             container
         }
         "card" => {

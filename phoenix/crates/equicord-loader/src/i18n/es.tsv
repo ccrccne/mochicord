@@ -76,7 +76,7 @@ Adds the ability to disable all message emojis except for a whitelisted set.	Ocu
 Adds the top role color anywhere possible	Muestra el color del rol principal donde sea posible
 Adds various fun and useful commands	Añade varios comandos divertidos y útiles
 Alert about messages from bots too	Avisar también de mensajes de bots
-Alerts	Avisos
+Alerts	Alertas
 Alerts you when someone writes the words you choose, and finds who wrote them before.	Te avisa cuando alguien escribe las palabras que elijas y busca quién las escribió antes.
 All logs have been cleared	Se borraron todos los registros
 Allows changing the (default) playback speed of media embeds	Permite cambiar la velocidad de reproducción de audios y videos
@@ -864,3 +864,12 @@ Review the plugins and settings added since your last visit.	Revisa los plugins 
 Don't show this again	No volver a mostrar
 Continue	Continuar
 NEW	NUEVO
+Welcome back! Click the button to go online. Click the X to stay idle until reload.	¡Hola de nuevo! Pulsa el botón para ponerte en línea, o la X para seguir ausente.
+Exit idle	Volver en línea
+Shows a purple Phoenix label in the title bar, so you can tell which Discord is open.	Muestra una etiqueta morada de Phoenix en la barra de arriba, para que sepas qué Discord tienes abierto.
+Calls	Llamadas
+Longest	Largos
+Disable Game Activity	Ocultar actividad de juego
+Enable Game Activity	Mostrar actividad de juego
+Message Logs	Registro de mensajes
+Open Logs	Abrir registro

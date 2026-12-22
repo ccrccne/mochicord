@@ -8,6 +8,7 @@ import { copyToClipboard } from "@utils/clipboard";
 import { Devs, EquicordDevs } from "@utils/constants";
 import { confirmAction, openModal } from "@utils/modal";
 import { showToast } from "@utils/native";
+import { t } from "@utils/i18n";
 import definePlugin, { OptionType } from "@utils/types";
 
 const LOGS_KEY = "loggedMessages";
@@ -1196,8 +1197,8 @@ definePlugin({
         icon: "icons/PaperClock.svg",
         render: () => settings.store.ShowLogsButton ? {
             icon: "icons/PaperClock.svg",
-            label: "Message Logs",
-            tooltip: "Open Logs",
+            label: t("Message Logs"),
+            tooltip: t("Open Logs"),
             onClick() {
                 openLogsModal();
             },

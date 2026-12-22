@@ -448,7 +448,7 @@ definePlugin({
         icon: "icons/PaperClock.svg",
         render: () => ({
             icon: "icons/PaperClock.svg",
-            tooltip: unseen ? `${t("Call log")} (${unseen})` : t("Call log"),
+            tooltip: unseen ? `${t("Calls")} (${unseen})` : t("Calls"),
             active: unseen > 0,
             color: unseen ? "brand" : "default",
             onClick: openWindow,

@@ -353,7 +353,7 @@ definePlugin({
         icon: "icons/Bell.svg",
         render: () => ({
             icon: "icons/Bell.svg",
-            tooltip: unseen ? `${t("Word alerts")} (${unseen})` : t("Word alerts"),
+            tooltip: unseen ? `${t("Alerts")} (${unseen})` : t("Alerts"),
             active: unseen > 0,
             color: unseen ? "brand" : "default",
             onClick: openWindow,

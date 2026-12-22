@@ -2016,6 +2016,27 @@ impl Gpui {
         }
     }
 
+    /// Every view being rendered now, from the window's root to the one on top.
+    #[cfg(all(windows, target_arch = "x86_64"))]
+    pub(crate) fn rendered_views(window: *mut c_void) -> Vec<u64> {
+        const DEEPEST: usize = 32;
+        let Some(&(_, _, [views, depth], _)) = DISMISS.get() else {
+            return Vec::new();
+        };
+        if window.is_null() {
+            return Vec::new();
+        }
+        let window = window.cast::<u8>();
+        // SAFETY: caller provides the live GPUI Window on its render thread.
+        unsafe {
+            let len = window.add(depth).cast::<usize>().read_unaligned();
+            let first = window.add(views).cast::<*const u64>().read_unaligned();
+            (len.saturating_sub(DEEPEST)..len)
+                .map(|index| first.add(index).read_unaligned())
+                .collect()
+        }
+    }
+
     pub(crate) fn active_render_view_id() -> u64 {
         Self::rendered_view_id(RENDER_WINDOW.load(Ordering::Relaxed) as *mut c_void)
     }

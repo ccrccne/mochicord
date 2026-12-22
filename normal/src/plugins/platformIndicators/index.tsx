@@ -112,6 +112,14 @@ function useEnsureOwnStatus(user: User) {
     clientStatuses[UserStore.getCurrentUser().id] = ownStatus;
 }
 
+const PLATFORM_ORDER = ["desktop", "web", "mobile", "embedded", "vr"];
+
+/** Icons keep the same order, whatever order Discord sends the platforms in. */
+function sortPlatforms(status: Record<string, string>) {
+    const rank = (platform: string) => (PLATFORM_ORDER.indexOf(platform) + 1) || PLATFORM_ORDER.length + 1;
+    return Object.entries(status).sort(([a], [b]) => rank(a) - rank(b));
+}
+
 interface PlatformIndicatorProps {
     user: User;
     isProfile?: boolean;
@@ -126,7 +134,7 @@ const PlatformIndicator = ({ user, isProfile, isMessage, isMemberList }: Platfor
     const status = useStateFromStores([PresenceStore], () => PresenceStore.getClientStatus(user.id));
     if (!status) return null;
 
-    const icons = Array.from(Object.entries(status), ([platform, status]) => (
+    const icons = Array.from(sortPlatforms(status), ([platform, status]) => (
         <PlatformIcon
             key={platform}
             platform={platform as DiscordPlatform}

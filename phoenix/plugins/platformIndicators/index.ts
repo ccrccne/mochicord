@@ -51,7 +51,11 @@ const STATUS_PRIORITY: Record<string, number> = {
 
 let removeStyle: (() => void) | undefined;
 
+// Icons keep this order, whatever order Discord sends the platforms in.
+const PLATFORM_ORDER = ["desktop", "web", "mobile", "embedded", "vr"];
+
 const platforms = new Map<string, Record<string, string>>(); // userId -> { desktop: "online", ... }
+const lastPlatforms = new Map<string, string[]>(); // Used while someone is online but Discord sends no platforms.
 
 function statusColor(status: string | undefined): string {
     switch (status) {
@@ -133,8 +137,15 @@ function recordClientStatus(userId: unknown, cs: Record<string, unknown> | undef
             active[k] = v;
         }
     }
-    if (Object.keys(active).length > 0) platforms.set(userId, active);
-    else platforms.delete(userId);
+    const names = Object.keys(active);
+    if (!names.length) {
+        platforms.delete(userId);
+        return;
+    }
+    const rank = (name: string) => (PLATFORM_ORDER.indexOf(name) + 1) || PLATFORM_ORDER.length + 1;
+    names.sort((a, b) => rank(a) - rank(b));
+    platforms.set(userId, Object.fromEntries(names.map(name => [name, active[name]])));
+    lastPlatforms.set(userId, names);
 }
 
 function recordOwnSessions(sessions: unknown, selfId?: string): void {
@@ -162,22 +173,23 @@ function getClientStatus(userId: string): Record<string, string> | undefined {
     const storePresence = PresenceStore.getPresence(userId);
     if (storePresence?.client_status && typeof storePresence.client_status === "object") {
         recordClientStatus(userId, storePresence.client_status);
-        return platforms.get(userId);
+        const current = platforms.get(userId);
+        if (current) return current;
     }
-    return undefined;
+    const status = storePresence?.status;
+    const last = lastPlatforms.get(userId);
+    if (!last || !(STATUS_PRIORITY[String(status)] > 0)) return undefined;
+    return Object.fromEntries(last.map(name => [name, String(status)]));
 }
 
 function recordMergedPresences(merged?: { friends?: any[]; guilds?: any[][] }): void {
     if (!merged || typeof merged !== "object") return;
-    if (Array.isArray(merged.friends)) {
-        for (const p of merged.friends) recordClientStatus(p?.user?.id ?? p?.user_id, p?.client_status);
+    // Friends go last, so what a guild says about one never replaces it.
+    for (const list of [...(merged.guilds ?? []), merged.friends]) {
+        if (!Array.isArray(list)) continue;
+        for (const p of list) recordClientStatus(p?.user?.id ?? p?.user_id, p?.client_status);
     }
-    if (Array.isArray(merged.guilds)) {
-        for (const gp of merged.guilds) {
-            if (!Array.isArray(gp)) continue;
-            for (const p of gp) recordClientStatus(p?.user?.id ?? p?.user_id, p?.client_status);
-        }
-    }
+    refreshMemberListDecorators();
 }
 
 definePlugin({
@@ -197,6 +209,7 @@ definePlugin({
         removeStyle?.();
         removeStyle = undefined;
         platforms.clear();
+        lastPlatforms.clear();
     },
 
     renderMemberListDecorator({ user }) {

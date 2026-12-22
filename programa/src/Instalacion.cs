@@ -24,6 +24,7 @@ namespace Mochicord
         static string EnEscritorio { get { return Path.Combine(Escritorio, "Mochicord.lnk"); } }
         static string EnInicio { get { return Path.Combine(MenuInicio, "Mochicord.lnk"); } }
 
+        public static bool TieneEscritorio { get { return File.Exists(EnEscritorio); } }
         public static bool YaEsta { get { return File.Exists(Programa); } }
         public static bool EsEsta { get { return string.Equals(Path.GetFullPath(Aqui), Path.GetFullPath(Programa), StringComparison.OrdinalIgnoreCase); } }
 

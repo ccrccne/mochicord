@@ -397,7 +397,7 @@ pub fn local(event: &str, data: String) -> Option<Verdict> {
 // Zero-allocation top-level JSON field peek for `"t"` (dispatch event name).
 // Returns `Some(Some(name))` when `"t":"EVENT"` is found cleanly, `Some(None)` when `"t":null`
 // (e.g. heartbeats/ACKs), or `None` to fall back to full `serde_json` parsing.
-fn peek_top_level_event(frame: &[u8]) -> Option<Option<&str>> {
+pub(crate) fn peek_top_level_event(frame: &[u8]) -> Option<Option<&str>> {
     let mut i = 0;
     let n = frame.len();
     while i < n && frame[i].is_ascii_whitespace() {

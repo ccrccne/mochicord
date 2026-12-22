@@ -1,7 +1,8 @@
+pub mod friends;
 pub mod header;
 pub mod rows;
 
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 use std::sync::{Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
@@ -23,6 +24,7 @@ const DEFAULT_SIZE: f32 = 16.0;
 pub enum Row {
     Member { guild: u64, user: u64, owner: bool },
     Dm { channel: u64 },
+    Friend { user: u64 },
 }
 
 impl Row {
@@ -34,6 +36,9 @@ impl Row {
             }),
             Row::Dm { channel } => json!({
                 "type": "dm", "guildId": "", "userId": "", "channelId": id(channel), "isOwner": false,
+            }),
+            Row::Friend { user } => json!({
+                "type": "friend", "guildId": "", "userId": id(user), "channelId": "", "isOwner": false,
             }),
         }
     }
@@ -49,6 +54,7 @@ impl Row {
             "dm" => Some(Row::Dm {
                 channel: id("channelId")?,
             }),
+            "friend" => Some(Row::Friend { user: id("userId")? }),
             _ => None,
         }
     }
@@ -120,7 +126,8 @@ impl Registration {
     fn shows_in(&self, row: Row) -> bool {
         !matches!(
             (self.only_in, row),
-            (Some(OnlyIn::Guilds), Row::Dm { .. }) | (Some(OnlyIn::Dms), Row::Member { .. })
+            (Some(OnlyIn::Guilds), Row::Dm { .. } | Row::Friend { .. })
+                | (Some(OnlyIn::Dms), Row::Member { .. } | Row::Friend { .. })
         )
     }
 }
@@ -145,7 +152,30 @@ fn registry() -> MutexGuard<'static, Registry> {
 }
 
 fn redraw() {
-    let _ = crate::plugin_api::notifications::on_app(Gpui::notify_current_view);
+    let _ = crate::plugin_api::notifications::on_app(|app| {
+        Gpui::notify_current_view(app);
+        // The Friends page keeps its rows as drawn until the views that drew them are told.
+        let views = friend_views().clone();
+        for view in views {
+            Gpui::notify_view(app, view);
+        }
+    });
+}
+
+// The views that drew Friends rows, with the ones around them.
+static FRIEND_VIEWS: Mutex<BTreeSet<u64>> = Mutex::new(BTreeSet::new());
+
+fn friend_views() -> MutexGuard<'static, BTreeSet<u64>> {
+    FRIEND_VIEWS.lock().unwrap_or_else(|err| err.into_inner())
+}
+
+#[cfg(all(windows, target_arch = "x86_64"))]
+fn drew_friends(views: impl IntoIterator<Item = u64>) {
+    let mut known = friend_views();
+    if known.len() >= MOST_ROWS {
+        known.clear();
+    }
+    known.extend(views.into_iter().filter(|&view| view != 0));
 }
 
 pub fn register(owner: &str, payload: &Value) -> Result<(), String> {
@@ -219,7 +249,8 @@ fn ask(rows: &[Row]) {
 pub fn refresh(user: Option<u64>) {
     let mut rows = Vec::new();
     for (&row, answers) in registry().answers.iter_mut().flatten() {
-        if matches!((user, row), (Some(user), Row::Member { user: shown, .. }) if user != shown) {
+        if matches!((user, row), (Some(user), Row::Member { user: shown, .. } | Row::Friend { user: shown }) if user != shown)
+        {
             continue;
         }
         answers.asked = Instant::now();

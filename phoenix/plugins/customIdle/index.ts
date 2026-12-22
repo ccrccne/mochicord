@@ -3,6 +3,7 @@ import { dismissNotice, getCurrentNotice, listNotices, showNotice } from "@api/N
 import { definePluginSettings } from "@api/Settings";
 import { PresenceStore } from "@api/Stores";
 import { Devs } from "@utils/constants";
+import { t } from "@utils/i18n";
 import definePlugin, { OptionType } from "@utils/types";
 
 const settings = definePluginSettings({
@@ -121,12 +122,12 @@ definePlugin({
                     d.afk = true;
                     d.since = idleSince;
                     const alreadyQueued =
-                        getCurrentNotice()?.message === BACK_ONLINE_MESSAGE ||
-                        listNotices().some(n => n.message === BACK_ONLINE_MESSAGE);
+                        getCurrentNotice()?.message === t(BACK_ONLINE_MESSAGE) ||
+                        listNotices().some(n => n.message === t(BACK_ONLINE_MESSAGE));
                     if (!remainNoticeId && !alreadyQueued) {
                         remainNoticeId = showNotice({
-                            message: BACK_ONLINE_MESSAGE,
-                            buttonText: "Exit idle",
+                            message: t(BACK_ONLINE_MESSAGE),
+                            buttonText: t("Exit idle"),
                             color: "DEFAULT",
                             callback: () => confirmBackOnline(),
                         });

@@ -266,6 +266,7 @@ fn on_attach() {
         status.push(patches::force_owner_crown::install(host));
         status.push(patches::clickable_roles::install(host));
         status.push(crate::plugin_api::member_list_decorators::rows::install(host));
+        status.push(crate::plugin_api::member_list_decorators::friends::install(host));
         status.push(patches::alt_krisp_switch::install(host));
         status.push(patches::advanced_permissions::install(host));
         status.push(patches::always_expand_profiles::install(host));
@@ -588,6 +589,18 @@ fn is_crash_reporter() -> bool {
     std::env::var_os("DISCORD_DESKTOP_CRASH_REPORTER").is_some()
 }
 
+// Phoenix restarts through a copy of itself that waits for the old process to end and
+// then opens the app. It gives up if that process is already gone, so attaching here,
+// which takes seconds, would leave Discord closed.
+#[cfg(windows)]
+fn is_helper(first: Option<std::ffi::OsString>) -> bool {
+    first.is_some_and(|arg| {
+        ["--phoenix-relaunch", "--phoenix-msix-relaunch", "--phoenix-speak"]
+            .iter()
+            .any(|flag| arg == *flag)
+    })
+}
+
 #[cfg(windows)]
 #[unsafe(no_mangle)]
 pub extern "system" fn DllMain(_module: *mut std::ffi::c_void, reason: u32, _reserved: *mut std::ffi::c_void) -> i32 {
@@ -598,6 +611,8 @@ pub extern "system" fn DllMain(_module: *mut std::ffi::c_void, reason: u32, _res
     } else if reason == DLL_PROCESS_ATTACH {
         if is_crash_reporter() {
             std::thread::spawn(|| log(CRASH_REPORTER_IDLE));
+        } else if is_helper(std::env::args_os().nth(1)) {
+            std::thread::spawn(|| log("this process is one of Phoenix's helpers, the loader stays idle"));
         } else if first_loader_in_this_process() {
             components::settings::tabs::startup_timings::enable_capture();
             patches::relaunch::wait_for_previous();
@@ -633,6 +648,13 @@ mod tests {
     fn only_the_first_loader_in_a_process_attaches() {
         assert!(super::first_loader_in_this_process());
         assert!(!super::first_loader_in_this_process());
+    }
+
+    #[test]
+    fn stays_idle_in_the_process_that_restarts_phoenix() {
+        assert!(super::is_helper(Some("--phoenix-relaunch".into())));
+        assert!(!super::is_helper(Some("--open-url".into())));
+        assert!(!super::is_helper(None));
     }
 }
 

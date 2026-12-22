@@ -531,7 +531,7 @@ namespace Mochicord
             Func<string, bool> pide = o => Array.IndexOf(opciones, o) >= 0;
             try
             {
-                if (pide("--instalar")) Instalacion.Instalar(false);
+                if (pide("--instalar")) Instalacion.Instalar(Instalacion.TieneEscritorio);
                 if (pide("--normal")) Discords.Abrir(Lado.Normal, true);
                 if (pide("--phoenix")) Discords.Abrir(Lado.Phoenix, true);
                 if (pide("--reparar")) Discords.Reparar();

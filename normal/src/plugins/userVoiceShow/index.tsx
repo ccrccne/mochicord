@@ -58,8 +58,9 @@ export default definePlugin({
             <VoiceChannelIndicator userId={userId} isProfile />
         );
     },
-    renderMemberListDecorator({ user }) {
-        if (!settings.store.showInMemberList) return null;
+    renderMemberListDecorator({ user, type }) {
+        // The friends list has its own indicator, next to the action buttons
+        if (!settings.store.showInMemberList || type === "friend") return null;
         return user == null ? null : <VoiceChannelIndicator userId={user.id} />;
 
     },

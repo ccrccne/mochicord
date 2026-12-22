@@ -662,8 +662,14 @@ fn record_presence(state: &mut ClientState, p: &Value) {
     }
     if !state.presences.contains_key(uid) {
         if state.presences.len() >= MAX_PRESENCES {
-            while let Some(oldest) = state.presence_order.pop_front() {
-                if state.presences.remove(&oldest).is_some() {
+            // Friends are listed in the Friends page all the time, so members of large guilds never push them out.
+            for _ in 0..state.presence_order.len() {
+                let Some(oldest) = state.presence_order.pop_front() else {
+                    break;
+                };
+                if matches!(state.relationships.get(&oldest), Some((Some(1), _))) {
+                    state.presence_order.push_back(oldest);
+                } else if state.presences.remove(&oldest).is_some() {
                     break;
                 }
             }
@@ -723,9 +729,68 @@ pub fn ingest(event: &str, data_json: &str) {
     {
         map.clear();
     }
-    with_state_mut(|state| match event {
+    with_state_mut(|state| apply(state, event, &data));
+}
+
+static PARKED: Mutex<Option<HashMap<u64, ClientState>>> = Mutex::new(None);
+
+/// Applies an event of an account the window doesn't show to the state kept aside for it.
+pub fn ingest_parked(user: u64, event: &str, data_json: &str) {
+    // Edits and deletions also change what is on screen, and the message is asked for again when its channel opens.
+    if matches!(event, "MESSAGE_UPDATE" | "MESSAGE_DELETE" | "MESSAGE_DELETE_BULK") {
+        return;
+    }
+    let Ok(data) = serde_json::from_str::<Value>(data_json) else {
+        return;
+    };
+    let mut parked = PARKED.lock().unwrap_or_else(|err| err.into_inner());
+    let state = parked.get_or_insert_default().entry(user).or_default();
+    apply(state, event, &data);
+}
+
+/// Keeps the state of the account shown until now aside and brings back that of the one shown next.
+#[cfg(any(windows, test))]
+pub fn switch_account(before: u64, now: u64) {
+    let mut parked = PARKED.lock().unwrap_or_else(|err| err.into_inner());
+    let parked = parked.get_or_insert_default();
+    let mut state = STATE.write().unwrap_or_else(|err| err.into_inner());
+    let next = parked.remove(&now);
+    if let Some(shown) = std::mem::replace(&mut *state, next)
+        && before != 0
+    {
+        parked.insert(before, shown);
+    }
+}
+
+/// The settings Phoenix sends with READY, for an account that was in the background.
+#[cfg(windows)]
+pub fn ingest_account_settings(ready: &str) {
+    if let Ok(data) = serde_json::from_str::<Value>(ready) {
+        crate::plugin_api::user_settings::ingest("READY", &data);
+        crate::plugin_api::frecency::ingest("READY", &data);
+    }
+}
+
+/// What READY_SUPPLEMENTAL says about friends, from the presences known now.
+#[cfg(any(windows, test))]
+pub fn friend_presences() -> String {
+    let friends = with_state(|state| {
+        join_json_array(
+            state
+                .presences
+                .iter()
+                .filter(|(id, _)| matches!(state.relationships.get(*id), Some((Some(1), _))))
+                .map(|(_, presence)| presence.as_ref()),
+        )
+    })
+    .unwrap_or_else(|| "[]".to_owned());
+    format!(r#"{{"merged_presences":{{"friends":{friends},"guilds":[]}},"guilds":[]}}"#)
+}
+
+fn apply(state: &mut ClientState, event: &str, data: &Value) {
+    match event {
         "READY" => {
-            state.read_states.ready(&data);
+            state.read_states.ready(data);
             state.users.clear();
             state.user_order.clear();
             state.guilds.clear();
@@ -778,7 +843,7 @@ pub fn ingest(event: &str, data_json: &str) {
                     let me = state
                         .me_id
                         .as_deref()
-                        .and_then(|me_id| ready_self_member(&data, index, me_id));
+                        .and_then(|me_id| ready_self_member(data, index, me_id));
                     record_guild(state, g, me);
                 }
             }
@@ -900,8 +965,8 @@ pub fn ingest(event: &str, data_json: &str) {
             if let Some(id) = data.get("id").and_then(Value::as_str) {
                 state.me_id = Some(id.to_owned());
             }
-            state.me = Some(compact(&data));
-            record_user(state, &data);
+            state.me = Some(compact(data));
+            record_user(state, data);
         }
         "SESSIONS_REPLACE" => {
             if let Some(first) = data.as_array().and_then(|arr| arr.first()) {
@@ -913,7 +978,7 @@ pub fn ingest(event: &str, data_json: &str) {
                 }
             }
         }
-        "GUILD_CREATE" | "GUILD_UPDATE" => record_guild(state, &data, None),
+        "GUILD_CREATE" | "GUILD_UPDATE" => record_guild(state, data, None),
         "GUILD_DELETE" => {
             if let Some(id) = data.get("id").and_then(Value::as_str) {
                 state.read_states.remove_guild(id);
@@ -943,10 +1008,10 @@ pub fn ingest(event: &str, data_json: &str) {
             }
         }
         "CHANNEL_CREATE" | "CHANNEL_UPDATE" | "THREAD_CREATE" | "THREAD_UPDATE" => {
-            record_channel(state, &data, None);
+            record_channel(state, data, None);
             if event == "THREAD_CREATE" {
                 let own = state.me_id.is_some() && state.me_id.as_deref() == data["owner_id"].as_str();
-                state.read_states.thread_created(&data, own);
+                state.read_states.thread_created(data, own);
             }
             if let (Some(cid), Some(gid)) = (
                 data.get("id").and_then(Value::as_str),
@@ -989,7 +1054,7 @@ pub fn ingest(event: &str, data_json: &str) {
                     record_user(state, u);
                 }
                 let kind = data.get("type").and_then(Value::as_u64);
-                state.relationships.insert(id.to_owned(), (kind, compact(&data)));
+                state.relationships.insert(id.to_owned(), (kind, compact(data)));
             }
         }
         "RELATIONSHIP_REMOVE" => {
@@ -997,8 +1062,8 @@ pub fn ingest(event: &str, data_json: &str) {
                 state.relationships.remove(id);
             }
         }
-        "VOICE_STATE_UPDATE" => record_voice_state(state, &data, None),
-        "PRESENCE_UPDATE" => record_presence(state, &data),
+        "VOICE_STATE_UPDATE" => record_voice_state(state, data, None),
+        "PRESENCE_UPDATE" => record_presence(state, data),
         "GUILD_MEMBER_LIST_UPDATE" => {
             for op in data["ops"].as_array().into_iter().flatten() {
                 for item in op["items"].as_array().into_iter().flatten().chain(op.get("item")) {
@@ -1050,10 +1115,10 @@ pub fn ingest(event: &str, data_json: &str) {
             let own = state.me_id.is_some() && state.me_id.as_deref() == data["author"]["id"].as_str();
             state
                 .read_states
-                .message(&data, own && data["type"].as_u64() != Some(46));
-            record_message(state, &data);
+                .message(data, own && data["type"].as_u64() != Some(46));
+            record_message(state, data);
         }
-        "MESSAGE_ACK" => state.read_states.ack(&data),
+        "MESSAGE_ACK" => state.read_states.ack(data),
         "MESSAGE_UPDATE" => {
             if let (Some(ch), Some(id)) = (
                 data.get("channel_id").and_then(Value::as_str),
@@ -1073,7 +1138,7 @@ pub fn ingest(event: &str, data_json: &str) {
                     reconcile_historical_message_fields(id, fields);
                 }
                 crate::api::gateway::supersede_message_patch(ch, id, data.as_object());
-                let cleared = clear_rendered_message_fields(id, &data);
+                let cleared = clear_rendered_message_fields(id, data);
                 if crate::plugin_api::message_accessories::invalidate(ch, id) || cleared {
                     crate::plugin_api::message_decorations::request_redraw();
                 }
@@ -1115,7 +1180,7 @@ pub fn ingest(event: &str, data_json: &str) {
             }
         }
         _ => {}
-    });
+    }
 }
 
 /// Fast zero-re-serialization JSON query interface called from QuickJS (`equicord.stores.*`).
@@ -2386,6 +2451,63 @@ mod tests {
                 }
             })
         );
+    }
+
+    #[test]
+    fn friends_stay_known_when_large_guilds_fill_the_presences() {
+        let _lock = LOCK.lock().unwrap_or_else(|err| err.into_inner());
+        reset();
+        let presence = |id: usize| json!({ "user_id": id.to_string(), "status": "online", "client_status": { "desktop": "online" } });
+        let friend = json!({ "id": "7", "type": 1, "user": { "id": "7", "username": "nobody" } });
+        ingest("READY", &json!({ "relationships": [friend] }).to_string());
+        let others: Vec<_> = (1000..1000 + MAX_PRESENCES + 50).map(presence).collect();
+        let supplemental = json!({ "merged_presences": { "friends": [presence(7)], "guilds": [others] } });
+        ingest("READY_SUPPLEMENTAL", &supplemental.to_string());
+        for id in 9000..9000 + MAX_PRESENCES {
+            ingest("PRESENCE_UPDATE", &presence(id).to_string());
+        }
+        with_state(|state| {
+            assert!(state.presences.contains_key("7"));
+            assert!(state.presences.len() <= MAX_PRESENCES);
+        });
+    }
+
+    #[test]
+    fn a_second_account_never_replaces_the_friends_of_the_one_shown() {
+        let _lock = LOCK.lock().unwrap_or_else(|err| err.into_inner());
+        reset();
+        let ready = |me: &str, friend: &str| {
+            json!({ "user": { "id": me, "username": "me" }, "relationships": [
+                { "id": friend, "type": 1, "user": { "id": friend, "username": "nobody" } }
+            ] })
+            .to_string()
+        };
+        let online = |friend: &str| {
+            json!({ "merged_presences": { "friends": [
+                { "user_id": friend, "status": "online", "client_status": { "mobile": "online" } }
+            ] } })
+            .to_string()
+        };
+        ingest("READY", &ready("71", "72"));
+        ingest("READY_SUPPLEMENTAL", &online("72"));
+        ingest_parked(81, "READY", &ready("81", "82"));
+        ingest_parked(81, "READY_SUPPLEMENTAL", &online("82"));
+        assert!(friend_presences().contains("\"72\""));
+        assert_eq!(query_json("presence", "82", ""), "null");
+
+        switch_account(71, 81);
+        assert!(friend_presences().contains("\"82\""));
+        assert!(query_json("me", "", "").contains("\"81\""));
+
+        // The first account goes on in the background and comes back as it was left.
+        ingest_parked(
+            71,
+            "PRESENCE_UPDATE",
+            r#"{"user":{"id":"72"},"status":"idle","client_status":{"web":"idle"}}"#,
+        );
+        switch_account(81, 71);
+        assert!(query_json("presence", "72", "").contains("idle"));
+        *PARKED.lock().unwrap() = None;
     }
 
     #[test]

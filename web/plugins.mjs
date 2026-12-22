@@ -45,7 +45,7 @@ const more = {
     FolderNotificationSettings: "Permite cambiar a la vez las notificaciones de todos los servidores de una carpeta.",
     ScreenRecorder: "Permite grabar tu pantalla y subir la grabación al canal.",
 };
-const skip = /API$|^(Settings|MochiHola|SupportHelper|EquicordHelper|ContributorBadges|UserpluginInstaller|WebpackTarball)$/;
+const skip = /API$|^(Settings|MochiHola|PhoenixSign|SupportHelper|EquicordHelper|ContributorBadges|UserpluginInstaller|WebpackTarball)$/;
 const list = [...new Set([...phoenix.keys(), ...normal.keys()])]
     .filter(name => !skip.test(name))
     .sort((a, b) => a.localeCompare(b, "en", { sensitivity: "base" }))
