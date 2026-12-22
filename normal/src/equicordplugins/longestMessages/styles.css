@@ -1,0 +1,344 @@
+/* Pestaña "Largos" en Amigos */
+.vc-longest-page {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    height: 100%;
+    box-sizing: border-box;
+    padding: 16px 30px 24px;
+    overflow-y: auto;
+}
+
+.vc-longest-title {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--header-primary, var(--text-strong));
+}
+
+.vc-longest-sub,
+.vc-longest-muted {
+    margin: 0;
+    font-size: 14px;
+    color: var(--text-muted);
+}
+
+.vc-longest-muted {
+    font-size: 12px;
+}
+
+/* Caja de "Leer mensajes anteriores" */
+.vc-longest-box {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px 14px;
+    border-radius: 10px;
+    background: color-mix(in srgb, #7cc8f8 12%, transparent);
+}
+
+.vc-longest-boxtitle {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--header-primary, var(--text-strong));
+}
+
+.vc-longest-line,
+.vc-longest-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.vc-longest-input,
+.vc-longest-select {
+    padding: 7px 10px;
+    border: 1px solid var(--border-subtle, transparent);
+    border-radius: 8px;
+    outline: none;
+    font-size: 14px;
+    color: var(--text-default, var(--text-normal));
+    background: var(--input-background, var(--background-tertiary));
+}
+
+.vc-longest-input {
+    flex: 1;
+    min-width: 140px;
+}
+
+.vc-longest-select {
+    max-width: 320px;
+    cursor: pointer;
+}
+
+/* La lista desplegable la dibuja Windows: colores fijos para que se lea bien. */
+.vc-longest-select option,
+.vc-longest-select optgroup {
+    color: #e3e5e8;
+    background: #1e1f22;
+}
+
+.vc-longest-select optgroup {
+    color: #7cc8f8;
+    font-weight: 700;
+}
+
+.vc-longest-select option:checked {
+    color: #0b3a57;
+    background: #9fd8fb;
+}
+
+.vc-longest-input:focus,
+.vc-longest-select:focus {
+    border-color: #7cc8f8;
+}
+
+.vc-longest-num {
+    flex: 0 0 70px;
+    min-width: 0;
+    width: 70px;
+}
+
+.vc-longest-btn {
+    padding: 7px 18px;
+    border: none;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    color: #fff;
+    background: #5bb4ee;
+}
+
+.vc-longest-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.vc-longest-stop {
+    background: #8a8f98;
+}
+
+.vc-longest-check {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    color: var(--text-muted);
+    cursor: pointer;
+}
+
+.vc-longest-status {
+    padding: 8px 10px;
+    border-radius: 8px;
+    font-size: 14px;
+    color: var(--text-default, var(--text-normal));
+    background: color-mix(in srgb, #7cc8f8 20%, transparent);
+}
+
+.vc-longest-link {
+    margin-left: 8px;
+    padding: 0;
+    border: none;
+    font-size: 12px;
+    cursor: pointer;
+    color: #5bb4ee;
+    background: none;
+    text-decoration: underline;
+}
+
+/* Míos / Para mí */
+.vc-longest-views {
+    display: flex;
+    gap: 8px;
+    padding-top: 4px;
+    border-top: 1px solid var(--border-subtle, var(--background-modifier-accent));
+}
+
+.vc-longest-views button {
+    padding: 6px 14px;
+    border: none;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    color: var(--text-muted);
+    background: transparent;
+}
+
+.vc-longest-views button:hover {
+    color: var(--text-default, var(--text-normal));
+    background: var(--background-modifier-hover);
+}
+
+.vc-longest-views .vc-longest-view-on {
+    color: #0b3a57;
+    background: #9fd8fb;
+}
+
+.vc-longest-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 4px 4px 10px;
+    border-radius: 14px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #0b3a57;
+    background: #9fd8fb;
+}
+
+.vc-longest-chip button {
+    width: 18px;
+    height: 18px;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    font-size: 14px;
+    line-height: 18px;
+    cursor: pointer;
+    color: #0b3a57;
+    background: transparent;
+}
+
+.vc-longest-chip button:hover {
+    background: rgb(255 255 255 / 50%);
+}
+
+/* Lista */
+.vc-longest-list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.vc-longest-empty {
+    padding: 16px 4px;
+    color: var(--text-muted);
+    font-size: 14px;
+    text-align: center;
+}
+
+.vc-longest-row {
+    display: flex;
+    gap: 10px;
+    padding: 8px;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+.vc-longest-row:hover {
+    background: var(--background-modifier-hover);
+}
+
+.vc-longest-rank {
+    flex-shrink: 0;
+    width: 28px;
+    padding-top: 9px;
+    font-size: 13px;
+    font-weight: 700;
+    text-align: right;
+    color: #5bb4ee;
+}
+
+.vc-longest-avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+
+.vc-longest-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.vc-longest-top {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.vc-longest-name {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--header-primary, var(--text-strong));
+}
+
+.vc-longest-tag {
+    padding: 0 6px;
+    border-radius: 8px;
+    font-size: 11px;
+    font-weight: 600;
+    color: #fff;
+    background: #8a8f98;
+}
+
+.vc-longest-len {
+    padding: 0 7px;
+    border-radius: 8px;
+    font-size: 11px;
+    font-weight: 700;
+    color: #0b3a57;
+    background: #9fd8fb;
+}
+
+.vc-longest-time {
+    margin-left: auto;
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+.vc-longest-place {
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+.vc-longest-content {
+    margin-top: 2px;
+    font-size: 14px;
+    color: var(--text-default, var(--text-normal));
+    white-space: pre-wrap;
+    word-break: break-word;
+    display: -webkit-box;
+    -webkit-line-clamp: 6;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.vc-longest-open {
+    display: block;
+    overflow: visible;
+}
+
+.vc-longest-row .vc-longest-link {
+    margin: 4px 0 0;
+}
+
+.vc-longest-more {
+    align-self: center;
+    margin-top: 8px;
+    padding: 6px 14px;
+    border: none;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    color: #0b3a57;
+    background: #9fd8fb;
+}
+
+/* Chats sin leer */
+.vc-longest-toread {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+
+.vc-longest-small {
+    padding: 4px 10px;
+    font-size: 13px;
+}

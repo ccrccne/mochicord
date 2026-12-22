@@ -1,0 +1,176 @@
+/* Botón con lupa en la lista de servidores */
+.vc-psearch-btn-wrap {
+    display: flex;
+    justify-content: center;
+    width: 100%;
+    margin-bottom: 8px;
+}
+
+.vc-psearch-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    cursor: pointer;
+    color: #7cc8f8;
+    background: var(--background-base-lower, var(--background-secondary));
+    transition: border-radius 0.15s, background 0.15s, color 0.15s;
+}
+
+.vc-psearch-btn:hover {
+    border-radius: 14px;
+    color: #fff;
+    background: #5bb4ee;
+}
+
+/* Ventana */
+.vc-psearch-input {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 10px 12px;
+    border: 1px solid var(--border-subtle, transparent);
+    border-radius: 8px;
+    outline: none;
+    font-size: 16px;
+    color: var(--text-default, var(--text-normal));
+    background: var(--input-background, var(--background-tertiary));
+}
+
+.vc-psearch-input:focus {
+    border-color: #7cc8f8;
+}
+
+.vc-psearch-list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-height: 120px;
+}
+
+.vc-psearch-empty {
+    padding: 16px 4px;
+    color: var(--text-muted);
+    font-size: 14px;
+    text-align: center;
+}
+
+.vc-psearch-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+.vc-psearch-active {
+    background: var(--background-modifier-hover);
+}
+
+.vc-psearch-avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+
+.vc-psearch-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.vc-psearch-name {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--header-primary, var(--text-strong));
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.vc-psearch-friend {
+    padding: 0 6px;
+    border-radius: 8px;
+    font-size: 11px;
+    font-weight: 600;
+    color: #0b3a57;
+    background: #9fd8fb;
+}
+
+.vc-psearch-blocked {
+    padding: 0 6px;
+    border-radius: 8px;
+    font-size: 11px;
+    font-weight: 600;
+    color: #fff;
+    background: #8a8f98;
+}
+
+.vc-psearch-sub {
+    font-size: 12px;
+    color: var(--text-muted);
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.vc-psearch-guilds {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-top: 4px;
+}
+
+.vc-psearch-guild {
+    width: 18px;
+    height: 18px;
+    border-radius: 6px;
+    flex-shrink: 0;
+}
+
+.vc-psearch-guild-text {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 8px;
+    overflow: hidden;
+    color: var(--text-default, var(--text-normal));
+    background: var(--background-modifier-accent);
+}
+
+.vc-psearch-more {
+    font-size: 11px;
+    color: var(--text-muted);
+}
+
+.vc-psearch-actions {
+    display: flex;
+    gap: 4px;
+    opacity: 0;
+    transition: opacity 0.1s;
+}
+
+.vc-psearch-row:hover .vc-psearch-actions,
+.vc-psearch-active .vc-psearch-actions {
+    opacity: 1;
+}
+
+.vc-psearch-actions button {
+    padding: 4px 8px;
+    border: none;
+    border-radius: 6px;
+    font-size: 12px;
+    cursor: pointer;
+    color: var(--text-default, var(--text-normal));
+    background: var(--background-modifier-accent);
+}
+
+.vc-psearch-actions button:hover {
+    color: #fff;
+    background: #5bb4ee;
+}

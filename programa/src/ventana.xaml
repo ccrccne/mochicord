@@ -1,0 +1,70 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Mochicord" Width="720" Height="480" ResizeMode="CanMinimize" WindowStartupLocation="CenterScreen"
+        FontFamily="Segoe UI" FontSize="14" Foreground="#23506E" UseLayoutRounding="True" TextOptions.TextFormattingMode="Display">
+  <Window.Background>
+    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#D3EFFD"/><GradientStop Color="#F6FCFF" Offset="1"/></LinearGradientBrush>
+  </Window.Background>
+  <Window.Resources>
+    <Style x:Key="Principal" TargetType="Button">
+      <Setter Property="Foreground" Value="White"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="FontSize" Value="15"/>
+      <Setter Property="Height" Value="42"/><Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+        <Border x:Name="f" Background="#1F78AD" CornerRadius="21" BorderThickness="2" BorderBrush="Transparent"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+        <ControlTemplate.Triggers>
+          <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="f" Property="Background" Value="#17638F"/></Trigger>
+          <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="f" Property="BorderBrush" Value="#23506E"/></Trigger>
+          <Trigger Property="IsEnabled" Value="False"><Setter TargetName="f" Property="Background" Value="#A9C4D4"/></Trigger>
+        </ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
+    </Style>
+    <Style x:Key="Enlace" TargetType="Button">
+      <Setter Property="Foreground" Value="#1C6A99"/><Setter Property="Cursor" Value="Hand"/><Setter Property="FontSize" Value="13"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+        <Border x:Name="f" Background="Transparent" CornerRadius="8" Padding="10,6"><ContentPresenter/></Border>
+        <ControlTemplate.Triggers>
+          <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="f" Property="Background" Value="#DDF1FC"/></Trigger>
+          <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="f" Property="Background" Value="#DDF1FC"/></Trigger>
+          <Trigger Property="IsEnabled" Value="False"><Setter Property="Foreground" Value="#8CA9BA"/></Trigger>
+        </ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
+    </Style>
+  </Window.Resources>
+  <Grid Margin="32,20,32,18">
+    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+    <DockPanel>
+      <Button x:Name="Idioma" DockPanel.Dock="Right" VerticalAlignment="Top" Style="{StaticResource Enlace}"/>
+      <Image x:Name="Mochi" Width="96" Height="96"/>
+      <StackPanel Margin="18,0,0,0" VerticalAlignment="Center">
+        <TextBlock Text="Mochicord" FontSize="30" FontWeight="Bold"/>
+        <TextBlock x:Name="Lema" FontSize="15" TextWrapping="Wrap"/>
+      </StackPanel>
+    </DockPanel>
+    <Grid Grid.Row="1" Margin="0,18,0,14">
+      <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="18"/><ColumnDefinition/></Grid.ColumnDefinitions>
+      <Border x:Name="TarjetaNormal" Background="White" CornerRadius="20" BorderThickness="2" BorderBrush="#C5E4F5" Padding="22,18">
+        <DockPanel LastChildFill="True">
+          <Button x:Name="AbrirNormal" DockPanel.Dock="Bottom" Style="{StaticResource Principal}"/>
+          <StackPanel>
+            <TextBlock x:Name="TituloNormal" FontSize="20" FontWeight="SemiBold"/>
+            <TextBlock x:Name="VersionNormal" FontSize="13" Foreground="#557A91" Margin="0,2,0,10"/>
+            <TextBlock x:Name="TextoNormal" TextWrapping="Wrap" LineHeight="20"/>
+          </StackPanel>
+        </DockPanel>
+      </Border>
+      <Border x:Name="TarjetaPhoenix" Grid.Column="2" Background="White" CornerRadius="20" BorderThickness="2" BorderBrush="#C5E4F5" Padding="22,18">
+        <DockPanel LastChildFill="True">
+          <Button x:Name="AbrirPhoenix" DockPanel.Dock="Bottom" Style="{StaticResource Principal}"/>
+          <StackPanel>
+            <TextBlock Text="Discord Phoenix" FontSize="20" FontWeight="SemiBold"/>
+            <TextBlock x:Name="VersionPhoenix" FontSize="13" Foreground="#557A91" Margin="0,2,0,10"/>
+            <TextBlock x:Name="TextoPhoenix" TextWrapping="Wrap" LineHeight="20"/>
+          </StackPanel>
+        </DockPanel>
+      </Border>
+    </Grid>
+    <TextBlock x:Name="Estado" Grid.Row="2" MinHeight="40" TextWrapping="Wrap" TextAlignment="Center" AutomationProperties.LiveSetting="Polite"/>
+    <WrapPanel Grid.Row="3" HorizontalAlignment="Center">
+      <Button x:Name="Accesos" Style="{StaticResource Enlace}"/>
+      <Button x:Name="SinMods" Style="{StaticResource Enlace}"/>
+      <Button x:Name="Quitar" Style="{StaticResource Enlace}"/>
+    </WrapPanel>
+  </Grid>
+</Window>

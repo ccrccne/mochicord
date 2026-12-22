@@ -177,7 +177,8 @@ fn assert_valid_ui_node(node: &Value, ctx: &str) {
                 assert_valid_ui_node(child, &format!("{ctx}.scroll[{i}]"));
             }
         }
-        "divider" | "heading" | "text" | "notice" | "icon" | "info_icon" | "tabs" | "avatar" | "badge" | "checkbox" => {}
+        "divider" | "heading" | "text" | "notice" | "icon" | "info_icon" | "tabs" | "avatar" | "badge" | "checkbox" => {
+        }
         "image" => assert!(node["src"].as_str().is_some(), "{ctx}: `image` missing `src`: {node}"),
         "code" | "markdown" => assert!(
             node["text"].as_str().is_some(),
@@ -10728,7 +10729,11 @@ fn word_alerts_keeps_whole_words_from_blocked_people_too() {
         ("w1", "200", "two RAFFLES today"),
         ("w2", "200", "waraffleword"),
         ("w3", "100", "my own raffle"),
-        ("w4", "300", "\u{1d4fb}\u{1d4ea}\u{1d4ef}\u{1d4ef}\u{1d4f5}\u{1d4ee} and cafe"),
+        (
+            "w4",
+            "300",
+            "\u{1d4fb}\u{1d4ea}\u{1d4ef}\u{1d4ef}\u{1d4f5}\u{1d4ee} and cafe",
+        ),
     ] {
         let author = json!({ "id": author, "username": format!("user{author}") });
         let message =
@@ -10744,11 +10749,20 @@ fn word_alerts_keeps_whole_words_from_blocked_people_too() {
     };
     let alerts = saved["alerts"].as_array().unwrap();
     assert_eq!(alerts.len(), 2, "{saved}");
-    assert_eq!((&alerts[0]["id"], words(&alerts[0])), (&json!("w4"), vec!["raffle".to_owned(), "caf\u{e9}".to_owned()]));
-    assert_eq!((&alerts[1]["id"], words(&alerts[1])), (&json!("w1"), vec!["raffle".to_owned()]));
+    assert_eq!(
+        (&alerts[0]["id"], words(&alerts[0])),
+        (&json!("w4"), vec!["raffle".to_owned(), "caf\u{e9}".to_owned()])
+    );
+    assert_eq!(
+        (&alerts[1]["id"], words(&alerts[1])),
+        (&json!("w1"), vec!["raffle".to_owned()])
+    );
     rig.click("header_bar", "WordAlerts", "WordAlerts", json!({}));
     let window = opened_with("two RAFFLES today").to_string();
-    assert!(window.contains("Sky \u{203a} #general") && window.contains("blocked"), "{window}");
+    assert!(
+        window.contains("Sky \u{203a} #general") && window.contains("blocked"),
+        "{window}"
+    );
     crate::api::state::reset();
 }
 
@@ -10788,6 +10802,9 @@ fn longest_messages_keeps_what_you_write_and_what_is_written_to_you() {
     assert_eq!(kept[0]["length"], 239);
     rig.click("header_bar", "LongestMessages", "LongestMessages", json!({}));
     let window = opened_with("239 characters").to_string();
-    assert!(window.contains("DM with alice") && window.contains("Messages: 2"), "{window}");
+    assert!(
+        window.contains("DM with alice") && window.contains("Messages: 2"),
+        "{window}"
+    );
     crate::api::state::reset();
 }

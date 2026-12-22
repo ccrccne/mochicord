@@ -1,0 +1,323 @@
+/* Pestaña "Llamadas" en Amigos */
+.vc-calllog-tablabel {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.vc-calllog-tabbadge {
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    box-sizing: border-box;
+    border-radius: 8px;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 16px;
+    text-align: center;
+    color: #fff;
+    background: var(--status-danger, #f23f43);
+}
+
+.vc-calllog-page {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    height: 100%;
+    box-sizing: border-box;
+    padding: 16px 30px 24px;
+    overflow-y: auto;
+}
+
+.vc-calllog-title {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--header-primary, var(--text-strong));
+}
+
+.vc-calllog-sub,
+.vc-calllog-muted {
+    margin: 0;
+    font-size: 14px;
+    color: var(--text-muted);
+}
+
+.vc-calllog-muted {
+    font-size: 12px;
+}
+
+/* Servidores */
+.vc-calllog-guilds {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+
+.vc-calllog-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 4px 2px 4px;
+    border-radius: 14px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #0b3a57;
+    background: #9fd8fb;
+}
+
+.vc-calllog-chip img {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+}
+
+.vc-calllog-chip button {
+    width: 18px;
+    height: 18px;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    font-size: 14px;
+    line-height: 18px;
+    cursor: pointer;
+    color: #0b3a57;
+    background: transparent;
+}
+
+.vc-calllog-chip button:hover {
+    background: rgb(255 255 255 / 50%);
+}
+
+.vc-calllog-select,
+.vc-calllog-input {
+    padding: 6px 10px;
+    border: 1px solid var(--border-subtle, transparent);
+    border-radius: 8px;
+    outline: none;
+    font-size: 13px;
+    color: var(--text-default, var(--text-normal));
+    background: var(--input-background, var(--background-tertiary));
+}
+
+.vc-calllog-input {
+    flex: 1;
+    min-width: 140px;
+}
+
+.vc-calllog-input:focus,
+.vc-calllog-select:focus {
+    border-color: #7cc8f8;
+}
+
+.vc-calllog-check {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    color: var(--text-muted);
+    cursor: pointer;
+}
+
+/* Cajas: ahora en llamada y tiempo por persona */
+.vc-calllog-box {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    font-size: 14px;
+    color: var(--text-default, var(--text-normal));
+    background: color-mix(in srgb, #7cc8f8 14%, transparent);
+}
+
+.vc-calllog-live {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin-top: 4px;
+}
+
+.vc-calllog-live-person,
+.vc-calllog-person {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-left: 8px;
+}
+
+.vc-calllog-incall {
+    padding: 0 6px;
+    border-radius: 8px;
+    font-size: 11px;
+    font-weight: 700;
+    color: #fff;
+    background: #4ade80;
+}
+
+/* Barra de días */
+.vc-calllog-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    padding-top: 6px;
+    border-top: 1px solid var(--border-subtle, var(--background-modifier-accent));
+}
+
+.vc-calllog-bar button {
+    padding: 6px 12px;
+    border: none;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    color: var(--text-muted);
+    background: transparent;
+}
+
+.vc-calllog-bar button:hover {
+    color: var(--text-default, var(--text-normal));
+    background: var(--background-modifier-hover);
+}
+
+.vc-calllog-bar .vc-calllog-on {
+    color: #0b3a57;
+    background: #9fd8fb;
+}
+
+/* Lista */
+.vc-calllog-list {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+}
+
+.vc-calllog-day {
+    margin: 10px 0 4px;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: var(--text-muted);
+}
+
+.vc-calllog-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 8px;
+    border-radius: 8px;
+    font-size: 14px;
+    color: var(--text-default, var(--text-normal));
+}
+
+.vc-calllog-row:hover {
+    background: var(--background-modifier-hover);
+}
+
+.vc-calllog-flags,
+.vc-calllog-emoji-row {
+    opacity: 0.85;
+}
+
+.vc-calllog-icon {
+    width: 18px;
+    text-align: center;
+    flex-shrink: 0;
+}
+
+.vc-calllog-avatar {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    cursor: pointer;
+}
+
+.vc-calllog-text {
+    flex: 1;
+    min-width: 0;
+}
+
+.vc-calllog-name {
+    font-weight: 600;
+    cursor: pointer;
+    color: var(--header-primary, var(--text-strong));
+}
+
+.vc-calllog-name:hover {
+    text-decoration: underline;
+}
+
+.vc-calllog-channel {
+    font-weight: 600;
+    color: #5bb4ee;
+}
+
+.vc-calllog-dur {
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+.vc-calllog-quick {
+    margin-left: 6px;
+    padding: 0 6px;
+    border-radius: 8px;
+    font-size: 11px;
+    font-weight: 700;
+    color: #0b3a57;
+    background: #fde68a;
+}
+
+.vc-calllog-time {
+    flex-shrink: 0;
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+.vc-calllog-emoji {
+    width: 20px;
+    height: 20px;
+    vertical-align: middle;
+}
+
+.vc-calllog-play {
+    margin-left: 8px;
+    padding: 1px 8px;
+    border: none;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    color: #0b3a57;
+    background: #9fd8fb;
+}
+
+.vc-calllog-gap {
+    margin: 4px 0;
+    padding: 6px 10px;
+    border-radius: 8px;
+    font-size: 13px;
+    color: var(--text-muted);
+    background: var(--background-modifier-hover);
+}
+
+.vc-calllog-empty {
+    padding: 16px 4px;
+    color: var(--text-muted);
+    font-size: 14px;
+    text-align: center;
+}
+
+.vc-calllog-clear {
+    align-self: center;
+    margin-top: 8px;
+    padding: 6px 12px;
+    border: none;
+    border-radius: 8px;
+    font-size: 13px;
+    cursor: pointer;
+    color: var(--text-muted);
+    background: var(--background-modifier-hover);
+}

@@ -1,0 +1,184 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.IO.Compression;
+using System.Text;
+
+namespace Mochicord
+{
+    /// <summary>Prueba el cambio de Discord con carpetas de mentira. No toca el Discord de verdad.</summary>
+    static class Pruebas
+    {
+        static string raiz;
+        static readonly List<string> abiertos = new List<string>();
+        static int fallos;
+
+        static void Es(object real, object esperado, string que)
+        {
+            if (Equals(real, esperado)) return;
+            fallos++;
+            Console.WriteLine("  FALLA " + que + ": esperaba <" + esperado + "> y salió <" + real + ">");
+        }
+
+        static void Texto(string ruta, string texto)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(ruta));
+            File.WriteAllText(ruta, texto, new UTF8Encoding(false));
+        }
+
+        static string D(params string[] partes) { return Path.Combine(Rutas.Discord, Path.Combine(partes)); }
+
+        static void Nuevo(bool conVencord)
+        {
+            if (raiz != null) Directory.Delete(raiz, true);
+            raiz = Path.Combine(Path.GetTempPath(), "mochicord-prueba-" + Guid.NewGuid().ToString("N"));
+            Rutas.Local = Path.Combine(raiz, "Local ñ");
+            Rutas.Roaming = Path.Combine(raiz, "Roaming");
+            abiertos.Clear();
+            Texto(D("Discord.exe"), "lanzador");
+            Texto(D("launcher_settings.toml"), "phoenix_retry = \"requested\"\ndistribution = \"phoenix\"\n");
+            Texto(D("app-1.0.9", "Discord.exe"), ""); Texto(D("app-1.0.9", "resources", "app.asar"), "viejo");
+            Texto(D("app-1.0.10", "Discord.exe"), "");
+            Texto(D("app-1.0.10", "resources", conVencord ? "_app.asar" : "app.asar"), "original");
+            Texto(D("phoenix-2.0.5", "Discord.exe"), "fenix"); Texto(D("phoenix-2.0.5", "discord-packaging.json"), "{}");
+            Texto(D("phoenix-2.0.6", "a-medias.tmp"), "");
+            if (!conVencord) return;
+            Texto(D("app-1.0.10", "resources", "app.asar"), "vencord");
+            Texto(Path.Combine(Rutas.AjustesVencord, "settings.json"),
+                "{\"useQuickCss\":true,\"cloud\":{\"authenticated\":true},\"plugins\":{\"Uno\":{\"enabled\":true,\"texto\":\"café 🌟\",\"modo\":7},\"SoloNormal\":{\"enabled\":true}}}");
+            Texto(Path.Combine(Rutas.AjustesVencord, "quickCss.css"), "a{}");
+        }
+
+        static byte[] Carga()
+        {
+            using (var m = new MemoryStream())
+            {
+                using (var zip = new ZipArchive(m, ZipArchiveMode.Create, true))
+                    foreach (var par in new Dictionary<string, string> {
+                        { "normal/patcher.js", "js" }, { "phoenix/mochicord-inject.exe", "exe" },
+                        { "plugins.json", "{\"Uno\":{\"normal\":false,\"phoenix\":false,\"ajustes\":{\"texto\":\"string\",\"modo\":[1,2],\"num\":\"number\"}},\"Dos\":{\"normal\":false,\"phoenix\":true,\"ajustes\":{}}}" } })
+                        using (var s = new StreamWriter(zip.CreateEntry(par.Key).Open())) s.Write(par.Value);
+                return m.ToArray();
+            }
+        }
+
+        static object N(string plugin, string clave)
+        {
+            object p, v;
+            var plugins = (Dictionary<string, object>)Ajustes.Leer(Rutas.AjustesNormal)["plugins"];
+            return plugins.TryGetValue(plugin, out p) && ((Dictionary<string, object>)p).TryGetValue(clave, out v) ? v : null;
+        }
+
+        static object P(string clave)
+        {
+            object v;
+            return Ajustes.Leer(Rutas.AjustesPhoenix).TryGetValue("plugins." + clave, out v) ? v : null;
+        }
+
+        static void CambiarPhoenix(string clave, object valor)
+        {
+            var d = Ajustes.Leer(Rutas.AjustesPhoenix); d["plugins." + clave] = valor; Ajustes.Escribir(Rutas.AjustesPhoenix, d);
+        }
+
+        static void CambiarNormal(string plugin, string clave, object valor)
+        {
+            var d = Ajustes.Leer(Rutas.AjustesNormal);
+            ((Dictionary<string, object>)((Dictionary<string, object>)d["plugins"])[plugin])[clave] = valor; Ajustes.Escribir(Rutas.AjustesNormal, d);
+        }
+
+        static void IdaYVuelta()
+        {
+            Nuevo(true);
+            string vencord = File.ReadAllText(Path.Combine(Rutas.AjustesVencord, "settings.json"));
+            Es(Discords.VersionDe(Lado.Normal), "1.0.10", "versión normal");
+            Es(Discords.VersionDe(Lado.Phoenix), "2.0.5", "una versión a medias no cuenta");
+            Es(Discords.Elegido(), Lado.Phoenix, "elegido");
+
+            Es(Discords.Abrir(Lado.Phoenix, true), null, "abrir phoenix");
+            Es(abiertos[0], "mochicord-inject.exe||True", "phoenix se abre con Mochicord");
+            Es(P("Uno.enabled"), true, "plugin de Vencord en Phoenix");
+            Es(P("Uno.texto"), "café 🌟", "ajuste con acentos y emoji");
+            Es(P("Uno.modo"), null, "opción que no existe allá");
+            Es(P("Dos.enabled"), false, "lo que ella tenía apagado sigue apagado");
+            Es(P("SoloNormal.enabled"), null, "plugin que Phoenix no tiene");
+            Es(Ajustes.Leer(Rutas.AjustesNormal).ContainsKey("cloud"), false, "sin nube");
+            Es(File.ReadAllText(D("app-1.0.10", "resources", "app.asar")), "vencord", "phoenix no toca el normal");
+
+            CambiarPhoenix("Uno.enabled", false); CambiarPhoenix("Uno.modo", 2); CambiarPhoenix("Dos.enabled", true); CambiarPhoenix("Uno.num", 1.5);
+            Discords.Abrir(Lado.Normal, true);
+            Es(abiertos[1], "Discord.exe||False", "normal se abre con su lanzador");
+            Es(File.ReadAllText(D("launcher_settings.toml")), "phoenix_retry = \"requested\"\ndistribution = \"app\"\n", "elección guardada");
+            Es(N("Uno", "enabled"), false, "apagado en Phoenix, apagado en normal");
+            Es(N("Uno", "modo"), 2, "opción cambiada"); Es(N("Dos", "enabled"), true, "encendido en Phoenix");
+            Es(N("Uno", "num").ToString() == "1.5" || N("Uno", "num").ToString() == "1,5", true, "decimal");
+            Es(N("SoloNormal", "enabled"), true, "los que solo sirven en normal no se pierden");
+            Es(File.ReadAllText(D("app-1.0.10", "resources", "app.asar", "index.js")).StartsWith("require("), true, "cargador puesto");
+            Es(File.ReadAllText(D("app-1.0.10", "resources", "_app.asar")), "original", "original intacto");
+
+            CambiarNormal("Uno", "enabled", true); CambiarPhoenix("Uno.texto", "otro");
+            Discords.Abrir(Lado.Phoenix, true);
+            Es(P("Uno.enabled"), true, "vuelta: encendido"); Es(N("Uno", "texto"), "otro", "cambios en los dos lados se juntan");
+
+            CambiarNormal("Uno", "texto", "A"); CambiarPhoenix("Uno.texto", "B");
+            File.SetLastWriteTimeUtc(Rutas.AjustesNormal, DateTime.UtcNow.AddHours(-1));
+            Discords.Abrir(Lado.Normal, true);
+            Es(N("Uno", "texto"), "B", "si chocan gana el más reciente");
+
+            Discords.Abrir(Lado.Normal, false);
+            Es(abiertos[abiertos.Count - 1], "Discord.exe|--vanilla|False", "abrir sin Mochicord");
+            Es(File.ReadAllText(Path.Combine(Rutas.AjustesVencord, "settings.json")), vencord, "Vencord intacto");
+            Discords.Quitar();
+            Es(File.ReadAllText(D("app-1.0.10", "resources", "app.asar")), "vencord", "al quitar vuelve Vencord");
+            Es(File.ReadAllText(D("app-1.0.10", "resources", "_app.asar")), "original", "original tras quitar");
+            Es(File.Exists(Rutas.AjustesNormal), true, "ajustes guardados al quitar");
+        }
+
+        static void SinVencord()
+        {
+            Nuevo(false);
+            Discords.Abrir(Lado.Normal, true); Discords.Abrir(Lado.Normal, true);
+            Es(File.ReadAllText(D("app-1.0.10", "resources", "_app.asar")), "original", "original guardado");
+            // Discord se actualiza: aparece una versión nueva sin Mochicord.
+            Texto(D("app-1.0.11", "Discord.exe"), ""); Texto(D("app-1.0.11", "resources", "app.asar"), "nuevo");
+            Discords.Abrir(Lado.Normal, true);
+            Es(File.Exists(D("app-1.0.11", "resources", "app.asar", "index.js")), true, "se vuelve a poner tras actualizar");
+            Discords.Quitar();
+            Es(File.ReadAllText(D("app-1.0.10", "resources", "app.asar")), "original", "quitar versión vieja");
+            Es(File.ReadAllText(D("app-1.0.11", "resources", "app.asar")), "nuevo", "quitar versión nueva");
+            Es(File.Exists(D("app-1.0.11", "resources", "_app.asar")), false, "sin restos");
+        }
+
+        static void Problemas()
+        {
+            Nuevo(true);
+            Texto(Rutas.AjustesPhoenix, "{roto");
+            Es(Discords.Abrir(Lado.Phoenix, true), "sin-copiar", "ajustes dañados: abre y avisa");
+            Es(File.ReadAllText(Rutas.AjustesPhoenix), "{roto", "no pisa el archivo dañado");
+            Directory.Delete(D("phoenix-2.0.5"), true);
+            string error = null;
+            try { Discords.Abrir(Lado.Phoenix, true); } catch (Aviso e) { error = e.Message; }
+            Es(error, "sin-phoenix", "sin Phoenix");
+            Es(Discords.Elegido(), Lado.Phoenix, "un error no cambia la elección");
+            Discords.Arrancar = (a, b, c) => "fallo";
+            error = null;
+            try { Discords.Abrir(Lado.Normal, true); } catch (Aviso e) { error = e.Message; }
+            Es(error, "no-abre", "Discord no abre");
+            foreach (string clave in new[] { "no-abre", "sin-phoenix", "sin-normal", "no-cierra", "falta-original", "sin-copiar" }) Es(Textos.Existe(clave), true, "texto " + clave);
+        }
+
+        static int Main()
+        {
+            Discords.Carga = Carga;
+            Func<string, string, bool, string> anotar = (programa, argumentos, esperar) => { abiertos.Add(Path.GetFileName(programa) + "|" + argumentos + "|" + esperar); return null; };
+            foreach (Action prueba in new Action[] { IdaYVuelta, SinVencord, Problemas })
+            {
+                Discords.Arrancar = anotar;
+                int antes = fallos;
+                try { prueba(); } catch (Exception e) { fallos++; Console.WriteLine(e); }
+                Console.WriteLine((fallos == antes ? "OK    " : "FALLA ") + prueba.Method.Name);
+            }
+            Directory.Delete(raiz, true);
+            return fallos == 0 ? 0 : 1;
+        }
+    }
+}

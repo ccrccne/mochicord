@@ -8,6 +8,8 @@ A Discord mod with plugins and themes, for regular Discord and Discord Phoenix.
 
 > **In development.** There is no version to download yet.
 
+- `programa/`: the Windows app. It opens either Discord with Mochicord and keeps your plugins in sync.
+- `normal/`: the version for regular Discord.
 - `phoenix/`: the version for Discord Phoenix.
 - `docs/`: design and work plan.
 
@@ -21,6 +23,8 @@ Un mod de Discord con plugins y temas, para el Discord normal y Discord Phoenix.
 
 > **En desarrollo.** Todavía no hay una versión para descargar.
 
+- `programa/`: el programa para Windows. Abre cualquiera de los dos Discord con Mochicord y mantiene iguales tus plugins.
+- `normal/`: la versión para el Discord normal.
 - `phoenix/`: la versión para Discord Phoenix.
 - `docs/`: diseño y plan de trabajo.
 

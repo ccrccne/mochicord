@@ -1,0 +1,267 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.IO.Compression;
+using System.Linq;
+using System.Reflection;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.RegularExpressions;
+using System.Threading;
+using System.Web.Script.Serialization;
+
+namespace Mochicord
+{
+    enum Lado { Normal, Phoenix }
+
+    /// <summary>Un error que se le puede mostrar tal cual a la persona.</summary>
+    class Aviso : Exception { public Aviso(string clave) : base(clave) { } }
+
+    static class Discords
+    {
+        /// <summary>Las pruebas la cambian para no abrir nada de verdad.</summary>
+        public static Func<string, string, bool, string> Arrancar = ArrancarDeVerdad;
+        public static Func<byte[]> Carga = CargaIncluida;
+
+        // --- Qué hay instalado ---
+
+        static string Mayor(string prefijo, Func<string, bool> sirve)
+        {
+            if (!Directory.Exists(Rutas.Discord)) return null;
+            string mejor = null;
+            Version alta = null;
+            foreach (string carpeta in Directory.GetDirectories(Rutas.Discord, prefijo + "*"))
+            {
+                Version version;
+                if (!Version.TryParse(Path.GetFileName(carpeta).Substring(prefijo.Length), out version)) continue;
+                if ((alta == null || version > alta) && sirve(carpeta)) { alta = version; mejor = carpeta; }
+            }
+            return mejor;
+        }
+
+        static bool SirveNormal(string carpeta)
+        {
+            string r = Path.Combine(carpeta, "resources");
+            return File.Exists(Path.Combine(carpeta, "Discord.exe"))
+                && (File.Exists(Path.Combine(r, "_app.asar")) || File.Exists(Path.Combine(r, "app.asar")));
+        }
+
+        public static string Carpeta(Lado lado)
+        {
+            return lado == Lado.Normal
+                ? Mayor("app-", SirveNormal)
+                : Mayor("phoenix-", c => File.Exists(Path.Combine(c, "Discord.exe")) && File.Exists(Path.Combine(c, "discord-packaging.json")));
+        }
+
+        public static string VersionDe(Lado lado)
+        {
+            string carpeta = Carpeta(lado);
+            return carpeta == null ? null : Path.GetFileName(carpeta).Split(new[] { '-' }, 2)[1];
+        }
+
+        static string ArchivoElegido { get { return Path.Combine(Rutas.Discord, "launcher_settings.toml"); } }
+
+        /// <summary>El Discord que Windows abre con el ícono de siempre.</summary>
+        public static Lado Elegido()
+        {
+            string texto = File.Exists(ArchivoElegido) ? File.ReadAllText(ArchivoElegido) : "";
+            return Regex.IsMatch(texto, "(?m)^\\s*distribution\\s*=\\s*\"phoenix\"") ? Lado.Phoenix : Lado.Normal;
+        }
+
+        static void Elegir(Lado lado)
+        {
+            string linea = "distribution = \"" + (lado == Lado.Phoenix ? "phoenix" : "app") + "\"";
+            string texto = File.Exists(ArchivoElegido) ? File.ReadAllText(ArchivoElegido) : "";
+            var busca = new Regex("(?m)^[ \\t]*distribution[ \\t]*=[^\\r\\n]*");
+            string nuevo = busca.IsMatch(texto) ? busca.Replace(texto, linea, 1) : linea + "\n" + texto;
+            if (nuevo != texto) File.WriteAllText(ArchivoElegido, nuevo, new UTF8Encoding(false));
+        }
+
+        // --- Qué está abierto ---
+
+        static List<Process> Abiertos()
+        {
+            string raiz = Rutas.Discord + Path.DirectorySeparatorChar;
+            var lista = new List<Process>();
+            foreach (var p in Process.GetProcessesByName("Discord"))
+            {
+                try { if (p.MainModule.FileName.StartsWith(raiz, StringComparison.OrdinalIgnoreCase)) lista.Add(p); }
+                catch (Exception) { }
+            }
+            return lista;
+        }
+
+        public static Lado? Abierto()
+        {
+            foreach (var p in Abiertos())
+            {
+                try { return p.MainModule.FileName.IndexOf("\\phoenix-", StringComparison.OrdinalIgnoreCase) >= 0 ? Lado.Phoenix : Lado.Normal; }
+                catch (Exception) { }
+            }
+            return null;
+        }
+
+        public static void Cerrar()
+        {
+            var abiertos = Abiertos();
+            if (abiertos.Count == 0) return;
+            foreach (var p in abiertos) try { p.CloseMainWindow(); } catch (Exception) { }
+            // Al cerrar la ventana Discord se queda junto al reloj, así que después se termina del todo.
+            Thread.Sleep(1500);
+            foreach (var p in Abiertos()) try { p.Kill(); } catch (Exception) { }
+            for (int i = 0; i < 50 && Abiertos().Count > 0; i++) Thread.Sleep(100);
+            if (Abiertos().Count > 0) throw new Aviso("no-cierra");
+        }
+
+        // --- Archivos de Mochicord ---
+
+        static byte[] CargaIncluida()
+        {
+            using (var s = Assembly.GetExecutingAssembly().GetManifestResourceStream("carga.zip"))
+            using (var m = new MemoryStream()) { s.CopyTo(m); return m.ToArray(); }
+        }
+
+        static void Preparar()
+        {
+            byte[] carga = Carga();
+            string huella;
+            using (var sha = SHA256.Create()) huella = BitConverter.ToString(sha.ComputeHash(carga));
+            string sello = Path.Combine(Rutas.Programa, "sello.txt");
+            using (var zip = new ZipArchive(new MemoryStream(carga)))
+            {
+                bool completo = File.Exists(sello) && File.ReadAllText(sello) == huella
+                    && zip.Entries.All(e => e.Name == "" || File.Exists(Path.Combine(Rutas.Programa, e.FullName)));
+                if (completo) return;
+                Directory.CreateDirectory(Rutas.Programa);
+                if (File.Exists(sello)) File.Delete(sello);
+                foreach (var entrada in zip.Entries)
+                {
+                    if (entrada.Name == "") continue;
+                    string destino = Path.Combine(Rutas.Programa, entrada.FullName);
+                    Directory.CreateDirectory(Path.GetDirectoryName(destino));
+                    using (var de = entrada.Open())
+                    using (var a = File.Create(destino)) de.CopyTo(a);
+                }
+            }
+            File.WriteAllText(sello, huella);
+        }
+
+        static Dictionary<string, object> Compartidos()
+        {
+            var datos = Ajustes.Leer(Path.Combine(Rutas.Programa, "plugins.json"));
+            if (datos == null) throw new InvalidDataException("plugins.json");
+            return datos;
+        }
+
+        // --- Discord normal: resources\app.asar pasa a ser una carpeta que carga Mochicord ---
+
+        static string Cargador { get { return Path.Combine(Rutas.Programa, "normal", "patcher.js"); } }
+
+        static bool EsNuestro(string recursos)
+        {
+            string marca = Path.Combine(recursos, "app.asar", "index.js");
+            return File.Exists(marca) && File.ReadAllText(marca).Contains(new JavaScriptSerializer().Serialize(Cargador));
+        }
+
+        static void Mover(string de, string a)
+        {
+            if (Directory.Exists(de)) Directory.Move(de, a); else File.Move(de, a);
+        }
+
+        static void Borrar(string ruta)
+        {
+            if (Directory.Exists(ruta)) Directory.Delete(ruta, true); else if (File.Exists(ruta)) File.Delete(ruta);
+        }
+
+        public static void Poner(string carpeta)
+        {
+            string r = Path.Combine(carpeta, "resources");
+            if (EsNuestro(r)) return;
+            string app = Path.Combine(r, "app.asar"), original = Path.Combine(r, "_app.asar"), antes = Path.Combine(r, "app.asar.antes");
+            string nueva = Path.Combine(r, "app.asar.nueva");
+            Borrar(nueva);
+            Directory.CreateDirectory(nueva);
+            File.WriteAllText(Path.Combine(nueva, "package.json"), "{\"name\":\"discord\",\"main\":\"index.js\"}");
+            File.WriteAllText(Path.Combine(nueva, "index.js"), "require(" + new JavaScriptSerializer().Serialize(Cargador) + ");", new UTF8Encoding(false));
+            // Si ya había otro mod (por ejemplo Vencord), se guarda para devolverlo al quitar Mochicord.
+            string guardado = null;
+            if (File.Exists(app) || Directory.Exists(app))
+            {
+                guardado = File.Exists(original) ? antes : original;
+                if (guardado == antes) Borrar(antes);
+                Mover(app, guardado);
+            }
+            try { Directory.Move(nueva, app); }
+            catch (Exception) { if (guardado != null) Mover(guardado, app); throw; }
+        }
+
+        public static void Devolver(string carpeta)
+        {
+            string r = Path.Combine(carpeta, "resources");
+            if (!EsNuestro(r)) return;
+            string app = Path.Combine(r, "app.asar"), original = Path.Combine(r, "_app.asar"), antes = Path.Combine(r, "app.asar.antes");
+            string vuelve = File.Exists(antes) || Directory.Exists(antes) ? antes : original;
+            if (vuelve == original && !File.Exists(original)) throw new Aviso("falta-original");
+            Borrar(app);
+            Mover(vuelve, app);
+        }
+
+        // --- Lo que hacen los botones ---
+
+        /// <summary>Abre un Discord con Mochicord. Devuelve un aviso si los plugins no se pudieron copiar.</summary>
+        public static string Abrir(Lado lado, bool conMochicord)
+        {
+            string carpeta = Carpeta(lado);
+            if (carpeta == null) throw new Aviso(lado == Lado.Phoenix ? "sin-phoenix" : "sin-normal");
+            Cerrar();
+            Preparar();
+            string aviso = null;
+            try { Ajustes.Sincronizar(Compartidos()); }
+            catch (Exception) { aviso = "sin-copiar"; }
+            Elegir(lado);
+            string lanzador = Path.Combine(Rutas.Discord, "Discord.exe");
+            string error;
+            if (lado == Lado.Normal)
+            {
+                Poner(carpeta);
+                error = conMochicord
+                    ? Arrancar(File.Exists(lanzador) ? lanzador : Path.Combine(carpeta, "Discord.exe"), "", false)
+                    : Arrancar(Path.Combine(carpeta, "Discord.exe"), "--vanilla", false);
+            }
+            else if (conMochicord)
+                error = Arrancar(Path.Combine(Rutas.Programa, "phoenix", "mochicord-inject.exe"), "", true);
+            else
+                error = Arrancar(File.Exists(lanzador) ? lanzador : Path.Combine(carpeta, "Discord.exe"), "", false);
+            if (error != null) throw new Aviso("no-abre");
+            return aviso;
+        }
+
+        /// <summary>Deja Discord como estaba. Los ajustes de los plugins se conservan.</summary>
+        public static void Quitar()
+        {
+            Cerrar();
+            if (Directory.Exists(Rutas.Discord))
+                foreach (string carpeta in Directory.GetDirectories(Rutas.Discord, "app-*")) Devolver(carpeta);
+            Borrar(Rutas.Programa);
+        }
+
+        static string ArrancarDeVerdad(string programa, string argumentos, bool esperar)
+        {
+            var inicio = new ProcessStartInfo(programa, argumentos)
+            {
+                UseShellExecute = false,
+                WorkingDirectory = Path.GetDirectoryName(programa),
+                CreateNoWindow = esperar,
+                RedirectStandardError = esperar
+            };
+            using (var p = Process.Start(inicio))
+            {
+                if (!esperar) return null;
+                string error = p.StandardError.ReadToEnd();
+                p.WaitForExit();
+                return p.ExitCode == 0 ? null : error;
+            }
+        }
+    }
+}
