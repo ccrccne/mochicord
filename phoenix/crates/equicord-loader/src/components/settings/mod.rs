@@ -9,7 +9,7 @@ use core::sync::atomic::{AtomicBool, AtomicU32, AtomicUsize, Ordering};
 use std::sync::{Mutex, OnceLock};
 use std::thread::ThreadId;
 
-use crate::components::{artwork, gpui};
+use crate::components::gpui;
 use crate::utils::arguments;
 use crate::utils::arm64::{self, Ins};
 use crate::utils::hook::Hook;
@@ -134,7 +134,7 @@ const EQ_ID: &str = "DESKTOP_EQUICORD_SECTION";
 const EQ_NAME: &str = "Mochicord Settings";
 const FIRST_PAGE: u8 = 31;
 const PAGE_LABELS: [(&str, &str, &str); 8] = [
-    ("Mochicord", "DESKTOP_EQUICORD", artwork::MOCHICORD),
+    ("Mochicord", "DESKTOP_EQUICORD", "icons/Settings.svg"),
     ("Plugins", "DESKTOP_EQUICORD_PLUGINS", "icons/PuzzlePiece.svg"),
     ("Themes", "DESKTOP_EQUICORD_THEMES", "icons/PaintPalette.svg"),
     ("Updater", "DESKTOP_EQUICORD_UPDATER", "icons/Download.svg"),
@@ -1109,6 +1109,21 @@ pub fn install(image: &Image) -> Result<Installed, String> {
 mod tests {
     use super::*;
     use crate::utils::pins::Pins;
+
+    // The sidebar stores an id from Phoenix's own icon table, one unknown path turns the whole section off.
+    #[test]
+    fn every_page_icon_is_native() {
+        for (name, _, icon) in PAGE_LABELS {
+            assert!(icon.starts_with("icons/"), "{name} asks for {icon}");
+        }
+        let Some((_memory, image)) = crate::utils::image::testing::load("EQUICORD_TEST_PE") else {
+            return;
+        };
+        let names = gpui::locate::icon_names(&image, PAGE_LABELS[0].2).unwrap();
+        for (name, _, icon) in PAGE_LABELS {
+            assert!(names.iter().any(|(path, _)| path == icon), "{name} asks for {icon}");
+        }
+    }
 
     #[test]
     fn locates_settings_content_scroll_hook() {
