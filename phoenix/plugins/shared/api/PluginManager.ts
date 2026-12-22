@@ -1,0 +1,1 @@
+export const { plugins, isPluginEnabled, isPluginRequired, pluginRequiresRestart, startPlugin, stopPlugin, startDependenciesRecursive, isSettingHidden, isSettingDisabled, hasAnyVisibleSettings } = equicord.PluginManager;
