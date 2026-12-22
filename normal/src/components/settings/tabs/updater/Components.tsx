@@ -17,6 +17,7 @@ import { changes, checkForUpdates, update, updateError } from "@utils/updater";
 import { React, showToast, useState } from "@webpack/common";
 
 import { runWithDispatch } from "./runWithDispatch";
+import { tr } from "../../../../mochicord/i18n";
 
 export interface CommonProps {
     repo: string;
@@ -90,7 +91,7 @@ export function Updatable(props: CommonProps) {
                         } else {
                             setUpdates([]);
 
-                            showToast({ text: "No updates found!", position: "bottom" });
+                            showToast({ text: tr("No updates found!"), position: "bottom" });
 
                         }
                     })}

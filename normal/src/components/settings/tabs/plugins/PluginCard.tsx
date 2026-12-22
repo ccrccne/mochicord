@@ -23,6 +23,7 @@ import { PluginMeta } from "~plugins";
 
 import { isMochicordPlugin } from "./mochicord";
 import { openPluginModal } from "./PluginModal";
+import { tr } from "../../../../mochicord/i18n";
 
 const png = (base64: string) => `data:image/png;base64,${base64}`;
 const logger = new Logger("PluginCard");
@@ -90,7 +91,7 @@ export function PluginCard({ plugin, disabled, onRestartNeeded, onMouseEnter, on
             settings.enabled = false;
 
             const msg = `Error while ${wasEnabled ? "stopping" : "starting"} plugin ${plugin.name}`;
-            showToast({ text: msg, variant: "critical", position: "bottom" });
+            showToast({ text: tr(msg), variant: "critical", position: "bottom" });
 
             return;
         }

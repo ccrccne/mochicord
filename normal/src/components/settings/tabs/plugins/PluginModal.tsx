@@ -44,6 +44,7 @@ import { PluginMeta } from "~plugins";
 import { OptionComponentMap } from "./components";
 import { openContributorModal } from "./ContributorModal";
 import { FavoriteButton, GithubButton, WebsiteButton } from "./PluginModalButtons";
+import { tr } from "../../../../mochicord/i18n";
 
 const cl = classNameFactory("vc-plugin-modal-");
 
@@ -324,7 +325,7 @@ function resetSettings(plugin: Plugin, onRestartNeeded?: (pluginName: string) =>
     }
 
     showToast({
-        text: `Settings for ${pluginName} have been reset.`,
+        text: tr(`Settings for ${pluginName} have been reset.`),
         variant: "success",
         position: "top"
     });

@@ -29,6 +29,7 @@ import { SyntheticEvent } from "react";
 import { OnlineThemesSection } from "./OnlineThemes";
 import { QuickActionsSection } from "./QuickActions";
 import { ThemeCard } from "./ThemeCard";
+import { tr } from "../../../../mochicord/i18n";
 
 const cl = classNameFactory("vc-settings-theme-");
 
@@ -323,9 +324,9 @@ function ThemesTab() {
             setOnlineThemes(prev =>
                 prev?.map(t => t.link === link ? updatedTheme : t) ?? null
             );
-            showToast({ text: "Theme refreshed!", variant: "success" });
+            showToast({ text: tr("Theme refreshed!"), variant: "success" });
         } catch {
-            showToast({ text: "Failed to refresh theme", variant: "critical" });
+            showToast({ text: tr("Failed to refresh theme"), variant: "critical" });
         }
     }
 
@@ -348,7 +349,7 @@ function ThemesTab() {
                 URL.revokeObjectURL(url);
             }
         } catch {
-            showToast({ text: "Failed to download theme", variant: "critical" });
+            showToast({ text: tr("Failed to download theme"), variant: "critical" });
         }
     }
 

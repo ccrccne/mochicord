@@ -10,14 +10,15 @@ import { chooseFile, saveFile } from "@utils/web";
 import { moment, showToast } from "@webpack/common";
 
 import { DataStore } from "..";
+import { tr } from "../../mochicord/i18n";
 
 type BackupType = "all" | "plugins" | "css" | "datastore";
 
 const toastSuccess = () =>
-    showToast({ text: "Settings successfully imported. Restart to apply changes!", variant: "success" });
+    showToast({ text: tr("Settings successfully imported. Restart to apply changes!"), variant: "success" });
 
 const toastFailure = (err: any) =>
-    showToast({ text: `Failed to import settings: ${String(err)}`, variant: "critical" });
+    showToast({ text: tr(`Failed to import settings: ${String(err)}`), variant: "critical" });
 
 const logger = new Logger("SettingsSync:Offline", "#39b7e0");
 
@@ -111,7 +112,7 @@ export async function exportSettings({ syncDataStore = true, type = "all", minif
 
             if (type === "all") {
                 logger.warn("Skipping DataStore in backup due to size. Export DataStore separately if needed.");
-                showToast({ text: "DataStore too large - exported without it. Use 'Export DataStore' separately if needed." });
+                showToast({ text: tr("DataStore too large - exported without it. Use 'Export DataStore' separately if needed.") });
                 dataStore = undefined;
             } else if (type === "datastore") {
                 throw new Error("DataStore is too large to export. Please clear some plugin data and try again.");
@@ -149,7 +150,7 @@ export async function downloadSettingsBackup(type: BackupType = "all", { minify 
         }
     } catch (err) {
         logger.error("Failed to export settings:", err);
-        showToast({ text: "Failed to export settings, check console", variant: "critical" });
+        showToast({ text: tr("Failed to export settings, check console"), variant: "critical" });
         throw err;
     }
 }

@@ -8,6 +8,7 @@ import { showToast } from "@webpack/common";
 
 import { promptToRestart } from "./promptToRestart";
 import { useAwaiter, useForceUpdater } from "./react";
+import { tr } from "../mochicord/i18n";
 
 export function useCspPermission(url: string | undefined, directives: string[], callerName: string) {
     const [signal, forceUpdate] = useForceUpdater(true);
@@ -24,7 +25,7 @@ export function useCspPermission(url: string | undefined, directives: string[], 
             forceUpdate();
             promptToRestart("relaunch");
         } else if (res !== "cancelled") {
-            showToast({ text: "Could not allow this domain.", variant: "critical" });
+            showToast({ text: tr("Could not allow this domain."), variant: "critical" });
         }
     };
 

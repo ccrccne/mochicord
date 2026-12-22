@@ -56,7 +56,7 @@ export const logger = new Logger("PluginSettings", "#a6d189");
 
 function showErrorToast(message: string) {
     showToast({
-        text: message,
+        text: tr(message),
         variant: "critical",
         position: "bottom"
     });

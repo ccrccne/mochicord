@@ -42,6 +42,7 @@ import {
     UpdateSession,
 } from "./changelogManager";
 import { NewPluginsCompact, NewPluginsSection } from "./NewPluginsSection";
+import { tr } from "../../../../mochicord/i18n";
 
 function ChangelogCard({
     entry,
@@ -353,7 +354,7 @@ function ChangelogContent() {
                 if (!logged) {
                     setChangelog([]);
                     showToast({
-                        text: "Already up to date with repository",
+                        text: tr("Already up to date with repository"),
                         position: "bottom"
                     });
                 }
@@ -381,7 +382,7 @@ function ChangelogContent() {
                     setRecentlyChecked(true);
 
                     showToast({
-                        text: `Found ${updates.value.length} commit${updates.value.length === 1 ? "" : "s"} from repository`,
+                        text: tr(`Found ${updates.value.length} commit${updates.value.length === 1 ? "" : "s"} from repository`),
                         variant: "success",
                         position: "bottom"
                     });
@@ -389,9 +390,9 @@ function ChangelogContent() {
                     const logged = await ensureLocalUpdateLogged();
                     setRecentlyChecked(true);
                     showToast({
-                        text: logged
+                        text: tr(logged
                             ? "Logged commits from your latest update"
-                            : "Repository is up to date with your local copy",
+                            : "Repository is up to date with your local copy"),
                         variant: logged ? "success" : "default",
                         position: "bottom"
                     });
@@ -413,7 +414,7 @@ function ChangelogContent() {
 
             // funny little error toast hopefully doesn't happen!
             showToast({
-                text: "Could not fetch commits from repository",
+                text: tr("Could not fetch commits from repository"),
                 variant: "critical",
                 position: "bottom"
             });
@@ -508,7 +509,7 @@ function ChangelogContent() {
                                         await loadChangelogHistory();
                                         setShowHistory(false);
                                         showToast({
-                                            text: "All logs have been cleared",
+                                            text: tr("All logs have been cleared"),
                                             variant: "success",
                                             position: "bottom"
                                         });
@@ -644,7 +645,7 @@ function ChangelogContent() {
                                                 ),
                                             );
                                             showToast({
-                                                text: "Log has been cleared",
+                                                text: tr("Log has been cleared"),
                                                 variant: "success",
                                                 position: "bottom"
                                             });

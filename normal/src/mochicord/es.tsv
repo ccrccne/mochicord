@@ -301,3 +301,19 @@ Create and manage friend invite links via slash commands (/create friend invite,
 Read all server notifications with a single button click!	Marca como leídos los avisos de todos los servidores con un botón.
 New Plugins and Settings (	Plugins y ajustes nuevos (
 New plugins have been added since your last visit. Enable any you'd like or continue to dismiss.	Se añadieron plugins nuevos desde tu última visita. Activa los que quieras o continúa para cerrar.
+Already up to date with repository	Ya tienes la última versión
+Found {} commit from repository	Encontré {} cambio nuevo
+Found {} commits from repository	Encontré {} cambios nuevos
+Logged commits from your latest update	Guardé los cambios de tu última actualización
+Repository is up to date with your local copy	Ya tienes la última versión
+Could not fetch commits from repository	No se pudieron buscar los cambios
+All logs have been cleared	Se borró todo el historial
+Log has been cleared	Se borró ese registro
+Settings for {} have been reset.	Los ajustes de {} volvieron a su valor original.
+Invalid or expired invite	La invitación no sirve o ya venció
+Could not allow this domain.	No se pudo permitir esta página.
+Settings successfully imported. Restart to apply changes!	Ajustes importados. ¡Reinicia Discord para aplicarlos!
+Failed to import settings: {}	No se pudieron importar los ajustes: {}
+Failed to export settings, check console	No se pudieron exportar los ajustes
+DataStore too large - exported without it. Use 'Export DataStore' separately if needed.	Los datos de los plugins pesan demasiado, así que se exportó sin ellos. Puedes exportarlos aparte.
+Copied to clipboard!	¡Copiado!

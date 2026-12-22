@@ -25,6 +25,7 @@ import { Except } from "type-fest";
 import { copyToClipboard } from "./clipboard";
 import { runtimeHashMessageKey } from "./intlHash";
 import { Logger } from "./Logger";
+import { tr } from "../mochicord/i18n";
 
 const IntlManagerLogger = new Logger("IntlManager");
 
@@ -117,7 +118,7 @@ export function insertTextIntoChatInputBox(text: string) {
 
 export async function copyWithToast(text: string, toastMessage = "Copied to clipboard!") {
     await copyToClipboard(text);
-    showToast({ text: toastMessage, variant: "success" });
+    showToast({ text: tr(toastMessage), variant: "success" });
 }
 
 export interface MessageOptions {

@@ -15,6 +15,7 @@ import { openInviteModal } from "@utils/discord";
 import { findComponentByCodeLazy } from "@webpack";
 import { Menu, React, showToast, Tooltip, useState } from "@webpack/common";
 import { ContextMenuApi } from "@webpack/common/menu";
+import { tr } from "../../../../mochicord/i18n";
 
 const HomeIcon = findComponentByCodeLazy("m2.4 8.4 8.38-6.46a2");
 const RefreshIcon = findComponentByCodeLazy("M21 2a1 1 0 0 1 1 1v6");
@@ -135,7 +136,7 @@ export function ThemeCard({ theme, enabled, onChange, onDelete, showDeleteButton
                         icon={DiscordIcon}
                         action={() => {
                             openInviteModal(theme.invite!).catch(() =>
-                                showToast({ text: "Invalid or expired invite" })
+                                showToast({ text: tr("Invalid or expired invite") })
                             );
                         }}
                     />
@@ -242,7 +243,7 @@ export function ThemeCard({ theme, enabled, onChange, onDelete, showDeleteButton
                             href={`https://discord.gg/${theme.invite}`}
                             onClick={async e => {
                                 e.preventDefault();
-                                theme.invite != null && openInviteModal(theme.invite).catch(() => showToast({ text: "Invalid or expired invite", variant: "critical" }));
+                                theme.invite != null && openInviteModal(theme.invite).catch(() => showToast({ text: tr("Invalid or expired invite"), variant: "critical" }));
                             }}
                         >
                             Discord Server
