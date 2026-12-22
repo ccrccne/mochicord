@@ -545,8 +545,8 @@ pub fn render(g: &Gpui) -> Div {
     let page = g.child(
         g.stack(16.0),
         g.heading(
-            SharedString::new("Update Preferences"),
-            SharedString::new("Control how Equicord keeps itself up to date. You can choose to update automatically in the background or be notified when new updates are available."),
+            SharedString::label("Update Preferences"),
+            SharedString::label("Control how Mochicord keeps itself up to date. You can choose to update automatically in the background or be notified when new updates are available."),
         ),
     );
     let page = g.child(
@@ -555,9 +555,9 @@ pub fn render(g: &Gpui) -> Div {
             "autoUpdate",
             "Automatically update",
             if cfg!(feature = "dev") {
-                "When enabled, Equicord checks for new commits when Discord starts. Dev builds are never rebuilt automatically."
+                "When enabled, Mochicord checks for new commits when Discord starts. Dev builds are never rebuilt automatically."
             } else {
-                "When enabled, Equicord will automatically download and install updates in the background without asking for confirmation. You'll need to restart Discord to apply the changes."
+                "When enabled, Mochicord will automatically download and install updates in the background without asking for confirmation. You'll need to restart Discord to apply the changes."
             },
             settings_model::get("autoUpdate"),
             settings_model::set,
@@ -568,7 +568,7 @@ pub fn render(g: &Gpui) -> Div {
         g.switch_with(
             "autoUpdateNotification",
             "Get notified when an automatic update completes",
-            "Receive a notification when Equicord finishes downloading an update in the background, so you know when to restart Discord.",
+            "Receive a notification when Mochicord finishes downloading an update in the background, so you know when to restart Discord.",
             settings_model::get("autoUpdateNotification"),
             !settings_model::get("autoUpdate"),
             settings_model::set,
@@ -589,11 +589,11 @@ pub fn render(g: &Gpui) -> Div {
     let page = g.child(
         page,
         g.heading(
-            SharedString::new("Repository"),
-            SharedString::new(if cfg!(feature = "dev") {
-                "This is the source checkout Equicord rebuilds from."
+            SharedString::label("Repository"),
+            SharedString::label(if cfg!(feature = "dev") {
+                "This is the source checkout Mochicord rebuilds from."
             } else {
-                "This is the GitHub repository where Equicord fetches updates from."
+                "This is the GitHub repository where Mochicord fetches updates from."
             }),
         ),
     );
@@ -606,7 +606,7 @@ pub fn render(g: &Gpui) -> Div {
     let state = STATE.lock().unwrap_or_else(|err| err.into_inner()).clone();
     let status = match &state {
         State::Idle | State::Checking => "Checking for updates...",
-        State::UpToDate => "You're running the latest version of Equicord.",
+        State::UpToDate => "You're running the latest version of Mochicord.",
         State::Newer(_) => {
             "Your local copy has more recent commits than the remote repository. This usually happens when you've made local changes. Please stash or reset them before updating."
         }
@@ -617,7 +617,7 @@ pub fn render(g: &Gpui) -> Div {
     };
     let page = g.child(
         page,
-        g.heading(SharedString::new("Updates"), SharedString::owned(status)),
+        g.heading(SharedString::label("Updates"), SharedString::label(status)),
     );
     let page = if let State::Failed(message) = &state {
         let notice = g.rich_text(&[(message, None)], 14.0, RED, open_url);

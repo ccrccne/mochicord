@@ -435,7 +435,7 @@ pub fn render(g: &Gpui) -> Div {
         start();
     }
     let changes = lock().clone();
-    let heading = |title, text| g.heading(SharedString::new(title), SharedString::new(text));
+    let heading = |title, text| g.heading(SharedString::label(title), SharedString::label(text));
     let row = |justify: u8| {
         g.style(g.flex(g.div()), |style| {
             style.px::<2>(style.layout.gap, 8.0);
@@ -502,7 +502,7 @@ pub fn render(g: &Gpui) -> Div {
         page,
         heading(
             "Repository",
-            "This is the GitHub repository where Equicord fetches updates from.",
+            "This is the GitHub repository where Mochicord fetches updates from.",
         ),
     );
     if HASH.is_empty() {
@@ -573,8 +573,8 @@ pub fn render(g: &Gpui) -> Div {
         page = g.child(
             page,
             g.heading(
-                SharedString::owned(&format!("Update Logs ({count} {unit})")),
-                SharedString::new(
+                SharedString::label(&format!("Update Logs ({count} {unit})")),
+                SharedString::label(
                     "A history of your previous update sessions with their commit history and plugin changes. Click on a log to expand it and see the details.",
                 ),
             ),

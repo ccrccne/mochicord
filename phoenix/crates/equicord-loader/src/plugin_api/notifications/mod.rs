@@ -211,7 +211,8 @@ pub fn parse_kind(value: &Value) -> u8 {
 const MOST_TOAST_BYTES: usize = 512;
 
 pub fn show_with_kind(text: impl Into<String>, kind: u8) {
-    let mut text = text.into();
+    let text: String = text.into();
+    let mut text = crate::i18n::tr(&text).into_owned();
     if TRAMPOLINE.load(Ordering::Acquire) == 0 {
         return log(&format!("notification[{kind}]: {text}"));
     }
@@ -326,7 +327,7 @@ pub fn show_rich(data: &Value) -> Option<u64> {
 
 pub fn show_clicking(data: &Value, click: card::Click) -> Option<u64> {
     let (title, body) = match data.as_str() {
-        Some(text) => ("Equicord", text),
+        Some(text) => ("Mochicord", text),
         None => (
             data["title"].as_str().unwrap_or_default(),
             data["body"].as_str().unwrap_or_default(),

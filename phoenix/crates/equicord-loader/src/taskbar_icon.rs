@@ -98,8 +98,8 @@ impl ShellIdentity {
         Ok(Self {
             icon: icon_location,
             command,
-            label: "Equicord".encode_utf16().chain([0]).collect(),
-            app_id: "Equicord.Phoenix".encode_utf16().chain([0]).collect(),
+            label: "Mochicord".encode_utf16().chain([0]).collect(),
+            app_id: "Mochicord.Phoenix".encode_utf16().chain([0]).collect(),
         })
     }
 

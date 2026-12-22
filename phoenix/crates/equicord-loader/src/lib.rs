@@ -1,6 +1,7 @@
 mod api;
 mod bridge;
 mod components;
+mod i18n;
 mod patches;
 mod plugin_api;
 mod plugins;
@@ -368,7 +369,6 @@ fn on_attach() {
             timings.run(StartupStep::Settings, || match &settings {
                 Some(Ok(installed)) => {
                     log(&installed.status);
-                    crate::plugin_api::badges::recognition::start();
                     api::styles::sync_online_themes_async();
                     components::settings::tabs::updater::start();
                     components::settings::tabs::cloud::start();

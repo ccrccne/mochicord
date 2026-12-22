@@ -4,7 +4,7 @@
 
 ## Qué es y para qué
 
-Un mod de Discord propio, en español y con estilo cute, que funciona en el Discord normal y en Phoenix. Nace porque Phoenix dejó sin funcionar los plugins de Vencord, y quien usa Phoenix no quiere perderlos.
+Un mod de Discord propio, en español e inglés y con estilo cute, que funciona en el Discord normal y en Phoenix. Nace porque Phoenix dejó sin funcionar los plugins de Vencord, y quien usa Phoenix no quiere perderlos.
 
 **Sale bien si:**
 - una persona sin conocimientos técnicos lo instala con un botón, tenga el Discord que tenga;
@@ -30,7 +30,7 @@ La decisión de hacer un programa propio reutilizando código ajeno es de ella. 
 1. **Mochicord para Discord normal.** Versión modificada de `Equicord/Equicord` con los plugins propios incluidos.
 2. **Mochicord para Phoenix.** Versión modificada de `Equicord/Equicord-2`: un cargador en Rust y plugins en TypeScript.
 3. **Programa de instalación.** App de Windows en C#, igual que Astrea, porque se compila con lo que Windows ya trae. Detecta los Discord instalados y tiene tres botones: Instalar, Reparar y Quitar.
-4. **Sitio.** Página estática en `ccrccne.github.io/mochicord`: descarga, buscador de plugins con etiqueta Normal / Phoenix / Ambos, guía y créditos.
+4. **Sitio.** Página estática en `ccrccne.github.io/mochicord`: descarga, buscador de plugins con etiqueta Normal / Phoenix / Ambos, y guía. En español e inglés.
 
 ## Plugins propios en Phoenix
 
@@ -57,7 +57,7 @@ Según lo que usa cada plugin y lo que ofrece hoy Equicord-2. Falta probarlo.
 - **Datos existentes:** antes de pasar de Vencord a Mochicord se hace una copia de los ajustes y datos de los plugins.
 - **Acceso a Phoenix:** Equicord-2 incluye un parche que abre Phoenix a cuentas sin acceso. Mochicord lo quita: es para quien ya tiene Phoenix.
 - **Actualizaciones de Discord:** si una versión nueva no es compatible, Discord se abre sin el mod y se avisa.
-- **Licencia:** GPL-3.0, la misma de las dos bases, con el código público al publicar y créditos a Vencord, Equicord y sus autores.
+- **Licencia:** GPL-3.0, la misma de las dos bases, con el código público al publicar. El origen y la fecha de las modificaciones van en el archivo `NOTICE`, como pide la licencia.
 - **Aviso visible:** los mods van contra las reglas de Discord y hay riesgo para la cuenta.
 
 ## Etapas
@@ -83,7 +83,7 @@ Cada una termina con algo que se puede probar. No se pasa a la siguiente si la a
 
 - **Phoenix 2.0.101989 puede ser demasiado nueva.** La versión más reciente que menciona el código de Equicord-2 es 2.0.101828. Es lo primero que se comprueba en la etapa 1.
 - **Equicord-2 cambia a diario.** Se parte de una versión fija y se traen sus arreglos cuando haga falta.
-- **Equicord lanzará su propia versión para Phoenix.** Mochicord se distingue por el instalador único, los plugins propios, el español y el estilo.
+- **Equicord lanzará su propia versión para Phoenix.** Mochicord se distingue por el instalador único, los plugins propios, los dos idiomas y el estilo.
 - **Windows puede mostrar un aviso** al abrir el instalador, por no tener firma pagada.
 - **Otro proyecto se llama Mochicord** en GitHub, sin cambios desde marzo.
 

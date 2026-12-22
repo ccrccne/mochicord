@@ -431,7 +431,7 @@ fn pick(save: Option<&str>) -> Option<PathBuf> {
             .map(|output| String::from_utf8_lossy(&output.stdout).trim().to_owned())
             .unwrap_or_default();
         format!(
-            "POSIX path of (choose file name with prompt \"Export Equicord Backup\" default name \"equicord-{kind}-backup-{date}.json\")"
+            "POSIX path of (choose file name with prompt \"Export Mochicord Backup\" default name \"equicord-{kind}-backup-{date}.json\")"
         )
     } else if let Some(dir) = std::env::var_os("HOME")
         .map(|home| PathBuf::from(home).join("Library/Application Support/Equicord/settings"))
@@ -469,7 +469,7 @@ fn report(status: String) -> String {
 
 fn finish_import(imported: Result<(usize, usize), String>, notify: bool) {
     let toast = match imported {
-        Ok((0, 0)) => report("Failed to import settings: That backup has no Equicord settings.".to_owned()),
+        Ok((0, 0)) => report("Failed to import settings: That backup has no Mochicord settings.".to_owned()),
         Ok((count, extra)) => {
             RESTART.store(true, Ordering::Relaxed);
             let msg = match (count, extra) {
@@ -669,7 +669,7 @@ pub(crate) fn export_settings(scope: Scope, minify: bool, done: impl FnOnce(Resu
 
 pub fn render(g: &Gpui) -> Div {
     let status = STATUS.lock().ok().and_then(|status| status.clone());
-    let heading = |title, text| g.heading(SharedString::new(title), SharedString::new(text));
+    let heading = |title, text| g.heading(SharedString::label(title), SharedString::label(text));
     let row = || {
         g.style(g.flex(g.div()), |style| {
             style.px::<2>(style.layout.gap, 8.0);
@@ -680,7 +680,7 @@ pub fn render(g: &Gpui) -> Div {
         g.stack(16.0),
         heading(
             "Backup & Restore",
-            "Import and export your Equicord settings as a JSON file or via the clipboard. This allows you to easily transfer your settings to another device, or recover them after reinstalling Equicord or Discord.",
+            "Import and export your Mochicord settings as a JSON file or via the clipboard. This allows you to easily transfer your settings to another device, or recover them after reinstalling Mochicord or Discord.",
         ),
     );
     let warning = g.rich_text(
@@ -697,7 +697,7 @@ pub fn render(g: &Gpui) -> Div {
         page,
         heading(
             "What's included in a backup",
-            "• Plugin Settings & Enabled Plugins\n• Equicord Client Preferences, QuickCSS & Plugin Data (All Settings)",
+            "• Plugin Settings & Enabled Plugins\n• Mochicord Client Preferences, QuickCSS & Plugin Data (All Settings)",
         ),
     );
     if RESTART.load(Ordering::Relaxed) {

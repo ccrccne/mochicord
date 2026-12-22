@@ -193,7 +193,7 @@ fn row(g: &Gpui, gap: f32, justify: u8) -> Div {
 }
 
 fn heading(g: &Gpui, title: &'static str, description: &'static str) -> Div {
-    g.text_block(SharedString::new(title), SharedString::new(description))
+    g.text_block(SharedString::label(title), SharedString::label(description))
 }
 
 fn theme_card(g: &Gpui, meta: &styles::ThemeMeta) -> Div {
@@ -292,7 +292,7 @@ fn theme_card(g: &Gpui, meta: &styles::ThemeMeta) -> Div {
     let mut details = g.stack(0.0);
     let mode = styles::activation_mode(&meta.file);
     let byline: Vec<String> = (meta.author != "Unknown")
-        .then(|| format!("By {}", meta.author))
+        .then(|| crate::i18n::tr("By {}").replace("{}", &meta.author))
         .into_iter()
         .chain(
             MODES[1..]

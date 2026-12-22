@@ -1290,14 +1290,14 @@ pub fn render(g: &Gpui) -> Div {
     let sync = authenticated && sync_on;
     let url = url();
     let direction = direction();
-    let heading = |title, text| g.heading(SharedString::new(title), SharedString::new(text));
+    let heading = |title, text| g.heading(SharedString::label(title), SharedString::label(text));
     let section = |page: Div, title, text| g.child(g.child(page, g.divider()), heading(title, text));
 
     let mut page = g.child(
         g.stack(16.0),
         heading(
             "Cloud Integration",
-            "Equicord's cloud integration allows you to sync your settings across multiple devices and Discord installations. Your data is securely stored and can be easily restored at any time.",
+            "Mochicord's cloud integration allows you to sync your settings across multiple devices and Discord installations. Your data is securely stored and can be easily restored at any time.",
         ),
     );
     let about = g.rich_text(
@@ -1397,7 +1397,7 @@ pub fn render(g: &Gpui) -> Div {
     page = section(
         page,
         "Settings Sync",
-        "Synchronize your Equicord settings to the cloud. This makes it easy to keep your configuration consistent across multiple devices without manual import/export.",
+        "Synchronize your Mochicord settings to the cloud. This makes it easy to keep your configuration consistent across multiple devices without manual import/export.",
     );
     page = g.child(
         page,

@@ -8358,7 +8358,7 @@ fn backend_user_settings_local_socket_and_debug_info() {
     // 4. native.getDebugInfo()
     plugins::natives::register("getDebugInfo", plugins::natives::get_debug_info);
     let dbg = plugins::natives::call("getDebugInfo", &json!([])).expect("getDebugInfo");
-    assert!(dbg["summary"].as_str().unwrap().contains("Equicord"));
+    assert!(dbg["summary"].as_str().unwrap().contains("Mochicord"));
     assert!(dbg["os"].is_string() && dbg["arch"].is_string());
 
     crate::api::state::reset();

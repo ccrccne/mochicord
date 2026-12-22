@@ -164,7 +164,7 @@ fn serve(request: &mut Request, address: &str, origin: &str, prefix: &str) -> Pa
         (&Method::Get, "ThirdPartyNotices.txt") => response(200, TEXT, &asset!("ThirdPartyNotices.txt")[..]),
         (&Method::Get, "state") => state(),
         (&Method::Put, "state") if header(request, "Origin") == Some(origin) => save(request),
-        (&Method::Put, "state") => error(403, "Open the QuickCSS editor from Equicord."),
+        (&Method::Put, "state") => error(403, "Open the QuickCSS editor from Mochicord."),
         _ => error(404, "Editor page not found."),
     }
 }

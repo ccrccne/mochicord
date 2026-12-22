@@ -70,6 +70,9 @@ fn write_section_table(table: &SectionTable, location: &str) {
     let index = section_index(location, &table.native_ids).min(count);
     let prefix = index * table.entry;
     let suffix = table.native_bytes.len() - prefix;
+    let mut eq_entry = table.eq_entry;
+    let name = crate::i18n::tr_static(EQ_NAME);
+    (eq_entry[3], eq_entry[4]) = (name.as_ptr() as usize, name.len());
     // SAFETY: `table.reloc` is a writable allocation of `table.entry + table.native_bytes.len()`
     // bytes, and callers run either before host threads exist or on the GPUI main thread.
     unsafe {
@@ -78,7 +81,7 @@ fn write_section_table(table: &SectionTable, location: &str) {
             std::ptr::copy_nonoverlapping(table.native_bytes.as_ptr(), dst, prefix);
         }
         std::ptr::copy_nonoverlapping(
-            table.eq_entry.as_ptr().cast::<u8>(),
+            eq_entry.as_ptr().cast::<u8>(),
             dst.add(prefix),
             table.entry.min(size_of_val(&table.eq_entry)),
         );
@@ -242,6 +245,7 @@ extern "C" fn eq_label_detour(sret: *mut u8, page: u8) -> *mut u8 {
     // constructor takes the same borrowed name layout as the original label function.
     unsafe {
         if let Some(&(name, id, _)) = PAGE_LABELS.get(index) {
+            let name = crate::i18n::tr_static(name);
             let text = [name.as_ptr() as usize, name.len(), 1, 0];
             let ctor: extern "C" fn(*mut u8, *const u8, usize, u64, &[usize; 4]) =
                 transmute(LABEL_CTOR.load(Ordering::Relaxed));
@@ -275,6 +279,7 @@ extern "C" fn eq_label_detour_arm64(page: u8, sret: *mut u8) -> crate::utils::ar
     // SAFETY: the trampoline and constructor use the host's ABI (sret in x8).
     unsafe {
         if let Some(&(name, id, _)) = PAGE_LABELS.get(index) {
+            let name = crate::i18n::tr_static(name);
             let text = [name.as_ptr() as usize, name.len(), 1, 0];
             let ctor = LABEL_CTOR.load(Ordering::Relaxed);
             crate::utils::arm64::call_sret(
@@ -424,8 +429,8 @@ fn render_section(sret: *mut u8, view: *mut u8, window: *mut core::ffi::c_void, 
                     render_when_ready(&g, name, tabs::startup_timings::render)
                 }
                 Some(&(name, ..)) => g.text_block(
-                    gpui::SharedString::new(name),
-                    gpui::SharedString::new("Not available yet."),
+                    gpui::SharedString::label(name),
+                    gpui::SharedString::label("Not available yet."),
                 ),
                 _ => g.div(),
             }
@@ -437,7 +442,7 @@ fn render_section(sret: *mut u8, view: *mut u8, window: *mut core::ffi::c_void, 
 fn render_when_ready(g: &gpui::Gpui, title: &'static str, render: fn(&gpui::Gpui) -> gpui::Div) -> gpui::Div {
     match gpui::readiness() {
         Ok(()) => render(g),
-        Err(message) => g.text_block(gpui::SharedString::new(title), gpui::SharedString::new(message)),
+        Err(message) => g.text_block(gpui::SharedString::label(title), gpui::SharedString::label(message)),
     }
 }
 

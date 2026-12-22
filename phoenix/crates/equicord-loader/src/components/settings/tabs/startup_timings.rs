@@ -67,7 +67,7 @@ fn copy_timings() {
         return;
     }
     let mut out = String::new();
-    let _ = writeln!(out, "Equicord Startup Timings — {summary}");
+    let _ = writeln!(out, "Mochicord Startup Timings — {summary}");
     let _ = writeln!(out, "{:<10} {:<11} {:<9} Event", "Start", "Interval", "Delta");
     for row in rows {
         let _ = writeln!(
@@ -363,7 +363,7 @@ pub fn render(g: &Gpui) -> Div {
         Arc::clone(report)
     };
     let (summary, rows) = &*report;
-    let heading = g.heading(SharedString::new("Startup Timings"), SharedString::owned(summary));
+    let heading = g.heading(SharedString::label("Startup Timings"), SharedString::label(summary));
     let mut actions = g.style(g.flex(g.div()), |style| {
         style.px::<2>(style.layout.gap, 8.0);
         style.put(style.layout.align_items, CENTER);

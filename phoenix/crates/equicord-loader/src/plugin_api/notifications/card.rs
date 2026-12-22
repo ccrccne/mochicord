@@ -404,7 +404,7 @@ fn frame(g: &Gpui, card: &Card, elapsed: Duration) -> Div {
         style.px::<2>(style.layout.gap, 8.0);
         style.put(style.layout.justify_content, 6u8);
     });
-    let title = g.style(g.text(&card.title, 16.0, 600.0, TEXT), |style| {
+    let title = g.style(g.text_raw(&card.title, 16.0, 600.0, TEXT), |style| {
         style.flex_shrink(1.0);
         style.px::<1>(style.layout.min_size, 0.0);
     });
@@ -415,7 +415,7 @@ fn frame(g: &Gpui, card: &Card, elapsed: Duration) -> Div {
     });
     content = g.child(content, g.child(header, cross));
     if !card.body.is_empty() {
-        content = g.child(content, g.text(&card.body, 14.0, 0.0, BODY));
+        content = g.child(content, g.text_raw(&card.body, 14.0, 0.0, BODY));
     }
     let content = g.style(content, |style| {
         style.flex_grow(1.0);

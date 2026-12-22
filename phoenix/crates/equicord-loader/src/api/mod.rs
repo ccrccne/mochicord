@@ -48,6 +48,12 @@ impl SharedString {
         SharedString::try_owned(text).unwrap_or_else(|| SharedString::new(""))
     }
 
+    /// `owned`, in the language chosen for Mochicord.
+    #[must_use]
+    pub fn label(text: &str) -> SharedString {
+        SharedString::owned(&crate::i18n::tr(text))
+    }
+
     /// `owned`, or `None` when text too long to keep inline finds no memory in Phoenix's allocator.
     #[must_use]
     pub fn try_owned(text: &str) -> Option<SharedString> {

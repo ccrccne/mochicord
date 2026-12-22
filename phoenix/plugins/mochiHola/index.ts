@@ -5,7 +5,7 @@ let greeted = false;
 
 definePlugin({
     name: "MochiHola",
-    description: "Muestra un saludo cuando Mochicord se conecta.",
+    description: "Shows a greeting when Mochicord connects.",
     authors: [{ name: "ccrccne" }],
     tags: ["Utility"],
     enabledByDefault: true,
@@ -14,7 +14,7 @@ definePlugin({
         READY() {
             if (greeted) return;
             greeted = true;
-            showToast?.("¡Mochicord está funcionando!", "success");
+            showToast?.("Mochicord is working!", "success");
         },
     },
 });

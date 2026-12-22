@@ -461,11 +461,18 @@ fn info(name: &'static str) -> (&'static str, &'static str) {
         return (name, "");
     };
     let authors: Vec<&str> = plugin.authors.iter().map(|dev| dev.name).collect();
-    let mut message = format!("{}\n\nAuthors: {}", plugin.description, authors.join(", "));
+    let mut message = format!(
+        "{}\n\n{}: {}",
+        crate::i18n::tr(plugin.description),
+        crate::i18n::tr("Authors"),
+        authors.join(", ")
+    );
     if plugin.required {
-        message.push_str("\n\nThis plugin is required.");
+        message.push_str("\n\n");
+        message.push_str(crate::i18n::tr_static("This plugin is required."));
     } else if plugin.restart_needed {
-        message.push_str("\n\nChanges to this plugin need a restart.");
+        message.push_str("\n\n");
+        message.push_str(crate::i18n::tr_static("Changes to this plugin need a restart."));
     }
     (name, interned(&message).unwrap_or(plugin.description))
 }
@@ -537,8 +544,14 @@ fn build_card_meta(plugin: &'static Plugin) -> &'static CardMeta {
         enabled_key: plugin.key(),
         name_lower: plugin.name.to_lowercase(),
         acronym_lower: acronym,
-        desc_lower: plugin.description.to_lowercase(),
+        desc_lower: searchable(plugin.description),
     }))
+}
+
+/// A description in every language, so a search finds it in any of them.
+fn searchable(description: &str) -> String {
+    let other = crate::i18n::spanish_for(description).unwrap_or_default();
+    format!("{description} {other}").to_lowercase()
 }
 
 fn card_meta_batch(plugins: &[&'static Plugin]) -> Vec<&'static CardMeta> {
@@ -664,7 +677,7 @@ fn card_fast(g: &Gpui, plugin: &'static Plugin, meta: &'static CardMeta, enabled
 }
 
 fn card_content(g: &Gpui, plugin: &Plugin, controls: Div, height: f32, fixed: bool) -> Div {
-    let title = g.style(g.text(plugin.name, 16.0, 700.0, TEXT), |style| {
+    let title = g.style(g.text_raw(plugin.name, 16.0, 700.0, TEXT), |style| {
         style.flex_grow(1.0);
         style.flex_shrink(1.0);
         style.px::<1>(style.layout.min_size, 0.0);
@@ -840,7 +853,7 @@ fn shown(plugin: &Plugin, enabled: bool, search: &str, status: &str, tags: &[&st
         .to_lowercase()
         .contains(&search.split_whitespace().collect::<String>())
         || acronym.to_lowercase().contains(&search)
-        || plugin.description.to_lowercase().contains(&search)
+        || searchable(plugin.description).contains(&search)
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -2062,7 +2075,7 @@ pub(crate) fn modal(g: &Gpui, name: &str) -> Div {
             &[
                 ("View Source on GitHub", source_url),
                 (" • ", None),
-                ("Equicord Repository", Some(REPO_URL)),
+                ("Mochicord Repository", Some(REPO_URL)),
             ],
             12.0,
             LINK,

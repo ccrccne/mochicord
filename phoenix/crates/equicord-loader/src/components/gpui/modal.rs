@@ -358,9 +358,9 @@ unsafe extern "C-unwind" fn on_workspace(
         match *layout {
             Confirm::Labels { cancel, variant } => {
                 let (t, m, c) = (
-                    SharedString::new(title),
-                    SharedString::new(message),
-                    SharedString::new("Close"),
+                    SharedString::label(title),
+                    SharedString::label(message),
+                    SharedString::label("Close"),
                 );
                 #[cfg(not(target_arch = "aarch64"))]
                 {
@@ -478,9 +478,9 @@ unsafe extern "C-unwind" fn on_ask_workspace(
         match layout {
             Confirm::Labels { .. } => {
                 let (t, m, c) = (
-                    SharedString::new(ask.title),
-                    SharedString::new(ask.message),
-                    SharedString::new(ask.confirm),
+                    SharedString::label(ask.title),
+                    SharedString::label(ask.message),
+                    SharedString::label(ask.confirm),
                 );
                 #[cfg(not(target_arch = "aarch64"))]
                 {
@@ -593,9 +593,9 @@ unsafe extern "C-unwind" fn on_plugin_confirm_workspace(
         match layout {
             Confirm::Labels { .. } => {
                 let (t, m, c) = (
-                    SharedString::new(req.title),
-                    SharedString::new(req.message),
-                    SharedString::new(req.confirm),
+                    SharedString::label(req.title),
+                    SharedString::label(req.message),
+                    SharedString::label(req.confirm),
                 );
                 #[cfg(not(target_arch = "aarch64"))]
                 {
@@ -1442,7 +1442,7 @@ unsafe extern "C-unwind" fn render_view(
     drop(_render_guard);
     // SAFETY: the Modal builders move their inputs; both buffers fit the Modal.
     unsafe {
-        let title = SharedString::owned(&name);
+        let title = SharedString::label(&name);
         #[cfg(not(target_arch = "aarch64"))]
         {
             let new: extern "C" fn(*mut u8, *const SharedString) = transmute(views.modal_new);
@@ -3953,6 +3953,7 @@ impl Gpui {
     // the app and window.
     #[cfg(windows)]
     pub(crate) fn prepare_text_input(&self, id: &'static str, value: &str, placeholder: &'static str) {
+        let placeholder = crate::i18n::tr_static(placeholder);
         let (app, window) = (
             RENDER_APP.load(Ordering::Relaxed),
             RENDER_WINDOW.load(Ordering::Relaxed),
@@ -4023,6 +4024,7 @@ impl Gpui {
         edited: fn(&'static str, &str),
         kind: InputKind,
     ) -> Option<Div> {
+        let placeholder = crate::i18n::tr_static(placeholder);
         let inputs = INPUTS.get()?;
         let password = match kind {
             InputKind::Password { masked } => Some((PASSWORD_INPUT.get()?, masked)),

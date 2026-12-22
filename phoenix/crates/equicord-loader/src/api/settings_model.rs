@@ -165,7 +165,8 @@ pub static TOGGLES: [Toggle; 7] = [
 ];
 
 // The settings outside plugins that are not switches in TOGGLES.
-pub const CORE_KEYS: [(&str, Literal); 13] = [
+pub const CORE_KEYS: [(&str, Literal); 14] = [
+    ("language", Literal::Text("auto")),
     ("enabledThemes", Literal::Custom("[]")),
     ("themeLinks", Literal::Custom("[]")),
     ("enabledThemeLinks", Literal::Custom("[]")),

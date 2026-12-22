@@ -846,7 +846,7 @@ fn render_node(g: &Gpui, node: &Value, depth: usize) -> Div {
                 let label = item["label"].as_str().unwrap_or(item_id);
                 let is_active = item_id == active_id;
                 let text_color = if is_active { BRAND } else { MUTED };
-                let tab_text = g.text(label, 14.0, if is_active { 600.0 } else { 500.0 }, text_color);
+                let tab_text = g.text_raw(label, 14.0, if is_active { 600.0 } else { 500.0 }, text_color);
                 let indicator = g.style(g.div(), |style| {
                     style.px::<1>(style.layout.size, 56.0);
                     style.px::<1>(style.layout.size + 8, 2.5);
@@ -922,7 +922,7 @@ fn render_node(g: &Gpui, node: &Value, depth: usize) -> Div {
             } else {
                 box_div
             };
-            let label = g.text(node["label"].as_str().unwrap_or_default(), 13.0, 500.0, TEXT);
+            let label = g.text_raw(node["label"].as_str().unwrap_or_default(), 13.0, 500.0, TEXT);
             let row = g.style(g.flex(g.div()), |style| {
                 style.put(style.layout.align_items, CENTER);
                 style.px::<2>(style.layout.gap, 8.0);
@@ -933,9 +933,9 @@ fn render_node(g: &Gpui, node: &Value, depth: usize) -> Div {
         }
         "heading" => {
             let title = node["title"].as_str().unwrap_or_default();
-            let mut box_div = g.child(g.stack(4.0), g.text(title, 15.0, 700.0, TEXT));
+            let mut box_div = g.child(g.stack(4.0), g.text_raw(title, 15.0, 700.0, TEXT));
             if let Some(desc) = node["description"].as_str().filter(|s| !s.is_empty()) {
-                box_div = g.child(box_div, g.text(desc, 13.0, 0.0, MUTED));
+                box_div = g.child(box_div, g.text_raw(desc, 13.0, 0.0, MUTED));
             }
             box_div
         }
@@ -944,7 +944,7 @@ fn render_node(g: &Gpui, node: &Value, depth: usize) -> Div {
             let size = node["size"].as_f64().unwrap_or(14.0) as f32;
             let weight = node["weight"].as_f64().unwrap_or(0.0) as f32;
             let color = parse_color(node["color"].as_str(), TEXT);
-            let label = g.text(text, size, weight, color);
+            let label = g.text_raw(text, size, weight, color);
             let width = node["width"].as_f64().filter(|&w| w > 0.0);
             let grow = node["flexGrow"].as_f64().is_some_and(|v| v > 0.0);
             if width.is_some() || grow {
@@ -988,7 +988,7 @@ fn render_node(g: &Gpui, node: &Value, depth: usize) -> Div {
                 style.flex_shrink(0.0);
                 style.background(bg);
             });
-            g.child(pill, g.text(text, 12.0, 500.0, fg))
+            g.child(pill, g.text_raw(text, 12.0, 500.0, fg))
         }
         "avatar" => {
             let uid: u64 = node["userId"].as_str().and_then(|s| s.parse::<u64>().ok()).unwrap_or(0);
@@ -1025,7 +1025,7 @@ fn render_node(g: &Gpui, node: &Value, depth: usize) -> Div {
                 style.flex_shrink(0.0);
                 style.background(bg);
             });
-            g.child(circle, g.text(&initial, (px * 0.44).max(10.0), 700.0, TEXT))
+            g.child(circle, g.text_raw(&initial, (px * 0.44).max(10.0), 700.0, TEXT))
         }
         "perm_icon" => {
             let allowed = node["state"].as_str() != Some("denied");
@@ -1101,7 +1101,7 @@ fn render_node(g: &Gpui, node: &Value, depth: usize) -> Div {
                 }
             });
             for line in node["text"].as_str().unwrap_or_default().lines().take(MOST_CODE_LINES) {
-                block = g.child(block, g.text(if line.is_empty() { " " } else { line }, size, 0.0, TEXT));
+                block = g.child(block, g.text_raw(if line.is_empty() { " " } else { line }, size, 0.0, TEXT));
             }
             block
         }
@@ -1122,7 +1122,7 @@ fn render_node(g: &Gpui, node: &Value, depth: usize) -> Div {
             for line in text.lines() {
                 lines = g.child(
                     lines,
-                    g.text(if line.is_empty() { " " } else { line }, size, weight, color),
+                    g.text_raw(if line.is_empty() { " " } else { line }, size, weight, color),
                 );
             }
             lines
@@ -1145,7 +1145,7 @@ fn render_node(g: &Gpui, node: &Value, depth: usize) -> Div {
                 interned_placeholder(node["placeholder"].as_str().unwrap_or_default()).unwrap_or_default();
             let id = node["id"].as_str().filter(|id| !id.is_empty()).unwrap_or(action);
             let Some(place) = input_place(id, action) else {
-                return g.text(value, 13.0, 0.0, MUTED);
+                return g.text_raw(value, 13.0, 0.0, MUTED);
             };
             let holder = || {
                 g.style(g.div(), |style| {
@@ -1156,7 +1156,7 @@ fn render_node(g: &Gpui, node: &Value, depth: usize) -> Div {
                 .then(|| g.text_area(holder, place, value, placeholder, on_modal_input))
                 .flatten()
                 .or_else(|| g.text_input(holder, place, value, placeholder, on_modal_input))
-                .unwrap_or_else(|| g.text(value, 13.0, 0.0, MUTED))
+                .unwrap_or_else(|| g.text_raw(value, 13.0, 0.0, MUTED))
         }
         "slider" => {
             let action = node["action"].as_str().unwrap_or("slider");

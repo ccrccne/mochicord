@@ -37,7 +37,7 @@ jobs:
                   mkdir salida
                   cp target/release/equicord.dll salida/mochicord.dll
                   cp target/release/equicord-inject.exe salida/mochicord-inject.exe
-                  cp LICENSE salida/
+                  cp LICENSE NOTICE salida/
             - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
               if: github.job == 'Compilar'
               with:

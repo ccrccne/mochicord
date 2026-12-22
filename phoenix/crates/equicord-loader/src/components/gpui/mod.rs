@@ -1982,7 +1982,7 @@ impl Gpui {
         let builders = &controls.builders;
         let mut button = Button([0; 0x400]);
         let mut out = Div([0; 0x88]);
-        let text = SharedString::owned(label);
+        let text = SharedString::label(label);
         let icon = icon.and_then(|path| ICONS.get()?.iter().find(|(name, _)| name == path).map(|&(_, id)| id));
         // SAFETY: prepared builders consume native button and div buffers. The icon,
         // disabled and full width offsets were checked against the button size.
@@ -2245,35 +2245,6 @@ impl Gpui {
             push(div.0.as_mut_ptr().add(basics.children), element.as_mut_ptr());
         }
         div
-    }
-
-    pub fn recognition_card(&self, pattern: &'static str, mascot: &'static str, height: f32, color: [f32; 4]) -> Div {
-        let donations = pattern == crate::components::artwork::DONATIONS;
-        let card = self.style(
-            self.card(7.0, if cfg!(windows) { 20.0 } else { 18.0 }, color, !donations),
-            |style| {
-                style.px::<1>(style.layout.min_size + 8, height);
-                style.put(style.layout.overflow, [2u8; 2]); // Hidden in both axes.
-            },
-        );
-        let card = self.svg_layer(card, pattern, |style| {
-            let percent = |fraction: f32| (u64::from(fraction.to_bits()) << 32) | 2;
-            // GPUI fits SVGs inside their bounds. Extend the donation art into the clipped edges.
-            if donations {
-                style.put(style.layout.inset, [percent(-0.05); 4]);
-                style.put(style.layout.size, [percent(1.1); 2]);
-            } else {
-                style.px::<4>(style.layout.inset, 0.0);
-                style.put(style.layout.size, [percent(1.0); 2]);
-            }
-            style.put(style.layout.text_color + 4, [0.0f32, 0.0, 1.0, 0.70]);
-        });
-        let mascot = self.style(self.image(mascot, 56.0), |style| {
-            style.put(style.layout.position, 1u8);
-            style.px::<1>(style.layout.inset, 24.0);
-            style.px::<1>(style.layout.inset + 8, 22.0);
-        });
-        self.child(card, mascot)
     }
 
     pub fn image(&self, asset: &str, size: f32) -> Div {
@@ -2708,18 +2679,12 @@ impl Gpui {
         area
     }
 
-    pub fn card_text(&self, text: &str, size: f32, bold: bool, dark: bool) -> Div {
-        let color = [0.0, 0.0, if dark { 0.10 } else { 1.0 }, 1.0];
-        let line = self.text(
-            text,
-            if cfg!(windows) { size } else { size + 3.0 },
-            if bold { 700.0 } else { 0.0 },
-            color,
-        );
-        self.style(line, |style| style.width(0.80))
+    pub fn text(&self, text: &str, size: f32, weight: f32, color: [f32; 4]) -> Div {
+        self.text_shared(SharedString::label(text), size, weight, color)
     }
 
-    pub fn text(&self, text: &str, size: f32, weight: f32, color: [f32; 4]) -> Div {
+    /// Text shown as it is, for names and messages people wrote.
+    pub fn text_raw(&self, text: &str, size: f32, weight: f32, color: [f32; 4]) -> Div {
         self.text_shared(SharedString::owned(text), size, weight, color)
     }
 
@@ -2801,6 +2766,8 @@ impl Gpui {
         });
         let (icon_width, icon_size) = if cfg!(windows) { (28.0, 18.0) } else { (20.0, 14.0) };
         for &(label, icon, label_width, click) in actions {
+            // The icon is placed next to a label measured in English.
+            let label_width = label_width * crate::i18n::width_ratio(label);
             let mut cell = self.div();
             if let Some(cols) = columns {
                 cell = self.style(cell, |style| {
@@ -2928,10 +2895,10 @@ impl Gpui {
             if !title.is_empty() {
                 ptr.add(controls.switch_label)
                     .cast::<SharedString>()
-                    .write_unaligned(SharedString::owned(title));
+                    .write_unaligned(SharedString::label(title));
                 ptr.add(controls.switch_description)
                     .cast::<SharedString>()
-                    .write_unaligned(SharedString::owned(description));
+                    .write_unaligned(SharedString::label(description));
             }
             if let (true, Some(&at)) = (disabled, SWITCH_DISABLED.get()) {
                 *ptr.add(at) = 1;

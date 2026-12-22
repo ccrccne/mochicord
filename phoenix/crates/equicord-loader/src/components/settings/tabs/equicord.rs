@@ -12,10 +12,9 @@ use crate::components::gpui::{
     Ask, Choice, Div, Gpui, MODAL_SIZE_MD, SharedString, open_custom_view_modal, redraw_view,
 };
 use crate::patches::relaunch;
-use crate::plugin_api::badges::{self, recognition};
 use crate::plugin_api::notices;
 use crate::plugin_api::notifications;
-use crate::{home, log};
+use crate::{home, i18n, log};
 
 const SURFACE: [f32; 4] = [0.65, 0.08, 0.52, 0.05];
 const TEXT: [f32; 4] = [0.0, 0.0, 1.0, 1.0];
@@ -94,26 +93,14 @@ fn open_source() {
     open(OsStr::new(super::REPO_URL));
 }
 
-fn donate() {
-    open(OsStr::new("https://github.com/sponsors/thororen1234"));
-}
-
-fn invite() {
-    open(OsStr::new("https://discord.gg/wKgT9j2xfN"));
-}
-
-fn contributors() {
-    open(OsStr::new("https://github.com/Equicord/Equicord-2/graphs/contributors"));
-}
-
 fn dismiss_top_notice(_: &'static str) {
     let _ = notices::pop();
 }
 
 fn send_test_toast(_: &'static str) {
     notifications::show_rich(&serde_json::json!({
-        "title": "Equicord",
-        "body": "Live Mana Toast notifications are working!",
+        "title": "Mochicord",
+        "body": i18n::tr("Live Mana Toast notifications are working!"),
         "noPersist": false,
     }));
 }
@@ -209,15 +196,15 @@ fn notification_log_modal(g: &Gpui, _: &str) -> Div {
     let yesterday = local_time(now.saturating_sub(86400));
     let mut log = g.stack(8.0);
     for entry in list {
-        let title = entry["title"].as_str().unwrap_or("Equicord").to_uppercase();
+        let title = entry["title"].as_str().unwrap_or("Mochicord").to_uppercase();
         let mut text = g.style(g.stack(4.0), |style| {
             style.flex_grow(1.0);
             style.flex_shrink(1.0);
             style.px::<1>(style.layout.min_size, 0.0);
         });
-        text = g.child(text, g.text(&title, 14.0, 600.0, TEXT));
+        text = g.child(text, g.text_raw(&title, 14.0, 600.0, TEXT));
         if let Some(message) = entry["body"].as_str().filter(|text| !text.is_empty()) {
-            text = g.child(text, g.text(message, 13.0, 0.0, MUTED));
+            text = g.child(text, g.text_raw(message, 13.0, 0.0, MUTED));
         }
         let [year, month, day, hour, minute] = local_time(entry["timestamp"].as_u64().unwrap_or_default() / 1000);
         let clock = format!(
@@ -415,7 +402,7 @@ const STYLE_CHOICES: [Choice; 3] = [
         icon: None,
     },
     Choice {
-        label: "Always use Equicord notifications",
+        label: "Always use Mochicord notifications",
         value: "never",
         icon: None,
     },
@@ -434,60 +421,48 @@ const POSITION_CHOICES: [Choice; 2] = [
     },
 ];
 
-pub fn render(g: &Gpui) -> Div {
-    let text = |title, description| g.heading(SharedString::new(title), SharedString::new(description));
-    let flags = recognition::flags();
-    let equicord_donor = flags & recognition::EQUICORD_DONOR != 0;
-    let vencord_donor = flags & recognition::VENCORD_DONOR != 0;
-    let donor = equicord_donor || vencord_donor;
-    let (mascot, color) = if vencord_donor {
-        (artwork::VENCORD_EMOJI, [0.945, 0.74, 0.72, 1.0])
-    } else {
-        (artwork::DONOR_EMOJI, [0.63, 0.07, 0.14, 1.0])
-    };
-    let support = g.recognition_card(artwork::DONATIONS, mascot, 148.0, color);
-    let support = if donor {
-        let description = match (equicord_donor, vencord_donor) {
-            (true, true) => {
-                "All Vencord users can see your Vencord donor badge, and Equicord users can see your Equicord donor badge. To change your Vencord donor badge, contact @vending.machine. For your Equicord donor badge, make a ticket in Equicord's server."
-            }
-            (false, true) => {
-                "All Vencord users can see your badge! You can manage your perks by messaging @vending.machine."
-            }
-            _ => {
-                "All Equicord users can see your badge! You can manage your perks by making a ticket in Equicord's server."
-            }
-        };
-        let support = g.child(support, g.card_text("Donations", 14.0, false, vencord_donor));
-        let support = g.child(
-            support,
-            g.card_text("Thank you for donating!", 16.0, true, vencord_donor),
-        );
-        g.child(support, g.card_text(description, 14.0, false, vencord_donor))
-    } else {
-        let support = g.child(support, g.card_text("Support the Project", 16.0, true, false));
-        g.child(
-            support,
-            g.card_text(
-                "Please consider supporting the development of Equicord by donating!",
-                14.0,
-                false,
-                false,
-            ),
-        )
-    };
-    let support = g.child(
-        support,
-        g.action_row(
-            false,
-            None,
-            &[
-                ("\u{2003}\u{2002}Donate", "icons/HeartOutline.svg", 47.0, donate),
-                ("Invite\u{2002}\u{2003}", "icons/LinkExternalSmall.svg", 37.0, invite),
-            ],
+const LANGUAGE_CHOICES: [Choice; 3] = [
+    Choice {
+        label: "Same as Discord",
+        value: "auto",
+        icon: None,
+    },
+    Choice {
+        label: "Español",
+        value: "es",
+        icon: None,
+    },
+    Choice {
+        label: "English",
+        value: "en",
+        icon: None,
+    },
+];
+
+fn set_language(value: &'static str) {
+    settings_model::put(i18n::LANGUAGE_KEY, serde_json::json!(value));
+    i18n::refresh();
+    super::super::apply_section_location();
+}
+
+fn language_setting(g: &Gpui) -> Div {
+    let current = settings_model::value(i18n::LANGUAGE_KEY);
+    let current = current.as_ref().and_then(serde_json::Value::as_str).unwrap_or("auto");
+    let setting = g.child(
+        g.stack(8.0),
+        g.heading(
+            SharedString::label("Language"),
+            SharedString::label("Choose the language for Mochicord's menus."),
         ),
     );
+    g.child(
+        setting,
+        g.select("eq-language", &LANGUAGE_CHOICES, current, false, set_language),
+    )
+}
 
+pub fn render(g: &Gpui) -> Div {
+    let text = |title, description| g.heading(SharedString::label(title), SharedString::label(description));
     let actions = g.stack(10.0);
     let actions = g.child(
         actions,
@@ -530,13 +505,14 @@ pub fn render(g: &Gpui) -> Div {
     let actions = g.child(actions, g.child(action_card, action_grid));
 
     let client = g.stack(16.0);
-    let client = g.child(
+    let mut client = g.child(
         client,
         text(
             "Client Settings",
-            "Configure how Equicord behaves and integrates with Discord. These settings affect the Discord client's appearance and behavior.",
+            "Configure how Mochicord behaves and integrates with Discord. These settings affect the Discord client's appearance and behavior.",
         ),
     );
+    client = g.child(client, language_setting(g));
     let settings_hint = g.rich_text(
         &[
             (
@@ -549,7 +525,7 @@ pub fn render(g: &Gpui) -> Div {
         BLUE,
         open_settings_plugin,
     );
-    let mut client = g.child(client, g.notice("icons/CircleInformation.svg", BLUE, settings_hint));
+    client = g.child(client, g.notice("icons/CircleInformation.svg", BLUE, settings_hint));
     client = g.child(
         client,
         g.switch_row(
@@ -592,47 +568,7 @@ pub fn render(g: &Gpui) -> Div {
         client = g.child(client, banner);
     }
 
-    let content = g.child(g.stack(16.0), support);
-    let contributor = recognition::user().is_some_and(|user| {
-        badges::for_profile(&user.to_string(), "")
-            .iter()
-            .any(|badge| badge.source == badges::Source::Contributor)
-    });
-    let content = if contributor {
-        let card = g.recognition_card(
-            artwork::CONTRIBUTIONS,
-            artwork::CONTRIBUTOR_EMOJI,
-            138.0,
-            [0.112, 0.74, 0.73, 1.0],
-        );
-        let card = g.child(card, g.card_text("Contributions", 14.0, false, true));
-        let card = g.child(card, g.card_text("Thank you for contributing!", 16.0, true, true));
-        let card = g.child(
-            card,
-            g.card_text(
-                "Since you've contributed to Equicord, you now have a cool new badge!",
-                14.0,
-                false,
-                true,
-            ),
-        );
-        let card = g.child(
-            card,
-            g.action_row(
-                false,
-                Some([0.10, 0.15, 0.10, 0.7]),
-                &[(
-                    "\u{2003}\u{2002}See what you've contributed to",
-                    artwork::GITHUB,
-                    176.0,
-                    contributors,
-                )],
-            ),
-        );
-        g.child(content, card)
-    } else {
-        content
-    };
+    let content = g.stack(16.0);
     let content = g.child(content, actions);
     let content = g.child(content, g.divider());
     let mut content = g.child(content, client);
@@ -660,7 +596,7 @@ pub fn render(g: &Gpui) -> Div {
         notif,
         text(
             "Notification Settings",
-            "Configure how Equicord displays and logs notifications.",
+            "Configure how Mochicord displays and logs notifications.",
         ),
     );
     let notif = g.child(notif, notification_settings(g));

@@ -138,7 +138,6 @@ force_owner_crown.rows.2 = 0x1151a660
 force_owner_crown.rows.3 = 0x1151d60e
 force_owner_crown.rows.count = 4
 force_owner_crown.user_id_offset = 0x270
-gate.access = 0xffdb67a
 gateway.frame_handler = 0x182f8070
 gateway_outbound.alloc = 0xffc636c
 gateway_outbound.command_drop = none
