@@ -8,8 +8,6 @@ import "./styles.css";
 
 import { Settings, useSettings } from "@api/Settings";
 import ErrorBoundary from "@components/ErrorBoundary";
-import { Link } from "@components/Link";
-import { Notice } from "@components/Notice";
 import { PluginDependencyList } from "@components/settings/tabs/plugins";
 import { PluginCard } from "@components/settings/tabs/plugins/PluginCard";
 import { Text } from "@components/Text";
@@ -129,15 +127,9 @@ function NewPluginsModal({ modalProps, newPlugins, newSettings }: ModalComponent
                 </div>
             }
             subtitle={
-                <>
-                    <Text size="sm" className={cl("description")}>
-                        New plugins have been added since your last visit. Enable any you'd like or continue to dismiss.
-                    </Text>
-                    <br />
-                    <Notice.Info className={cl("notice")}>
-                        Equicord is Open Source Software. If you enjoy using it, consider supporting us <Link href="https://github.com/sponsors/thororen1234" target="_blank" rel="noopener noreferrer">here</Link>.
-                    </Notice.Info>
-                </>
+                <Text size="sm" className={cl("description")}>
+                    New plugins have been added since your last visit. Enable any you'd like or continue to dismiss.
+                </Text>
             }
             actions={[
                 {

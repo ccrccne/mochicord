@@ -148,7 +148,7 @@ async function runUpdateCheck() {
         notifiedForUpdatesThisSession = true;
 
         showNotice(
-            "A new version of Equicord is available!",
+            "A new version of Mochicord is available!",
             "View Update",
             () => openSettingsTabModal(UpdaterTab!)
         );
