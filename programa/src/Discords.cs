@@ -124,6 +124,7 @@ namespace Mochicord
             var abiertos = Abiertos();
             if (deAdministrador) throw new Aviso("no-cierra");
             if (abiertos.Count == 0) { EsperarArchivo(); return; }
+            bool eraPhoenix = Abierto() == Lado.Phoenix;
             foreach (var p in abiertos) try { p.CloseMainWindow(); } catch (Exception) { }
             // Al cerrar la ventana Discord se queda junto al reloj, así que después se termina del todo.
             Thread.Sleep(1500);
@@ -131,6 +132,18 @@ namespace Mochicord
             for (int i = 0; i < 50 && Abiertos().Count > 0; i++) Thread.Sleep(100);
             if (Abiertos().Count > 0) throw new Aviso("no-cierra");
             EsperarArchivo();
+            if (eraPhoenix) OlvidarIntentos();
+        }
+
+        /// <summary>
+        /// Phoenix cuenta como fallo cada cierre antes de los 32 segundos, y al cuarto vuelve solo al Discord normal.
+        /// Cerrarlo desde aquí no es un fallo. Si Phoenix falla por su cuenta, su contador no se toca.
+        /// </summary>
+        public static void OlvidarIntentos()
+        {
+            try { File.Delete(Path.Combine(Rutas.Discord, "phoenix", "boot-state")); }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
         }
 
         /// <summary>Windows tarda un poco más en soltar el Discord.exe de Phoenix que en cerrarlo, y sin eso no se puede poner ni quitar nada.</summary>

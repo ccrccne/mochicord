@@ -206,6 +206,13 @@ namespace Mochicord
                 try { Discords.Quitar(); } catch (Aviso e) { error = e.Message; }
             Discords.EsperaMaxima = 30;
             Es(error, "no-cierra", "si nunca lo suelta, lo dice");
+
+            Discords.OlvidarIntentos(); // sin contador no pasa nada
+            Texto(D("phoenix", "boot-state"), "{\"attempts\":3}");
+            Discords.Quitar();
+            Es(File.Exists(D("phoenix", "boot-state")), true, "si no cerró Phoenix, no toca su contador");
+            Discords.OlvidarIntentos();
+            Es(File.Exists(D("phoenix", "boot-state")), false, "olvida los cierres hechos desde aquí");
         }
 
         static void NoDejaSinDiscord()
