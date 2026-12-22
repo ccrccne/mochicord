@@ -1,6 +1,6 @@
-# Dibuja el ícono de Mochicord: una burbuja de chat con orejas de gatito, en morado oscuro.
+# Dibuja a la mascota de Mochicord, un slime tipo mochi, suelta (slime.png) y como ícono en morado oscuro.
 import pathlib
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 K = 4
 N = 512 * K
@@ -15,50 +15,75 @@ def degradado(arriba, abajo):
     return tira.resize((N, N), Image.BICUBIC).convert("RGBA")
 
 
-def redondo(d, puntos, radio, color):
-    """Polígono con esquinas redondas."""
-    p = [(x * K, y * K) for x, y in puntos]
-    d.polygon(p, fill=color)
-    d.line(p + p[:2], fill=color, width=radio * 2 * K, joint="curve")
+def curva(inicio, *tramos):
+    puntos, a = [], inicio
+    for b, c, d in tramos:
+        for i in range(61):
+            t = i / 60
+            puntos.append(tuple(K * ((1 - t) ** 3 * p + 3 * (1 - t) ** 2 * t * q + 3 * (1 - t) * t * t * r + t ** 3 * u) for p, q, r, u in zip(a, b, c, d)))
+        a = d
+    return puntos
 
 
-def cara(im):
+def mascara(dibujar, borroso=0):
+    m = Image.new("L", (N, N), 0)
+    dibujar(ImageDraw.Draw(m))
+    return m.filter(ImageFilter.GaussianBlur(borroso * K)) if borroso else m
+
+
+def pintar(im, color, forma, fuerza=1.0):
+    capa = Image.new("RGBA", (N, N), color)
+    capa.putalpha(forma.point(lambda v: round(v * fuerza)))
+    im.alpha_composite(capa)
+
+
+# Cuerpo de gota blandita, con la puntita doblada y la base aplastada como un mochi.
+CUERPO = curva((292, 62),
+               ((262, 66), (240, 92), (226, 124)), ((206, 166), (132, 178), (92, 262)),
+               ((54, 340), (44, 446), (142, 456)), ((214, 464), (298, 464), (370, 456)),
+               ((468, 446), (458, 340), (420, 262)), ((384, 186), (318, 172), (302, 126)),
+               ((296, 106), (300, 86), (308, 76)), ((314, 66), (304, 60), (292, 62)))
+
+
+def slime():
+    im = Image.new("RGBA", (N, N), (0, 0, 0, 0))
+    forma = mascara(lambda d: d.polygon(CUERPO, fill=255))
+    dentro = lambda m: ImageChops.multiply(m, forma)
+    im.paste(degradado((236, 220, 255), (146, 104, 222)), (0, 0), forma)
+    # Borde oscuro y luz de abajo, para que parezca gelatina.
+    borde = ImageChops.subtract(forma, forma.filter(ImageFilter.GaussianBlur(20 * K)).point(lambda v: max(0, v * 2 - 255)))
+    pintar(im, "#6B3FC0", dentro(borde), 0.55)
+    pintar(im, "#F6C8FF", dentro(mascara(lambda d: d.ellipse(s(130, 392, 382, 470), fill=255), 16)), 0.6)
+    # Burbujitas por dentro.
+    for x, y, r in ((116, 392, 13), (146, 424, 8), (398, 352, 11), (374, 410, 15), (412, 392, 6), (330, 214, 8)):
+        pintar(im, "#FFFFFF", dentro(mascara(lambda d: d.ellipse(s(x - r, y - r, x + r, y + r), fill=255))), 0.38)
+    # Brillos.
+    pintar(im, "#FFFFFF", mascara(lambda d: d.polygon(curva((122, 292), ((130, 248), (168, 214), (206, 204)), ((224, 200), (226, 218), (212, 226)), ((180, 242), (158, 268), (148, 300)), ((142, 316), (118, 312), (122, 292))), fill=255), 2), 0.85)
+    pintar(im, "#FFFFFF", mascara(lambda d: d.ellipse(s(262, 90, 278, 116), fill=255), 2), 0.8)
     d = ImageDraw.Draw(im)
-    redondo(d, [(142, 142), (139, 188), (180, 166)], 8, "#7E57C2")
-    redondo(d, [(370, 142), (373, 188), (332, 166)], 8, "#7E57C2")
     OSCURO = "#2A1550"
     for x in (186, 326):
-        d.ellipse(s(x - 25, 226, x + 25, 286), fill=OSCURO)
-        d.ellipse(s(x - 14, 234, x + 6, 256), fill="#FFFFFF")
+        d.ellipse(s(x - 25, 300, x + 25, 362), fill=OSCURO)
+        d.ellipse(s(x - 15, 308, x + 7, 332), fill="#FFFFFF")
+        d.ellipse(s(x + 3, 338, x + 13, 349), fill="#B79AF0")
     for x in (134, 378):
-        d.ellipse(s(x - 24, 286, x + 24, 312), fill="#E58BD0")
-    d.arc(s(224, 276, 258, 312), 0, 180, fill=OSCURO, width=9 * K)
-    d.arc(s(254, 276, 288, 312), 0, 180, fill=OSCURO, width=9 * K)
+        pintar(im, "#F07CC6", mascara(lambda d: d.ellipse(s(x - 28, 356, x + 28, 386), fill=255), 3), 0.75)
+    d = ImageDraw.Draw(im)
+    d.pieslice(s(234, 336, 278, 384), 0, 180, fill=OSCURO)
+    d.pieslice(s(245, 362, 267, 382), 180, 360, fill="#F07CC6")
+    d.ellipse(s(245, 364, 267, 380), fill="#F07CC6")
+    return im
 
 
-fondo = Image.new("L", (N, N), 0)
-ImageDraw.Draw(fondo).rounded_rectangle(s(12, 12, 500, 500), 116 * K, fill=255)
+suelto = slime()
+suelto.crop(s(48, 48, 464, 464)).resize((224, 224), Image.LANCZOS).save(AQUI / "slime.png")
+
+fondo = mascara(lambda d: d.rounded_rectangle(s(12, 12, 500, 500), 116 * K, fill=255))
 im = Image.new("RGBA", (N, N), (0, 0, 0, 0))
 im.paste(degradado((74, 44, 122), (31, 16, 58)), (0, 0), fondo)
-
-gato = Image.new("L", (N, N), 0)
-d = ImageDraw.Draw(gato)
-redondo(d, [(128, 118), (122, 232), (222, 172)], 16, 255)
-redondo(d, [(384, 118), (390, 232), (290, 172)], 16, 255)
-d.rounded_rectangle(s(88, 150, 424, 376), 108 * K, fill=255)
-redondo(d, [(150, 350), (232, 364), (152, 424)], 12, 255)
-
-sombra = Image.new("RGBA", (N, N), (14, 5, 32, 0))
-sombra.putalpha(gato.filter(ImageFilter.GaussianBlur(14 * K)).point(lambda v: v * 6 // 10))
-im.paste(sombra, (0, 0), Image.composite(sombra.getchannel("A"), Image.new("L", (N, N), 0), fondo))
-im.paste(degradado((226, 208, 255), (160, 124, 224)), (0, 0), gato)
-
-cara(im)
-solo = Image.new("RGBA", (N, N), (0, 0, 0, 0))
-solo.paste(degradado((226, 208, 255), (160, 124, 224)), (0, 0), gato)
-cara(solo)
-solo.crop(s(72, 88, 440, 456)).resize((224, 224), Image.LANCZOS).save(AQUI / "gato.png")
-
+pintar(im, "#9A6CF0", ImageChops.multiply(fondo, mascara(lambda d: d.ellipse(s(90, 110, 422, 440), fill=255), 40)), 0.5)
+chico = suelto.resize((N * 86 // 100, N * 86 // 100), Image.LANCZOS)
+im.alpha_composite(chico, ((N - chico.width) // 2, 30 * K))
 im = im.resize((512, 512), Image.LANCZOS)
 im.resize((256, 256), Image.LANCZOS).save(AQUI / "icono.png")
 im.save(AQUI / "icono.ico", sizes=[(n, n) for n in (16, 24, 32, 48, 64, 128, 256)])

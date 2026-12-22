@@ -72,7 +72,7 @@ namespace Mochicord
             var ensamblado = Assembly.GetExecutingAssembly();
             using (var s = ensamblado.GetManifestResourceStream("ventana.xaml")) W = (Window)XamlReader.Load(s);
             W.Icon = Imagen(ensamblado, "icono.png");
-            Pieza<Image>("Icono").Source = Imagen(ensamblado, "gato.png");
+            Pieza<Image>("Icono").Source = Imagen(ensamblado, "slime.png");
             Pieza<Border>("Barra").MouseLeftButtonDown += delegate { W.DragMove(); };
             Pieza<Button>("Minimizar").Click += delegate { W.WindowState = WindowState.Minimized; };
             Pieza<Button>("Cerrar").Click += delegate { W.Close(); };
@@ -140,7 +140,7 @@ namespace Mochicord
             }
             foreach (var p in new[] { new[] { 430.0, 300, 9 }, new[] { 402.0, 356, 5 }, new[] { 466.0, 246, 5 }, new[] { 52.0, 150, 6 }, new[] { 806.0, 132, 7 }, new[] { 38.0, 470, 5 }, new[] { 822.0, 500, 6 }, new[] { 432.0, 470, 5 } })
                 cielo.Children.Add(Estrella(p[0], p[1], p[2], "#D9C6FF"));
-            // Los plugins que carga el gatito mientras viaja.
+            // Los plugins que carga el slime mientras viaja.
             var plugins = Pieza<Canvas>("Plugins");
             string[] colores = { "#FFC98F", "#9FB0FF", "#FF9DB5", "#CDB5FF", "#FFE3A8" };
             for (int i = 0; i < 10; i++)
@@ -164,23 +164,26 @@ namespace Mochicord
             return animacion;
         }
 
-        /// <summary>El gatito respira solo con la ventana en uso, para no gastar procesador de fondo.</summary>
+        /// <summary>El slime se mueve solo con la ventana en uso, para no gastar procesador de fondo.</summary>
         void Flotar(bool si)
         {
-            Pieza<TranslateTransform>("GatoFlota").BeginAnimation(TranslateTransform.YProperty, si && Animar ? Siempre(0, -6, 1.6, true) : null);
+            // Se aplasta y se estira como gelatina.
+            var blando = Pieza<ScaleTransform>("SlimeBlando");
+            blando.BeginAnimation(ScaleTransform.ScaleXProperty, si && Animar ? Siempre(0.97, 1.05, 0.9, true) : null);
+            blando.BeginAnimation(ScaleTransform.ScaleYProperty, si && Animar ? Siempre(1.04, 0.93, 0.9, true) : null);
         }
 
         /// <summary>Un planeta, o "viaje": en medio del camino mientras Discord se cierra y se abre.</summary>
-        void LlevarGato(string destino)
+        void LlevarSlime(string destino)
         {
             if (lugar == destino) return;
             bool primera = lugar == null, viaje = destino == "viaje";
             lugar = destino;
             double tiempo = primera ? 0 : 0.9;
-            var sitio = Pieza<TranslateTransform>("GatoLugar");
+            var sitio = Pieza<TranslateTransform>("SlimeLugar");
             sitio.BeginAnimation(TranslateTransform.XProperty, Hacia(viaje ? 430 : destino == "Normal" ? 230 : 630, tiempo));
             sitio.BeginAnimation(TranslateTransform.YProperty, Hacia(viaje ? 176 : 206, tiempo));
-            Pieza<RotateTransform>("GatoGiro").BeginAnimation(RotateTransform.AngleProperty, Hacia(viaje ? 0 : destino == "Normal" ? -5 : 5, tiempo));
+            Pieza<RotateTransform>("SlimeGiro").BeginAnimation(RotateTransform.AngleProperty, Hacia(viaje ? 0 : destino == "Normal" ? -5 : 5, tiempo));
             Pieza<Canvas>("Plugins").BeginAnimation(UIElement.OpacityProperty, Hacia(viaje ? 1 : 0, viaje ? 0.5 : tiempo));
             Pieza<Canvas>("Plugins").RenderTransform.BeginAnimation(RotateTransform.AngleProperty, viaje && Animar ? Siempre(0, 360, 6, false) : null);
             Pieza<System.Windows.Shapes.Path>("Camino").BeginAnimation(Shape.StrokeDashOffsetProperty, viaje && Animar ? Siempre(0, -8.2, 1.2, false) : null);
@@ -236,7 +239,7 @@ namespace Mochicord
                 Pieza<Button>("Planeta" + lado).IsEnabled = boton.IsEnabled;
                 Pieza<Button>("Planeta" + lado).Opacity = version == null ? 0.45 : 1;
             }
-            LlevarGato(ocupado && mueve ? "viaje" : (abierto ?? ultimo ?? Discords.Elegido()).ToString());
+            LlevarSlime(ocupado && mueve ? "viaje" : (abierto ?? ultimo ?? Discords.Elegido()).ToString());
         }
     }
 

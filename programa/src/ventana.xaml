@@ -84,10 +84,10 @@
         </Canvas>
       </Button>
 
-      <!-- El gatito -->
-      <Canvas x:Name="Gato" Canvas.Left="-56" Canvas.Top="-104" IsHitTestVisible="False">
-        <Canvas.RenderTransform><TranslateTransform x:Name="GatoLugar" X="230" Y="206"/></Canvas.RenderTransform>
-        <Canvas><Canvas.RenderTransform><TransformGroup><RotateTransform x:Name="GatoGiro" CenterX="56" CenterY="56"/><TranslateTransform x:Name="GatoFlota"/></TransformGroup></Canvas.RenderTransform>
+      <!-- El slime -->
+      <Canvas x:Name="Slime" Canvas.Left="-56" Canvas.Top="-104" IsHitTestVisible="False">
+        <Canvas.RenderTransform><TranslateTransform x:Name="SlimeLugar" X="230" Y="206"/></Canvas.RenderTransform>
+        <Canvas><Canvas.RenderTransform><TransformGroup><RotateTransform x:Name="SlimeGiro" CenterX="56" CenterY="56"/><ScaleTransform x:Name="SlimeBlando" CenterX="56" CenterY="110"/></TransformGroup></Canvas.RenderTransform>
           <Canvas x:Name="Plugins" Opacity="0"/>
           <Image x:Name="Icono" Width="112" Height="112"/>
         </Canvas>
