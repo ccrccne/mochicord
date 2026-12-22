@@ -1,3 +1,4 @@
+(and {} more that were not loaded)	(y {} más que no se cargaron)
 A collection of small tweaks and fixes for Discord.	Una colección de pequeños ajustes y arreglos para Discord.
 A cute ghost will appear if you don't answer their DMs	Aparece un fantasmita si no respondes a los mensajes de alguien
 A history of your previous update sessions with their commit history and plugin changes. Click on a log to expand it and see the details.	Historial de tus actualizaciones anteriores, con sus cambios y plugins. Pulsa un registro para ver los detalles.
@@ -69,6 +70,9 @@ Adds the ability to create an inspirational quote image from a message.	Crea una
 Adds the ability to disable all message emojis except for a whitelisted set.	Oculta todos los emojis de los mensajes menos los que elijas.
 Adds the top role color anywhere possible	Muestra el color del rol principal donde sea posible
 Adds various fun and useful commands	Añade varios comandos divertidos y útiles
+Alert about messages from bots too	Avisar también de mensajes de bots
+Alerts	Avisos
+Alerts you when someone writes the words you choose, and finds who wrote them before.	Te avisa cuando alguien escribe las palabras que elijas y busca quién las escribió antes.
 All logs have been cleared	Se borraron todos los registros
 Allows changing the (default) playback speed of media embeds	Permite cambiar la velocidad de reproducción de audios y videos
 Allows profile theming by hiding the colors in your bio thanks to invisible 3y3 encoding	Permite temas de perfil ocultando los colores en tu biografía con la codificación invisible 3y3
@@ -169,6 +173,7 @@ Changelog	Novedades
 Changes the first Letter of each Sentence in Message Inputs to Uppercase	Pone en mayúscula la primera letra de cada oración
 Changes the home button to a typing indicator if someone in your dms is typing	El botón de inicio avisa si alguien te está escribiendo por privado
 Changes to this plugin need a restart.	Los cambios en este plugin necesitan un reinicio.
+Characters a message needs to be in the list	Caracteres que necesita un mensaje para salir en la lista
 Chatbar Buttons	Botones de la barra de chat
 Check for Updates	Buscar actualizaciones
 Check the repository for new commits, plugin updates, and code changes. This will compare your current version with the latest available and show you what's new.	Busca cambios y plugins nuevos. Compara tu versión con la última disponible y te muestra las novedades.
@@ -181,6 +186,7 @@ Clear All	Borrar todo
 Clear All Logs	Borrar todos los registros
 Clear Log	Borrar registro
 Clear Notification Log	Borrar notificaciones
+Clear alerts	Vaciar avisos
 Click on roles in user profiles and the member list to see which members have them.	Haz clic en un rol en los perfiles o la lista de miembros para ver quién lo tiene.
 Client Settings	Ajustes de la aplicación
 Clipboard does not contain text.	El portapapeles no contiene texto.
@@ -203,6 +209,7 @@ Confirm Delete Cloud Settings	Confirmar borrado
 Confirm Disable All	Confirmar
 Confirm removal	Confirmar
 Connect to the cloud backend for settings synchronization. This will request authorization if you haven't set up cloud integration yet.	Conecta con el servicio para sincronizar tus ajustes. La primera vez te pedirá autorización.
+Contains…	Que contenga…
 Context menu to dump and download a server's emojis and stickers.	Descarga los emojis y stickers de un servidor desde su menú.
 Control how Mochicord keeps itself up to date. You can choose to update automatically in the background or be notified when new updates are available.	Elige si Mochicord se actualiza solo en segundo plano o si solo te avisa cuando hay una versión nueva.
 Control voice settings right from the voice panel	Controla los ajustes de voz desde el panel de voz
@@ -239,6 +246,7 @@ Customize click actions on messages.	Personaliza qué hacen los clics en los men
 Customize folder icons with any png	Personaliza los íconos de las carpetas con cualquier PNG
 Customize how users appear in your Discord client.	Personaliza cómo ves a otros usuarios en tu Discord.
 Customize the limit of Super Reactions playing at once, and super react by default	Ajusta cuántas superreacciones se ven a la vez y úsalas por defecto
+DM with {}	MD con {}
 Danger Zone	Zona de peligro
 Dark only	Solo en modo oscuro
 Decode base64 content of any message and copy the decoded content.	Decodifica el contenido base64 de un mensaje y permite copiarlo.
@@ -250,6 +258,9 @@ Delete failed: {}	No se pudo borrar: {}
 Deleted theme {}	Tema borrado: {}
 Delta	Diferencia
 Details	Detalles
+Direct message	Mensaje directo
+Direct messages	Mensajes directos
+Direct messages and groups	Mensajes directos y grupos
 Directly download files from Discord instead of opening them in the browser	Descarga los archivos directamente desde Discord, sin abrir el navegador
 Disable All	Desactivar todos
 Disable All Plugins	Desactivar todos los plugins
@@ -280,6 +291,7 @@ Do it!	¡Hazlo!
 Do not hide messages from 'likely spammers'	Deja de ocultar los mensajes de posibles spammers
 Do not show server emojis in the autocomplete menu.	No muestra los emojis del servidor al autocompletar.
 Do not sync automatically (manual sync via buttons below only)	No sincronizar automáticamente (solo con los botones de abajo)
+Done: {} messages read, {} saved	Listo: {} mensajes leídos, {} guardados
 Dont show the small guild icons in folders	No muestra los íconos pequeños de servidores en las carpetas
 Download your current settings as a backup file or copy them to the clipboard. You can export everything at once, or choose to export only specific parts of your configuration.	Guarda tus ajustes actuales en un archivo o cópialos al portapapeles. Puedes exportar todo o solo algunas partes.
 Drop users, channels, or servers into chat to insert mentions or invites.	Arrastra usuarios, canales o servidores al chat para insertar menciones o invitaciones.
@@ -304,6 +316,7 @@ Enhances the sessions (devices) menu. Allows you to view exact timestamps, give 
 Enhances your settings-menu-opening experience	Mejora la forma de abrir el menú de ajustes
 Erased all cloud data.	Se borraron todos los datos de la nube.
 Event	Evento
+Everywhere	En todas partes
 Expands on Discord's rudimentary `sed` support.	Amplía la función básica `sed` de Discord.
 Export All Settings	Exportar todo
 Export Plugins	Exportar plugins
@@ -321,6 +334,8 @@ Fetch Changes	Buscar cambios
 Fetch from Repository	Buscar en el repositorio
 Filter by Tags	Filtrar por etiqueta
 Filters	Filtros
+Find a server, chat or group	Buscar un servidor, chat o grupo
+Finds the longest messages you wrote and the longest ones written to you.	Encuentra los mensajes más largos que escribiste y los más largos que te escribieron.
 Fix mentions for unknown users showing up as '@unknown-user' (hover over a mention to fix it)	Corrige las menciones que aparecen como "@unknown-user" (pasa el cursor para arreglarlas)
 Fixes "Message could not be loaded" upon hovering over the reply	Corrige "No se pudo cargar el mensaje" al pasar el cursor por una respuesta
 Fixes file extensions by renaming them to a compatible supported format if possible	Corrige la extensión de los archivos con un formato compatible cuando es posible
@@ -328,6 +343,8 @@ Fixes spotify embeds being incredibly loud by letting you customise the volume	P
 Fixes the annoying "We dropped the magnifying glass!" error.	Corrige el molesto error de búsqueda "We dropped the magnifying glass!".
 Follow a friend in voice chat.	Sigue a un amigo por los canales de voz.
 Force the owner crown next to usernames even if the server is large.	Muestra siempre la corona del dueño, aunque el servidor sea grande.
+Forget	Olvidar
+Forget saved messages	Olvidar mensajes guardados
 Forwards discord notifications to XSOverlay, for easy viewing in VR	Envía las notificaciones de Discord a XSOverlay para verlas en realidad virtual
 Free listen along, no auto-pausing in voice chat, and allows activity to continue playing when idling	Escucha en grupo gratis, sin pausas automáticas en voz y con la actividad visible estando ausente
 Fully loaded	Carga completa
@@ -335,7 +352,9 @@ Generate FriendCodes to easily add friends	Genera códigos de amistad para añad
 Get notified when an automatic update completes	Avisar cuando termine una actualización automática
 Get toasts for when chosen users send a message	Te avisa cuando las personas que elijas envían un mensaje
 GitHub returned status {}.	GitHub respondió con el estado {}.
+Go	Ir
 Group your commonly visited channels in tabs, like a browser	Agrupa tus canales más visitados en pestañas, como un navegador
+Group · {}	Grupo · {}
 Helps us provide support to you	Nos ayuda a darte soporte
 Hide	Ocultar
 Hide Logs	Ocultar registros
@@ -365,6 +384,7 @@ Installing dependencies...	Instalando componentes...
 Instantly screenshare when joining a voice channel with support for desktop sources, windows, and video input devices (cameras, capture cards)	Comparte pantalla al instante al entrar a voz: pantallas, ventanas, cámaras y capturadoras
 Interval	Intervalo
 Invalid URL	Enlace no válido
+Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec	ene feb mar abr may jun jul ago sep oct nov dic
 Join voice chats via double click instead of single click	Entra a los canales de voz con doble clic en lugar de uno
 Jumps to the earliest reply to a message in a channel (lets you follow past conversations more easily).	Salta a la primera respuesta de un mensaje para seguir conversaciones antiguas con facilidad.
 Keep using this Discord build after it expires.	Permite seguir usando esta versión de Discord después de que caduque.
@@ -386,6 +406,9 @@ Locally saves everyone you've been communicating with (including servers), in ca
 Log has been cleared	Se borró el registro
 Logged commits from your latest update	Se registraron los cambios de tu última actualización
 Logs voice channel activity including joins, leaves, soundboard, mute, camera, screenshare, and more.	Registra la actividad de los canales de voz: entradas, salidas, sonidos, silencios, cámara, pantalla y más.
+Longest first	Más largos primero
+Longest messages	Mensajes más largos
+Longest messages here	Mensajes más largos aquí
 Make sure you have an internet connection and try again.	Comprueba tu conexión a internet e inténtalo de nuevo.
 Makes YouTube embed titles and thumbnails less sensationalist, powered by Dearrow	Hace menos sensacionalistas los títulos y miniaturas de YouTube, gracias a Dearrow
 Makes avatars and banners in user profiles clickable, adds View Icon/Banner/Avatar Decoration entries in the user, server and group channel context menu.	Permite abrir avatares y banners, y añade opciones para ver íconos de usuarios, servidores y grupos.
@@ -400,11 +423,15 @@ Makes username colors in chat unique, like in IRC clients	Da a cada nombre del c
 Manage Themes	Gestionar temas
 Manage plugin UI elements	Gestionar botones de plugins
 Mark server and direct messages as read with one click.	Marca como leídos los servidores y mensajes directos con un clic.
+Match whole words only	Solo palabras completas
 Mention any user, regardless of channel access.	Menciona a cualquier usuario, tenga o no acceso al canal.
 Mention someone randomly	Menciona a alguien al azar
 Merges messages sent within a time period with your previous sent message if no one else sends a message before you.	Une a tu mensaje anterior los que envías en poco tiempo, si nadie escribió entre medias.
 Message Popover Buttons	Botones sobre los mensajes
 Message forward utilities including NSFW bypass and UI improvements.	Mejoras para reenviar mensajes, incluida la opción de saltarse el límite NSFW.
+Messages with «{}»: {}	Mensajes con «{}»: {}
+Messages: {}	Mensajes: {}
+Minimum characters	Mínimo de caracteres
 Missed Notification Count	Contador de notificaciones perdidas
 Mochicord Repository	Repositorio de Mochicord
 Mochicord Settings	Ajustes de Mochicord
@@ -414,19 +441,26 @@ Mochicord is working!	¡Mochicord está funcionando!
 Mochicord's cloud integration allows you to sync your settings across multiple devices and Discord installations. Your data is securely stored and can be easily restored at any time.	Sincroniza tus ajustes entre varios dispositivos e instalaciones de Discord y recupéralos cuando quieras.
 Modified Vencord	Vencord modificado
 Music Controls and Lyrics for multiple services	Controles de música y letras para varios servicios
+My longest messages	Mis mensajes más largos
 Native	Nativo
 Native collapsible channel, member, chat button, and user area surfaces.	Permite plegar los canales, los miembros, los botones del chat y el área de usuario.
 Navigate your servers better with a quick search button	Añade un botón para buscar rápido entre tus servidores
 Never hide image links in messages, even if it's the only content	No oculta los enlaces de imágenes, aunque el mensaje no tenga nada más
 New Plugins ({})	Plugins nuevos ({})
+New word or phrase	Palabra o frase nueva
+Newest first	Más nuevos primero
+Next	Siguiente
 No Mochicord notifications this session.	No hay notificaciones de Mochicord en esta sesión.
 No commits available ahead of your current version. Click \"Fetch from Repository\" to check for new changes.	No hay cambios posteriores a tu versión. Pulsa "Buscar en el repositorio" para comprobarlo.
 No description available	Sin descripción
 No message	Sin mensaje
+No message matches these filters.	Ningún mensaje coincide con estos filtros.
 No notifications yet	Todavía no hay notificaciones
 No plugins meet the search criteria.	Ningún plugin coincide con la búsqueda.
 No release found on GitHub.	Todavía no hay versiones publicadas.
 No startup timings available to copy.	No hay tiempos de inicio que copiar.
+Nobody has written your words yet.	Todavía nadie ha escrito tus palabras.
+Nobody wrote that in the places you can read.	Nadie ha escrito eso en los sitios que puedes leer.
 None	Ninguno
 Not available yet.	Todavía no está disponible.
 Not set	Sin definir
@@ -438,6 +472,7 @@ Notification Settings	Ajustes de notificaciones
 Notification Style	Estilo de las notificaciones
 Notification Timeout: {}s	Duración de las notificaciones: {}s
 Notifies you when a friend, group chat, or server removes you.	Te avisa cuando un amigo, grupo o servidor te elimina.
+Oldest first	Más antiguos primero
 On-device transcriptions for voice messages powered by Whisper	Transcribe mensajes de voz en tu propio equipo con Whisper
 Only use Desktop notifications when Discord is not focused	Notificaciones de escritorio solo si Discord no está en primer plano
 Open Mochicord quick actions from the title bar.	Abre las acciones rápidas de Mochicord desde la barra de título.
@@ -449,10 +484,13 @@ Open links in their respective apps instead of your browser	Abre los enlaces en 
 Open theme source	Abrir origen del tema
 Open your theme files or edit your personal stylesheet.	Abre tus archivos de temas o edita tu propia hoja de estilos.
 Opens video attachments and embeds in mpv.	Abre los videos en mpv.
+Page {} of {}	Página {} de {}
+Past messages	Mensajes anteriores
 Paste	Pegar
 Pasting a link while having text selected will not paste as masked URL	Pegar un enlace con texto seleccionado no lo convierte en enlace oculto
 Pause the client when you press F8 with DevTools (+ breakpoints) open.	Pausa la aplicación al pulsar F8 con las herramientas de desarrollo abiertas.
 Permanently delete all your data from the cloud. This action cannot be undone and will remove all synced settings and any other data stored on the cloud backend.	Borra para siempre todos tus datos de la nube, incluidos los ajustes sincronizados. No se puede deshacer.
+Person	Persona
 Phoenix has not recorded any startup timings.	Phoenix todavía no registró tiempos de inicio.
 Play soundboard sounds when you disconnect from voice.	Reproduce un sonido del panel de sonidos al salir de voz.
 Plays a 🗿 sound effect whenever a moyai emoji is sent, reacted, or used as a voice effect in your current channel.	Reproduce un sonido 🗿 cuando alguien envía el emoji moyai, reacciona con él o lo usa en voz.
@@ -463,11 +501,14 @@ Press the cog wheel or info icon to get more info on a plugin	Pulsa el engranaje
 Prevent Krisp from loading	Impide que Krisp se cargue
 Prevents in-call/PiP previews (screenshare, streams, etc) from pausing even if the client loses focus	Evita que las vistas previas de llamadas y transmisiones se pausen al cambiar de ventana
 Previews ZIP contents inside file attachments.	Muestra el contenido de los archivos ZIP sin descargarlos.
+Previous	Anterior
 Puts your favorite emoji first in the emoji autocomplete and also has emoji alias.	Muestra primero tus emojis favoritos al autocompletar y permite ponerles alias.
 Quick Actions	Acciones rápidas
 Quickly DM, mute, or deafen any user right from the voice-call panel.	Escribe, silencia o ensordece a alguien desde el panel de la llamada.
 Quickly switch between themes using keyboard shortcuts.	Cambia de tema con atajos de teclado.
 Raycast style command palette for running actions anywhere in Discord	Una paleta de comandos al estilo Raycast para hacer cualquier acción en Discord
+Read old messages	Leer mensajes anteriores
+Reading {} of {} · {} · {} messages read, {} saved	Leyendo {} de {} · {} · {} mensajes leídos, {} guardados
 Reauthorize	Volver a autorizar
 Receive a notification when Mochicord finishes downloading an update in the background, so you know when to restart Discord.	Recibe un aviso cuando Mochicord termine de descargar una actualización, para saber cuándo reiniciar Discord.
 Recent Changes	Cambios recientes
@@ -527,14 +568,18 @@ Same as Discord	El mismo que Discord
 Save your ears and set a separate volume for notifications and in-app sounds	Cuida tus oídos: ajusta aparte el volumen de las notificaciones y sonidos
 Schedule messages to be sent at a specific time or after a delay.	Programa mensajes para una hora concreta o después de un tiempo.
 Search	Buscar
+Search direct messages and groups too (takes longer)	Buscar también en mensajes directos y grupos (tarda más)
 Search for a plugin...	Buscar un plugin...
 Search unsent drafts, preview their text, and jump to the channel.	Busca entre tus borradores sin enviar, mira su texto y salta al canal.
+Searching «{}»: {} of {} · {}	Buscando «{}»: {} de {} · {}
 See invites expiration date, view inviter profile and preview servers before joining by clicking the name	Muestra cuándo caduca una invitación, el perfil de quien invita y una vista previa del servidor al hacer clic en el nombre
 Sekai Stickers built in discord originally from github.com/TheOriginalAyaka	Stickers de Sekai dentro de Discord, originalmente de github.com/TheOriginalAyaka
 Select a previously exported settings file or paste from your clipboard to restore your configuration. This will replace all your current settings with the ones from the backup.	Elige un archivo de ajustes exportado o pégalo desde el portapapeles. Esto reemplazará todos tus ajustes actuales por los de la copia.
 Send Test Notification	Enviar notificación de prueba
 Send timestamps easily via chat box button & text shortcuts. Read the extended description!	Envía fechas y horas con un botón del chat o atajos de texto.
 Sends a notification if a given message matches certain keywords or regexes	Te avisa cuando un mensaje contiene ciertas palabras o patrones
+Server	Servidor
+Servers	Servidores
 Set to 0s to never automatically time out	Con 0 s no se cierran solas
 Settings	Ajustes
 Settings Location	Ubicación de los ajustes
@@ -546,6 +591,7 @@ Settings successfully imported. Restart to apply changes!	Ajustes importados. ¡
 Setup failed, the cloud secret could not be saved.	No se pudo configurar: la clave de la nube no se pudo guardar.
 Setup failed: {}	No se pudo configurar: {}
 Share your current Spotify track, album or artist via slash command (/track, /album, /artist)	Comparte la canción, el álbum o el artista de Spotify con /track, /album y /artist
+Shortest first	Más cortos primero
 Show All	Mostrar todos
 Show Disabled	Mostrar desactivados
 Show Enabled	Mostrar activados
@@ -553,11 +599,14 @@ Show Favorites	Mostrar favoritos
 Show Logs	Mostrar registros
 Show Plugin Menu	Mostrar menú de plugins
 Show UserPlugins	Mostrar plugins propios
+Show a notification for each alert	Mostrar una notificación por cada aviso
 Show a pop-up toast notification, configurable for DMs, group, friends, or guild channels.	Muestra avisos emergentes para mensajes privados, grupos, amigos o canales.
 Show advanced permissions card by default.	Muestra los permisos avanzados desde el principio.
+Show all	Ver completo
 Show avatars and role colours in the typing indicator	Muestra avatares y colores de rol cuando alguien escribe
 Show connected accounts in user popouts and the DM sidebar	Muestra las cuentas conectadas en los perfiles y mensajes directos
 Show enabled plugins and their settings in the toolbox.	Muestra en la caja de herramientas los plugins activados y sus ajustes.
+Show less	Ver menos
 Show off songs on your profile	Muestra canciones en tu perfil
 Show tooltips for tone indicators like /srs, /gen, etc. in sent messages.	Explica los indicadores de tono, como /srs o /gen, al pasar el cursor.
 Shows a greeting when Mochicord connects.	Muestra un saludo cuando Mochicord se conecta.
@@ -590,6 +639,8 @@ Splits oversized messages into Discord-sized chunks before sending.	Divide los m
 Start	Inicio
 Startup Timings	Tiempos de inicio
 Still get notifications from specific sources when in do not disturb mode. Right-click on users/channels/guilds to set them to bypass do not disturb mode.	Recibe avisos de quienes elijas aunque estés en no molestar. Haz clic derecho en usuarios, canales o servidores para elegirlos.
+Stop	Parar
+Stopped: {} messages read, {} saved	Parado: {} mensajes leídos, {} guardados
 Stops Discord from automatically bumping a channels notification setting to "All Messages"	Evita que Discord cambie las notificaciones de un canal a "Todos los mensajes"
 Strip canary/ptb from message links	Quita canary/ptb de los enlaces a mensajes
 Successfully updated. Restart now to apply the changes?	Actualización completada. ¿Reiniciar ahora para aplicarla?
@@ -607,10 +658,12 @@ The cloud is the source (download only)	La nube manda (solo descargar)
 The cloud returned status {}.	La nube respondió con el estado {}.
 The cloud sent settings that could not be read.	No se pudieron leer los ajustes enviados por la nube.
 The following plugins have been added in recent updates:	Estos plugins se añadieron en las últimas actualizaciones:
+Their longest messages	Sus mensajes más largos
 Theme Game Overlay	Aplicar tema a la superposición de juegos
 Theme URL	Enlace del tema
 Theme activation	Activación del tema
 Themes	Temas
+There are no messages saved yet. Choose a place and read its old messages.	Aún no hay mensajes guardados. Elige un sitio y lee sus mensajes anteriores.
 There are no settings for this plugin.	Este plugin no tiene ajustes.
 There are no settings in the cloud.	No hay ajustes en la nube.
 There are {} updates available.	Hay {} actualizaciones disponibles.
@@ -621,6 +674,7 @@ These are the new commits and plugin updates since your last version. You can se
 This account isn't connected. Enable cloud integration again.	Esta cuenta no está conectada. Vuelve a activar la nube.
 This build has no commit hash.	Esta versión no tiene identificador.
 This build's commit is not on GitHub.	Esta versión no está publicada en GitHub.
+This clears the list in this plugin. You can read the messages again later.	Esto vacía la lista de este plugin. Después puedes volver a leer los mensajes.
 This device is the source (upload only)	Este dispositivo manda (solo subir)
 This is the GitHub repository where Mochicord fetches updates from.	Este es el repositorio de GitHub de donde Mochicord obtiene sus actualizaciones.
 This plugin allows you to enlarge stream previews	Permite agrandar la vista previa de las transmisiones
@@ -656,6 +710,8 @@ Vencord's translate plugin but with support for artistic languages!	El traductor
 View Source Code	Ver código
 View Source on GitHub	Ver código en GitHub
 View the permissions a user or channel has, and the roles of a server	Muestra los permisos de un usuario o canal y los roles de un servidor
+Watch	Vigilar
+Watches your servers, direct messages and groups, muted places and blocked people too. Click a word to see who wrote it before.	Vigila tus servidores, mensajes directos y grupos, también lo silenciado y a las personas bloqueadas. Pulsa una palabra para ver quién la escribió antes.
 We are all equal!! Removes the role headers in the member list.	¡Todos somos iguales! Quita los títulos de roles de la lista de miembros.
 We use our own	El servicio es
 What's included in a backup	Qué incluye una copia
@@ -664,14 +720,27 @@ When enabled, Mochicord will automatically download and install updates in the b
 When enabled, your settings can be synced to and from the cloud. Use the actions below to manually sync.	Permite enviar y recibir tus ajustes de la nube con los botones de abajo.
 When refocusing discord a notification will popup with how you missed	Al volver a Discord, una notificación te dirá cuántas te perdiste
 Where to put the Mochicord settings section in Discord's settings menu.	En qué parte del menú de ajustes de Discord aparece la sección de Mochicord.
+Who wrote…? (word or phrase)	¿Quién ha escrito…? (palabra o frase)
+Word alerts	Alertas de palabras
+Words or phrases to watch, separated by commas	Palabras o frases que quieres vigilar, separadas por comas
+Written by me	Míos
+Written to me	Para mí
 Yesterday at {}	Ayer a las {}
+You	Tú
+You are not watching any word yet.	Aún no vigilas ninguna palabra.
 You can customize where this settings section appears in Discord's settings menu by configuring the	Puedes elegir en qué parte de los ajustes de Discord aparece esta sección desde el
 You're running the latest version of Mochicord.	Tienes la última versión de Mochicord.
 Your local copy has more recent commits than the remote repository. This usually happens when you've made local changes. Please stash or reset them before updating.	Tu copia tiene cambios más recientes que el repositorio. Guárdalos o descártalos antes de actualizar.
 Your local settings are newer than the cloud ones.	Los ajustes de este equipo son más recientes que los de la nube.
 Your settings are up to date.	Tus ajustes están al día.
 Your settings have been updated! Click here to restart to fully apply changes!	¡Tus ajustes se actualizaron! Haz clic aquí para reiniciar y aplicarlos.
+blocked	bloqueado
+channel	canal
+edited	editado
+not read yet	sin leer
+read	leído
 shows the channels hidden behind the server resources in the channel list	Muestra los canales ocultos tras los recursos del servidor
+{} characters	{} caracteres
 • Plugin Settings & Enabled Plugins\n• Mochicord Client Preferences, QuickCSS & Plugin Data (All Settings)	• Ajustes de plugins y plugins activados\n• Preferencias de Mochicord, QuickCSS y datos de plugins (todos los ajustes)
 ★ Favorited	★ Favorito
 ☆ Pin to Favorites	☆ Añadir a favoritos

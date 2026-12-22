@@ -188,6 +188,11 @@ fn copy_to_clipboard(args: &Value) -> Result<Value, String> {
     Ok(Value::Bool(queued))
 }
 
+fn translate(args: &Value) -> Result<Value, String> {
+    let text = args[0].as_str().ok_or("translate expects a string")?;
+    Ok(Value::String(crate::i18n::tr(text).into_owned()))
+}
+
 fn read_clipboard(_args: &Value) -> Result<Value, String> {
     use crate::components::gpui::{Gpui, click_app};
 
@@ -553,6 +558,7 @@ pub fn register_os() {
     register("showItemInFolder", show_item_in_folder);
     register("copyToClipboard", copy_to_clipboard);
     register("readClipboard", read_clipboard);
+    register("translate", translate);
     register("getDebugInfo", get_debug_info);
     register("relaunch", relaunch);
     register("listPluginSettings", list_plugin_settings);

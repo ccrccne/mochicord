@@ -177,7 +177,7 @@ fn assert_valid_ui_node(node: &Value, ctx: &str) {
                 assert_valid_ui_node(child, &format!("{ctx}.scroll[{i}]"));
             }
         }
-        "divider" | "heading" | "text" | "notice" | "icon" | "info_icon" | "tabs" | "avatar" => {}
+        "divider" | "heading" | "text" | "notice" | "icon" | "info_icon" | "tabs" | "avatar" | "badge" | "checkbox" => {}
         "image" => assert!(node["src"].as_str().is_some(), "{ctx}: `image` missing `src`: {node}"),
         "code" | "markdown" => assert!(
             node["text"].as_str().is_some(),
@@ -10693,5 +10693,101 @@ fn modal_plugins_open_code_image_and_markdown_nodes() {
         plugins::unregister(p);
     }
     crate::api::rest::clear_test_mock();
+    crate::api::state::reset();
+}
+
+fn opened_with(text: &str) -> Value {
+    let opened = crate::components::plugin_modal::OPENED.lock().unwrap();
+    let body = opened.iter().rev().find(|body| body.to_string().contains(text));
+    let body = body
+        .unwrap_or_else(|| panic!("no window was opened with {text:?}"))
+        .clone();
+    assert_valid_ui_node(&body, text);
+    body
+}
+
+fn ready_with_a_blocked_person() -> Value {
+    json!({
+        "user": { "id": "100", "username": "me" },
+        "users": [{ "id": "200", "username": "alice" }, { "id": "300", "username": "bob" }],
+        "relationships": [{ "id": "300", "type": 2, "user_id": "300" }],
+        "guilds": [{ "id": "g1", "name": "Sky", "channels": [{ "id": "c1", "type": 0, "name": "general" }] }],
+        "private_channels": [{ "id": "d1", "type": 1, "recipients": [{ "id": "200", "username": "alice" }] }]
+    })
+}
+
+#[test]
+fn word_alerts_keeps_whole_words_from_blocked_people_too() {
+    let mut rig = Rig::new();
+    crate::api::state::reset();
+    crate::api::state::ingest("READY", &ready_with_a_blocked_person().to_string());
+    settings_model::put("plugins.WordAlerts.words", json!("raffle, caf\u{e9}"));
+    rig.builtin("WordAlerts");
+    rig.pump();
+    for (id, author, content) in [
+        ("w1", "200", "two RAFFLES today"),
+        ("w2", "200", "waraffleword"),
+        ("w3", "100", "my own raffle"),
+        ("w4", "300", "\u{1d4fb}\u{1d4ea}\u{1d4ef}\u{1d4ef}\u{1d4f5}\u{1d4ee} and cafe"),
+    ] {
+        let author = json!({ "id": author, "username": format!("user{author}") });
+        let message =
+            json!({ "id": id, "channel_id": "c1", "guild_id": "g1", "author": author, "content": content, "type": 0 });
+        rig.after("MESSAGE_CREATE", &message.to_string());
+    }
+    rig.engine.fire_all_timers();
+    rig.pump();
+    let saved = crate::api::datastore::get(None, "WordAlerts_v1").expect("saved alerts");
+    let words = |alert: &Value| -> Vec<String> {
+        let hits = alert["hits"].as_array().unwrap().iter();
+        hits.map(|hit| hit["word"].as_str().unwrap().to_owned()).collect()
+    };
+    let alerts = saved["alerts"].as_array().unwrap();
+    assert_eq!(alerts.len(), 2, "{saved}");
+    assert_eq!((&alerts[0]["id"], words(&alerts[0])), (&json!("w4"), vec!["raffle".to_owned(), "caf\u{e9}".to_owned()]));
+    assert_eq!((&alerts[1]["id"], words(&alerts[1])), (&json!("w1"), vec!["raffle".to_owned()]));
+    rig.click("header_bar", "WordAlerts", "WordAlerts", json!({}));
+    let window = opened_with("two RAFFLES today").to_string();
+    assert!(window.contains("Sky \u{203a} #general") && window.contains("blocked"), "{window}");
+    crate::api::state::reset();
+}
+
+#[test]
+fn longest_messages_keeps_what_you_write_and_what_is_written_to_you() {
+    let mut rig = Rig::new();
+    crate::api::state::reset();
+    crate::api::state::ingest("READY", &ready_with_a_blocked_person().to_string());
+    rig.builtin("LongestMessages");
+    rig.pump();
+    let long = "sky ".repeat(60);
+    for (id, channel, author, mentions) in [
+        ("l1", "c1", "100", json!([])),
+        ("l2", "c1", "200", json!([])),
+        ("l3", "c1", "300", json!([{ "id": "100" }])),
+        ("l4", "d1", "200", json!([])),
+    ] {
+        let mut message = json!({
+            "id": id, "channel_id": channel, "content": long, "type": 0, "mentions": mentions,
+            "author": { "id": author, "username": format!("user{author}") }, "timestamp": "2026-12-20T10:00:00Z"
+        });
+        if channel == "c1" {
+            message["guild_id"] = json!("g1");
+        }
+        rig.after("MESSAGE_CREATE", &message.to_string());
+    }
+    rig.engine.fire_all_timers();
+    rig.pump();
+    let saved = crate::api::datastore::get(None, "LongestMessages_v1").expect("saved messages");
+    let kept: Vec<_> = saved["entries"].as_array().unwrap().iter().collect();
+    assert_eq!(
+        kept.iter()
+            .map(|entry| (entry["id"].as_str().unwrap(), entry["kind"].as_str().unwrap()))
+            .collect::<Vec<_>>(),
+        [("l1", "mine"), ("l3", "toMe"), ("l4", "toMe")]
+    );
+    assert_eq!(kept[0]["length"], 239);
+    rig.click("header_bar", "LongestMessages", "LongestMessages", json!({}));
+    let window = opened_with("239 characters").to_string();
+    assert!(window.contains("DM with alice") && window.contains("Messages: 2"), "{window}");
     crate::api::state::reset();
 }

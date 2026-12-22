@@ -762,6 +762,8 @@ declare namespace Equicord {
         downloadToDownloads?(url: string, filename?: string): boolean;
         showItemInFolder?(path: string): boolean;
         copyToClipboard?(text: string): boolean;
+        /** The text in Mochicord's language, or as it is when es.tsv does not have it. */
+        translate?(text: string): string;
         readClipboard?(): string;
         toggleDevTools?(): boolean;
         resolveTimeZone?(zone?: string, ms?: number): {
