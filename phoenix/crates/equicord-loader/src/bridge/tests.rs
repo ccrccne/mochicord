@@ -197,7 +197,8 @@ fn assert_valid_ui_node(node: &Value, ctx: &str) {
             }
         }
         "icon_grid" => assert!(node["icons"].is_array(), "{ctx}: `icon_grid` missing `icons`: {node}"),
-        "divider" | "heading" | "text" | "badge" | "notice" | "icon" | "info_icon" | "tabs" | "avatar" | "user_mention" => {}
+        "divider" | "heading" | "text" | "badge" | "notice" | "icon" | "info_icon" | "tabs" | "avatar"
+        | "user_mention" => {}
         "image" => assert!(node["src"].as_str().is_some(), "{ctx}: `image` missing `src`: {node}"),
         "code" | "markdown" => assert!(
             node["text"].as_str().is_some(),

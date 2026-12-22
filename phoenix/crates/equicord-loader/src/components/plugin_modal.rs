@@ -1161,7 +1161,10 @@ fn render_node(g: &Gpui, node: &Value, depth: usize) -> Div {
             for line in text.split('\n').take(MOST_CODE_LINES) {
                 let line = line.strip_suffix('\r').unwrap_or(line);
                 if remaining == 0 || line.is_empty() {
-                    block = g.child(block, g.text_raw(if line.is_empty() { " " } else { line }, size, 0.0, TEXT));
+                    block = g.child(
+                        block,
+                        g.text_raw(if line.is_empty() { " " } else { line }, size, 0.0, TEXT),
+                    );
                     continue;
                 }
                 let mut row = g.flex(g.div());
