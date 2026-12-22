@@ -117,41 +117,6 @@ impl Rig {
         self.pump();
     }
 
-    /// Opens a native menu holding `native` rows and returns the ids of every row the plugins left in it.
-    fn open_menu(&mut self, nav: &str, native: &[&str], context: Value) -> Vec<String> {
-        fn ids(row: &Value, found: &mut Vec<String>) {
-            if let Some(rows) = row.as_array() {
-                rows.iter().for_each(|row| ids(row, found));
-                return;
-            }
-            found.extend(row["id"].as_str().map(str::to_owned));
-            if row["children"].is_array() {
-                ids(&row["children"], found);
-            }
-        }
-        let rows: Vec<Value> = native.iter().map(|id| json!({ "id": id, "native": true })).collect();
-        let mut menu = json!({ "navId": nav, "navIds": [nav], "children": [rows] });
-        menu.as_object_mut()
-            .unwrap()
-            .extend(context.as_object().unwrap().clone());
-        let mut found = Vec::new();
-        if let Some(Verdict::Replace(json)) = self.before("equicord:context-menu-patch", &menu.to_string()) {
-            ids(&serde_json::from_str::<Value>(&json).unwrap()["children"], &mut found);
-        }
-        found
-    }
-
-    /// Runs the engine for a moment, so work a plugin put on a timer gets done.
-    fn settle(&mut self) {
-        let (sender, tasks) = channel::<Task>();
-        let close = std::thread::spawn(move || {
-            std::thread::sleep(Duration::from_millis(60));
-            drop(sender);
-        });
-        self.engine.run(&tasks);
-        close.join().unwrap();
-    }
-
     fn send(&mut self, content: &str) -> String {
         let message = json!({ "channelId": "1", "content": content, "nonce": "2" }).to_string();
         let Some(Verdict::Replace(json)) = self.before("equicord:send", &message) else {
@@ -232,7 +197,7 @@ fn assert_valid_ui_node(node: &Value, ctx: &str) {
             }
         }
         "icon_grid" => assert!(node["icons"].is_array(), "{ctx}: `icon_grid` missing `icons`: {node}"),
-        "divider" | "heading" | "text" | "notice" | "icon" | "info_icon" | "tabs" | "avatar" | "user_mention" => {}
+        "divider" | "heading" | "text" | "badge" | "notice" | "icon" | "info_icon" | "tabs" | "avatar" | "user_mention" => {}
         "image" => assert!(node["src"].as_str().is_some(), "{ctx}: `image` missing `src`: {node}"),
         "code" | "markdown" => assert!(
             node["text"].as_str().is_some(),
@@ -11913,4 +11878,96 @@ fn platform_indicators_appear_in_chat_once_the_presence_arrives() {
         assert_eq!(icons(row), [json!(icon)]);
     }
     plugins::unregister("PlatformIndicators");
+}
+
+#[test]
+fn pictures_and_replies_show_their_name_and_date() {
+    use crate::plugin_api::extensions::visible_for_slot;
+    use crate::plugin_api::message_accessories::{DECORATION, POPOVER, resolve_nodes};
+
+    const CHANNEL: u64 = 234567890123456789;
+    const MESSAGE: u64 = 123456789012345678;
+    let mut rig = Rig::new();
+    crate::api::state::reset();
+    crate::api::state::ingest(
+        "MESSAGE_CREATE",
+        &json!({
+            "id": MESSAGE.to_string(), "channel_id": CHANNEL.to_string(), "content": "look", "type": 19,
+            "author": { "id": "200", "username": "bob" },
+            "message_reference": { "channel_id": CHANNEL.to_string(), "message_id": "123456780000000000" },
+            "attachments": [
+                { "id": "1", "filename": "sky.png", "content_type": "image/png", "url": "https://x.y/sky.png" },
+                { "id": "2", "filename": "notes.txt", "content_type": "text/plain", "url": "https://x.y/notes.txt" },
+            ],
+        })
+        .to_string(),
+    );
+    rig.builtin("ImageFilename");
+    rig.builtin("ReplyTimestamp");
+    let popover = || resolve_nodes(POPOVER, CHANNEL, MESSAGE, visible_for_slot(POPOVER));
+    let date = || resolve_nodes(DECORATION, CHANNEL, MESSAGE, visible_for_slot(DECORATION));
+    popover();
+    date();
+    rig.pump();
+    assert_eq!(popover()[0].meta["label"], "sky.png");
+    let shown = date()[0].meta["node"].to_string();
+    assert!(shown.contains("<t:1449"), "{shown}");
+    crate::api::state::reset();
+}
+
+#[test]
+fn who_reacted_asks_once_and_follows_new_reactions() {
+    const CHANNEL: u64 = 234567890123456789;
+    const MESSAGE: u64 = 123456789012345678;
+    let mut rig = Rig::new();
+    crate::api::state::reset();
+    let asked = std::sync::Arc::new(Mutex::new(Vec::new()));
+    let sink = asked.clone();
+    crate::api::rest::set_test_mock(Some(move |req: &Value| {
+        sink.lock().unwrap().push(req["path"].as_str().unwrap().to_owned());
+        let text = r#"[{ "id": "200" }]"#;
+        Ok(crate::api::rest::Response {
+            status: 200,
+            headers: std::collections::BTreeMap::new(),
+            text: text.to_owned(),
+            bytes: text.as_bytes().to_vec(),
+        })
+    }));
+    rig.builtin("WhoReacted");
+    let star = json!({ "id": null, "name": "\u{2b50}" });
+    let render = |rig: &mut Rig| {
+        let entries = crate::plugin_api::extensions::visible_for_slot("message_accessory");
+        let children = crate::plugin_api::message_accessories::resolve(CHANNEL, MESSAGE, entries, || None);
+        rig.pump();
+        let entries = children.into_iter().filter_map(|child| child.entry);
+        let nodes: Vec<_> = entries.map(|entry| entry.meta["node"].to_string()).collect();
+        nodes.concat()
+    };
+    crate::api::state::ingest(
+        "MESSAGE_CREATE",
+        &json!({
+            "id": MESSAGE.to_string(), "channel_id": CHANNEL.to_string(), "content": "hi",
+            "reactions": [{ "emoji": star, "count": 1, "me": false }],
+        })
+        .to_string(),
+    );
+    for _ in 0..4 {
+        render(&mut rig);
+    }
+    let shown = render(&mut rig);
+    assert!(shown.contains(r#""userId":"200""#), "{shown}");
+    let paths = asked.lock().unwrap().clone();
+    assert_eq!(paths.len(), 1, "{paths:?}");
+    assert!(paths[0].contains("/reactions/%E2%AD%90?limit=5"), "{paths:?}");
+
+    let mut added = json!({ "user_id": "300", "emoji": star });
+    added["channel_id"] = json!(CHANNEL.to_string());
+    added["message_id"] = json!(MESSAGE.to_string());
+    rig.after("MESSAGE_REACTION_ADD", &added.to_string());
+    rig.pump();
+    render(&mut rig);
+    let shown = render(&mut rig);
+    assert!(shown.contains(r#""userId":"300""#), "{shown}");
+    assert_eq!(asked.lock().unwrap().len(), 1);
+    crate::api::state::reset();
 }

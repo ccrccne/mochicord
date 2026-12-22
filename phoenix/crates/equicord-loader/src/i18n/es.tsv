@@ -853,3 +853,7 @@ you	tú
 • Plugin Settings & Enabled Plugins\n• Mochicord Client Preferences, QuickCSS & Plugin Data (All Settings)	• Ajustes de plugins y plugins activados\n• Preferencias de Mochicord, QuickCSS y datos de plugins (todos los ajustes)
 ★ Favorited	★ Favorito
 ☆ Pin to Favorites	☆ Añadir a favoritos
+Create and manage friend invite links via slash commands (/create friend invite, /view friend invites, /revoke friend invites).	Crea y administra con comandos los enlaces para que te añadan como amigo (/create friend invite, /view friend invites, /revoke friend invites).
+Read all server notifications with a single button click!	Marca como leídos los avisos de todos los servidores con un botón.
+Delay must be at least 20.	El tiempo entre cuadros debe ser 20 o más.
+Copied!	¡Copiado!

@@ -6,6 +6,8 @@ use ureq::http::{Request, Uri};
 
 type Result<T> = std::result::Result<T, String>;
 
+// Tests never reach the network.
+#[cfg_attr(test, allow(dead_code))]
 pub(crate) fn dispatch(
     work: impl FnOnce() -> Result<Response> + Send + 'static,
     done: impl FnOnce(Result<Response>) + Send + 'static,
