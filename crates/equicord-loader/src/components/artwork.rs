@@ -1,0 +1,316 @@
+use core::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::borrow::Cow;
+use std::sync::{Arc, RwLock};
+
+use crate::api::settings_model;
+use crate::components::gpui;
+use crate::utils::hook::Hook;
+use crate::utils::image::Image;
+
+pub const DONATIONS: &str = "equicord/settings/donations.svg";
+pub const CONTRIBUTIONS: &str = "equicord/settings/contributions.svg";
+pub const DONOR_EMOJI: &str = "equicord/settings/donor.png";
+pub const VENCORD_EMOJI: &str = "equicord/settings/vencord-donor.png";
+pub const CONTRIBUTOR_EMOJI: &str = "equicord/settings/contributor.png";
+pub const RESTART: &str = "equicord/settings/restart.svg";
+pub const FOLDER: &str = "equicord/settings/folder.svg";
+pub const GITHUB: &str = "equicord/settings/github.svg";
+pub const VENCORD_BADGE: &str = "equicord/settings/vencord-badge.png";
+pub const EQUICORD_BADGE: &str = "equicord/settings/equicord-badge.png";
+pub const MODIFIED_BADGE: &str = "equicord/settings/modified-badge.png";
+pub const USERPLUGIN_BADGE: &str = "equicord/settings/userplugin-badge.png";
+pub const CHEVRON_RIGHT: &str = "equicord/settings/chevron-right.svg";
+pub const PAINTBRUSH: &str = "equicord/settings/paintbrush.svg";
+pub const GAME_CONTROLLER: &str = "equicord/user-area/game-controller.svg";
+pub const GAME_CONTROLLER_SLASH: &str = "equicord/user-area/game-controller-slash.svg";
+// Equicord SpecialCard artwork from sticker 1311070116305436712, wrapped for GPUI.
+static ASSETS: [(&str, &[u8]); 17] = [
+    ("equicord/ghost.svg", include_bytes!("../assets/ghost.svg")),
+    (DONATIONS, include_bytes!("../assets/donation-pattern.svg")),
+    (CONTRIBUTIONS, include_bytes!("../assets/contribution-pattern.svg")),
+    (DONOR_EMOJI, include_bytes!("../assets/donor-emoji.png")),
+    (VENCORD_EMOJI, include_bytes!("../assets/vencord-donor-emoji.png")),
+    (CONTRIBUTOR_EMOJI, include_bytes!("../assets/contributor-emoji.png")),
+    (RESTART, include_bytes!("../assets/restart-icon.svg")),
+    (FOLDER, include_bytes!("../assets/folder-icon.svg")),
+    (GITHUB, include_bytes!("../assets/github-icon.svg")),
+    (VENCORD_BADGE, include_bytes!("../assets/vencord-badge.png")),
+    (EQUICORD_BADGE, include_bytes!("../assets/equicord-badge.png")),
+    (MODIFIED_BADGE, include_bytes!("../assets/modified-badge.png")),
+    (USERPLUGIN_BADGE, include_bytes!("../assets/userplugin-badge.png")),
+    (CHEVRON_RIGHT, include_bytes!("../assets/chevron-right.svg")),
+    (PAINTBRUSH, include_bytes!("../assets/paintbrush-icon.svg")),
+    (GAME_CONTROLLER, include_bytes!("../assets/game-controller.svg")),
+    (
+        GAME_CONTROLLER_SLASH,
+        include_bytes!("../assets/game-controller-slash.svg"),
+    ),
+];
+// Images fetched at run time, such as plugin author avatars.
+type RuntimeAsset = (Cow<'static, str>, Arc<[u8]>);
+static RUNTIME: RwLock<Vec<RuntimeAsset>> = RwLock::new(Vec::new());
+static LOAD: AtomicUsize = AtomicUsize::new(0);
+static MANA_LOAD: AtomicUsize = AtomicUsize::new(0);
+static ALLOCATE: AtomicUsize = AtomicUsize::new(0);
+static LOADED: AtomicBool = AtomicBool::new(false);
+
+#[repr(C)]
+struct Loaded {
+    capacity: usize,
+    bytes: *mut u8,
+    len: usize,
+}
+
+const STATUS_ONLINE_SVG: &[u8] = b"mana/status-online.svg";
+
+#[inline]
+fn remap_color_sighted_asset(req: &[u8]) -> Option<&'static [u8]> {
+    if matches!(
+        req,
+        b"mana/status-idle.svg"
+            | b"mana/status-dnd.svg"
+            | b"mana/status-offline.svg"
+            | b"mana/status-streaming.svg"
+            | b"mana/status-invisible.svg"
+            | b"mana/status-online-mobile.svg"
+    ) && settings_model::get_or("plugins.ColorSighted.enabled", false)
+    {
+        Some(STATUS_ONLINE_SVG)
+    } else {
+        None
+    }
+}
+
+/// Writes our copy of the asset at `req` into `sret`, or returns false when it is not ours.
+///
+/// # Safety
+/// `sret` is writable for one `Loaded` and `allocate` is the host allocator the host frees it with.
+unsafe fn serve(req: &[u8], allocate: usize, sret: *mut Loaded) -> bool {
+    if !req.starts_with(b"equicord/") {
+        return false;
+    }
+    let fetched;
+    let asset: &[u8] = match ASSETS.iter().find(|&&(name, _)| name.as_bytes() == req) {
+        Some(&(_, asset)) => asset,
+        None => {
+            let runtime = RUNTIME.read().unwrap_or_else(|err| err.into_inner());
+            let Some((_, bytes)) = runtime.iter().find(|(name, _)| name.as_bytes() == req) else {
+                return false;
+            };
+            fetched = bytes.clone();
+            &fetched
+        }
+    };
+    if req == DONATIONS.as_bytes() && !LOADED.swap(true, Ordering::Relaxed) {
+        crate::log("settings: donation artwork loaded");
+    }
+    // SAFETY: the caller hands the host allocator, and the host owns and frees the returned Vec with it.
+    unsafe {
+        let allocate: extern "C" fn(usize, usize) -> *mut u8 = core::mem::transmute(allocate);
+        let bytes = allocate(asset.len(), 1);
+        core::ptr::copy_nonoverlapping(asset.as_ptr(), bytes, asset.len());
+        sret.write(Loaded {
+            capacity: asset.len(),
+            bytes,
+            len: asset.len(),
+        });
+    }
+    true
+}
+
+#[cfg(not(target_arch = "aarch64"))]
+unsafe extern "C-unwind" fn load(sret: *mut Loaded, path: *const u8, len: usize) -> *mut Loaded {
+    let allocate = ALLOCATE.load(Ordering::Acquire);
+    // SAFETY: host passes a valid UTF-8 asset path slice.
+    let req = unsafe { std::slice::from_raw_parts(path, len) };
+    if let Some(remapped) = remap_color_sighted_asset(req) {
+        let original: unsafe extern "C-unwind" fn(*mut Loaded, *const u8, usize) -> *mut Loaded =
+            unsafe { core::mem::transmute(LOAD.load(Ordering::Acquire)) };
+        return unsafe { original(sret, remapped.as_ptr(), remapped.len()) };
+    }
+    // SAFETY: sret is the host's return slot and allocate its allocator.
+    if allocate != 0 && unsafe { serve(req, allocate, sret) } {
+        return sret;
+    }
+    // SAFETY: the hook trampoline shares the asset loader's ABI.
+    let original: unsafe extern "C-unwind" fn(*mut Loaded, *const u8, usize) -> *mut Loaded =
+        unsafe { core::mem::transmute(LOAD.load(Ordering::Acquire)) };
+    unsafe { original(sret, path, len) }
+}
+
+#[cfg(target_arch = "aarch64")]
+core::arch::global_asm!(
+    ".globl _eq_artwork_entry",
+    "_eq_artwork_entry:",
+    "mov x2, x8",
+    "b _eq_artwork_load",
+);
+
+#[cfg(target_arch = "aarch64")]
+unsafe extern "C" {
+    fn eq_artwork_entry();
+}
+
+#[cfg(target_arch = "aarch64")]
+#[unsafe(no_mangle)]
+unsafe extern "C-unwind" fn eq_artwork_load(
+    path: *const u8,
+    len: usize,
+    sret: *mut Loaded,
+) -> crate::utils::arm64::Pair {
+    let allocate = ALLOCATE.load(Ordering::Acquire);
+    // SAFETY: host passes a valid UTF-8 asset path slice.
+    let req = unsafe { std::slice::from_raw_parts(path, len) };
+    if let Some(remapped) = remap_color_sighted_asset(req) {
+        let tramp = LOAD.load(Ordering::Acquire);
+        return unsafe {
+            crate::utils::arm64::call_sret(
+                tramp,
+                sret.cast(),
+                [remapped.as_ptr() as usize, remapped.len(), 0, 0, 0, 0, 0, 0],
+            )
+        };
+    }
+    // SAFETY: sret is the host's return slot and allocate its allocator.
+    if allocate != 0 && unsafe { serve(req, allocate, sret) } {
+        return crate::utils::arm64::Pair(0, 0);
+    }
+    let tramp = LOAD.load(Ordering::Acquire);
+    // SAFETY: the hook trampoline shares the asset loader's ABI (sret in x8, path/len in x0/x1).
+    unsafe { crate::utils::arm64::call_sret(tramp, sret.cast(), [path as usize, len, 0, 0, 0, 0, 0, 0]) }
+}
+
+#[cfg(not(target_arch = "aarch64"))]
+unsafe extern "C-unwind" fn mana_load(sret: *mut Loaded, path: *const u8, len: usize) -> *mut Loaded {
+    // SAFETY: host passes a valid UTF-8 asset path slice.
+    let req = unsafe { std::slice::from_raw_parts(path, len) };
+    let original: unsafe extern "C-unwind" fn(*mut Loaded, *const u8, usize) -> *mut Loaded =
+        unsafe { core::mem::transmute(MANA_LOAD.load(Ordering::Acquire)) };
+    if let Some(remapped) = remap_color_sighted_asset(req) {
+        return unsafe { original(sret, remapped.as_ptr(), remapped.len()) };
+    }
+    unsafe { original(sret, path, len) }
+}
+
+#[cfg(target_arch = "aarch64")]
+core::arch::global_asm!(
+    ".globl _eq_mana_artwork_entry",
+    "_eq_mana_artwork_entry:",
+    "mov x2, x8",
+    "b _eq_mana_artwork_load",
+);
+
+#[cfg(target_arch = "aarch64")]
+unsafe extern "C" {
+    fn eq_mana_artwork_entry();
+}
+
+#[cfg(target_arch = "aarch64")]
+#[unsafe(no_mangle)]
+unsafe extern "C-unwind" fn eq_mana_artwork_load(
+    path: *const u8,
+    len: usize,
+    sret: *mut Loaded,
+) -> crate::utils::arm64::Pair {
+    // SAFETY: host passes a valid UTF-8 asset path slice.
+    let req = unsafe { std::slice::from_raw_parts(path, len) };
+    let tramp = MANA_LOAD.load(Ordering::Acquire);
+    if let Some(remapped) = remap_color_sighted_asset(req) {
+        return unsafe {
+            crate::utils::arm64::call_sret(
+                tramp,
+                sret.cast(),
+                [remapped.as_ptr() as usize, remapped.len(), 0, 0, 0, 0, 0, 0],
+            )
+        };
+    }
+    // SAFETY: the hook trampoline shares the asset loader's ABI (sret in x8, path/len in x0/x1).
+    unsafe { crate::utils::arm64::call_sret(tramp, sret.cast(), [path as usize, len, 0, 0, 0, 0, 0, 0]) }
+}
+
+pub fn has(path: &str) -> bool {
+    ASSETS.iter().any(|&(asset, _)| asset == path)
+}
+
+#[cfg_attr(not(any(windows, target_os = "macos")), allow(dead_code))]
+/// Serves `bytes` at `path`, in place of what was there before.
+pub fn add(path: impl Into<Cow<'static, str>>, bytes: impl Into<Arc<[u8]>>) {
+    let (path, bytes) = (path.into(), bytes.into());
+    let mut runtime = RUNTIME.write().unwrap_or_else(|err| err.into_inner());
+    match runtime.iter_mut().find(|(name, _)| *name == path) {
+        Some(entry) => entry.1 = bytes,
+        None => runtime.push((path, bytes)),
+    }
+}
+
+/// Stops serving `path` and frees its bytes.
+#[cfg(any(target_os = "macos", test))]
+pub fn remove(path: &str) {
+    RUNTIME
+        .write()
+        .unwrap_or_else(|err| err.into_inner())
+        .retain(|(name, _)| name != path);
+}
+
+pub fn install(image: &Image) -> String {
+    let loader = match gpui::asset_loader(image) {
+        Ok(loader) => loader,
+        Err(err) => return format!("artwork: asset loader not hooked: {err}"),
+    };
+    #[cfg(not(target_arch = "aarch64"))]
+    let entry = load as *const () as usize;
+    #[cfg(target_arch = "aarch64")]
+    let entry = eq_artwork_entry as *const () as usize;
+    // SAFETY: this is the native asset loader, matched by bundle identity and call shape, and the host has no
+    // thread running it yet.
+    let status = match unsafe { Hook::install(loader, entry, &LOAD) } {
+        Ok(_) => format!("artwork: asset loader hooked at {loader:#x}"),
+        Err(err) => return format!("artwork: asset loader not hooked: {err}"),
+    };
+    // Also hook the separate `mana` asset bundle (`mana/status-*.svg`) for ColorSighted.
+    if let Ok(mana_loader) = gpui::mana_asset_loader(image)
+        && mana_loader != loader
+    {
+        #[cfg(not(target_arch = "aarch64"))]
+        let mana_entry = mana_load as *const () as usize;
+        #[cfg(target_arch = "aarch64")]
+        let mana_entry = eq_mana_artwork_entry as *const () as usize;
+        // SAFETY: same GPUI `AssetSource::load` ABI on the `mana` bundle.
+        if let Ok(hook) = unsafe { Hook::install(mana_loader, mana_entry, &MANA_LOAD) } {
+            std::mem::forget(hook);
+            crate::log(&format!(
+                "artwork: hooked mana asset loader at {:#x} for ColorSighted",
+                mana_loader - image.base
+            ));
+        }
+    }
+    status
+}
+
+pub fn ready(allocator: usize) {
+    ALLOCATE.store(allocator, Ordering::Release);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn served(path: &str) -> Vec<Vec<u8>> {
+        let runtime = RUNTIME.read().unwrap_or_else(|err| err.into_inner());
+        runtime
+            .iter()
+            .filter(|(name, _)| name == path)
+            .map(|(_, bytes)| bytes.to_vec())
+            .collect()
+    }
+
+    #[test]
+    fn adding_a_path_again_replaces_its_bytes_and_removing_frees_them() {
+        let path = "equicord/nobody/art.png";
+        add(path, vec![1u8, 2]);
+        add(path, vec![3u8]);
+        assert_eq!(served(path), [vec![3u8]]);
+        remove(path);
+        assert!(served(path).is_empty());
+    }
+}

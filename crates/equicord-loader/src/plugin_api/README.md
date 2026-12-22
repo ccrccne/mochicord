@@ -1,0 +1,117 @@
+### Not Parity
+
+- ServerList
+  - Questify: selected state, there is no Quests page signal to select it on
+
+- Notifications
+  - desktop notifications are Windows x64, Linux x64 and macOS arm64, and on Linux and macOS they only show with useNative set to always, the window focus check is Windows only
+  - desktop notifications never call onClose, and call onClick only on Windows. Phoenix's Linux signal loop reads NotificationClosed and ActionInvoked but only drops or routes its own pending entry, and the macOS response delegate is not hooked
+  - a desktop notification shows the image only when there is no icon, Phoenix's Windows toast and Linux image-path hint have one image slot
+
+- MessageEvents
+  - send listeners get content, nonce and flags, options with only channelId and content, and props with only content and channel. Phoenix's send hook does not see emojis, tts, uploads, stickers or the reply
+  - send and edit listeners run synchronously, a returned promise is ignored
+  - clicks are left clicks only and not on Intel macOS, which has no pointer event layout. The event has no target, preventDefault and stopPropagation do nothing
+
+- Modals
+  - the code node has no syntax colors and its text cannot be selected. The markdown node only formats `<t:seconds:style>` tags, in en-US, and leaves the rest as plain text
+
+- Composer
+  - drafts are read from the chat input as it is drawn, so a channel's draft is known only once its chat input was drawn since Phoenix started. Not on arm64, uploads are not read
+  - insertText and setDraft edit the chat input of the current channel, or the last one drawn, through Phoenix's own replace path, so undo, mentions and the typing indicator behave as when you type. Not on arm64
+
+- Relative time rounding
+  - setRelativeTimeFloor is Windows x64 and Linux x64 only. Intel macOS inlines the rounding, arm64 is not located
+
+- UserProfileStore
+  - getUserProfile and getGuildMemberProfile return only profiles Phoenix saved in its cache database, a profile it fetched but has not saved yet reads as null
+  - profiles carry userId, accentColor, badges, banner, bio, pronouns, profileEffectId and themeColors, and user profiles also premiumType, premiumSince, premiumGuildSince and legacyUsername
+
+### Needs Tested
+
+  - Collections after the profile sections in the popout and the DM sidebar
+
+- Settings
+  - the password setting's reveal button, multiline input parts in the settings page and in modals, and the about slot in a live client
+
+- Modals
+  - the code node's gg sans mono font, image nodes sized by width and height or by height alone, and markdown timestamps in a live client
+
+- ProfileSections
+  - Sections under Member Since in the popout and the DM sidebar on Linux and macOS
+
+- NicknameIcons
+  - Native profile rendering in live Linux x64 and Apple Silicon macOS clients
+  - Account popout and DM sidebar coverage in Phoenix
+
+- ServerList
+  - icon tiles drawn with the rail face on macOS arm64
+  - Windows arm64, the loader reads its image as x86-64, and Linux arm64, which has no current image to check
+
+- MediaEngineStore and VoiceActions
+  - self mute and deafen toggles and the equicord:self-voice-state event in a live client
+
+- SPEAKING
+  - the equicord:speaking event in a live call, for yourself and others
+
+- Channel events
+  - equicord:channel-select for sidebar, DM list and quick switcher opens, and equicord:messages-loaded for the first and older pages of a channel
+
+- Wheel events
+  - equicord:wheel from a mouse wheel, a horizontal wheel and a touchpad on Windows and Linux x64, and its signs
+
+- Mouse up events
+  - equicord:mouseup and equicord:auxclick for left, right, middle, back and forward on Windows and Linux x64, and whether keeping a release from Phoenix leaves a button stuck
+
+- FrecencyStore
+  - load fetching `/users/@me/settings-proto/2`, and partial USER_SETTINGS_PROTO_UPDATE events of type 2 keeping favoriteGifs current, in a live client
+
+- MessageStore
+  - getMessage and getMessages for history on screen, read from Phoenix's cache database, on Windows, Linux and macOS, including how soon a fetched page reaches the cache
+
+- UserProfileStore
+  - getUserProfile and getGuildMemberProfile on Windows, Linux and macOS, including how soon an opened profile reaches the cache
+
+- UserArea
+  - orangeGlow
+  - removeButtonTooltips on Linux and macOS
+
+- ChatButtons
+  - action row on Linux and macOS
+  - chat: "any" in a thread side pane, and whether a forum channel's post composer counts as the main chat
+  - Vencord Buttons submenu on Linux and macOS
+
+- Notifications
+  - timeout and log limit sliders
+  - toasts in each corner, their opacity, stacking up to the limit, the icon and the timer pausing on hover
+  - bottom right and a card appearing while Phoenix is idle on Linux and macOS
+  - desktop notifications on macOS arm64, only located offline
+  - the Linux desktop notification on screen, it was only seen as a Notify call with the icon as image-path on a locked session
+
+- MessageDecorations
+  - inline in the message header on Linux x64 and macOS arm64
+
+- MessagePopover
+  - buttons in the hover bar on Linux x64 and macOS arm64
+
+- Self video (`selfVideo`, `toggleSelfVideo`)
+  - turning the camera on and off in a live call, and the state it reports, on Windows x64, Linux x64 and macOS arm64
+
+- UserSettings and UserSettingDefinitions
+  - updateSetting in a live client, whether Phoenix follows the change, and merging partial USER_SETTINGS_PROTO_UPDATE events
+
+- StreamerMode
+  - state, change event and setStreamerMode in a live client, x86-64 only
+
+- Relative time rounding
+  - setRelativeTimeFloor in a live client: `<t:...:R>` timestamps and the inbox round down, and update when the shown count changes
+
+- Composer
+  - getDraft, getDrafts and equicord:draft-change in a live client while typing, switching channels and with the thread sidebar open
+  - insertText and setDraft on Windows x64 and Linux x64, at the cursor and with a selection, undo and the typing indicator, and that a closed input is refused
+
+- MessageEvents
+  - onMessageClick on Windows x64, Linux x64 and macOS arm64, including clicks on links, text and embeds in the row and double clicks
+
+- EquicordToolbox
+  - toolboxActions as a function: labels read again on open and after a click, the menu redraws once they arrive
