@@ -12,7 +12,7 @@ const SIMPLE = new Set(["string", "number", "boolean", "slider", "select"]);
 function phoenixPlugin(file) {
     let found;
     const noop = () => noop;
-    const deep = new Proxy(noop, { get: (_, key) => typeof key === "symbol" || key === "then" ? undefined : deep, apply: () => deep });
+    const deep = new Proxy(noop, { get: (_, key) => key === Symbol.iterator ? () => [][Symbol.iterator]() : typeof key === "symbol" || key === "then" ? undefined : deep, apply: () => deep });
     const stub = new Proxy({
         OptionType: { STRING: "string", NUMBER: "number", BIGINT: "bigint", BOOLEAN: "boolean", SELECT: "select", SLIDER: "slider", CUSTOM: "custom", COMPONENT: "component" },
         definePlugin: plugin => found = plugin,
