@@ -2,14 +2,18 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using Path = System.IO.Path;
 using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Markup;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
 using System.Windows.Media.Imaging;
+using System.Windows.Shapes;
 using System.Windows.Threading;
 
 namespace Mochicord
@@ -32,7 +36,9 @@ namespace Mochicord
             { "cambiar", new[] { "Cambiar a este", "Switch to this one" } },
             { "reiniciar", new[] { "Reiniciar con Mochicord", "Restart with Mochicord" } },
             { "info", new[] { "Al cambiar, Discord se cierra y se abre el otro. Tus plugins y sus ajustes pasan solos.", "When you switch, Discord closes and the other one opens. Your plugins and their settings move by themselves." } },
-            { "trabajando", new[] { "Preparando Discord… tarda unos segundos.", "Getting Discord ready… this takes a few seconds." } },
+            { "trabajando", new[] { "Llevando tus plugins… tarda unos segundos.", "Carrying your plugins… this takes a few seconds." } },
+            { "minimizar", new[] { "Minimizar", "Minimize" } },
+            { "cerrar", new[] { "Cerrar", "Close" } },
             { "listo", new[] { "¡Listo! Discord se está abriendo.", "Done! Discord is opening." } },
             { "sin-copiar", new[] { "Discord se está abriendo, pero no pude copiar los plugins de un lado al otro. Los de cada Discord siguen como estaban.", "Discord is opening, but the plugins could not be copied across. Each Discord keeps the ones it had." } },
             { "sin-phoenix", new[] { "No encontré Phoenix. Actívalo desde los ajustes de Discord y vuelve a intentarlo.", "Phoenix was not found. Turn it on in Discord's settings and try again." } },
@@ -57,7 +63,7 @@ namespace Mochicord
     {
         public readonly Window W;
         string mensaje = "info", detalle;
-        bool ocupado;
+        bool ocupado, mueve;
 
         T Pieza<T>(string nombre) where T : class { return (T)W.FindName(nombre); }
 
@@ -65,22 +71,25 @@ namespace Mochicord
         {
             var ensamblado = Assembly.GetExecutingAssembly();
             using (var s = ensamblado.GetManifestResourceStream("ventana.xaml")) W = (Window)XamlReader.Load(s);
-            using (var s = ensamblado.GetManifestResourceStream("icono.png"))
-            {
-                var imagen = new BitmapImage();
-                imagen.BeginInit(); imagen.CacheOption = BitmapCacheOption.OnLoad; imagen.StreamSource = s; imagen.EndInit();
-                Pieza<Image>("Icono").Source = imagen;
-                W.Icon = imagen;
-            }
+            W.Icon = Imagen(ensamblado, "icono.png");
+            Pieza<Image>("Icono").Source = Imagen(ensamblado, "gato.png");
+            Pieza<Border>("Barra").MouseLeftButtonDown += delegate { W.DragMove(); };
+            Pieza<Button>("Minimizar").Click += delegate { W.WindowState = WindowState.Minimized; };
+            Pieza<Button>("Cerrar").Click += delegate { W.Close(); };
+            Pieza<Button>("PlanetaNormal").Click += delegate { Abrir(Lado.Normal, true); };
+            Pieza<Button>("PlanetaPhoenix").Click += delegate { Abrir(Lado.Phoenix, true); };
+            Decorar();
+            W.Activated += delegate { Flotar(true); };
+            W.Deactivated += delegate { if (!ocupado) Flotar(false); };
             Pieza<Button>("AbrirNormal").Click += delegate { Abrir(Lado.Normal, true); };
             Pieza<Button>("AbrirPhoenix").Click += delegate { Abrir(Lado.Phoenix, true); };
             Pieza<Button>("SinMods").Click += delegate { Abrir(Discords.Elegido(), false); };
             Pieza<Button>("Idioma").Click += delegate { Textos.Es = !Textos.Es; Pintar(); };
-            Pieza<Button>("Accesos").Click += delegate { Hacer(() => { Accesos.Crear(); return "accesos-listo"; }, "accesos-listo"); };
+            Pieza<Button>("Accesos").Click += delegate { Hacer(() => { Accesos.Crear(); return null; }, "accesos-listo", false); };
             Pieza<Button>("Quitar").Click += delegate
             {
                 if (MessageBox.Show(W, Textos.De("quitar-pregunta"), "Mochicord", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes)
-                    Hacer(() => { Discords.Quitar(); Accesos.Borrar(); return null; }, "quitado");
+                    Hacer(() => { Discords.Quitar(); Accesos.Borrar(); return null; }, "quitado", false);
             };
             var reloj = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
             reloj.Tick += delegate { if (!ocupado && W.IsActive) Pintar(); };
@@ -88,13 +97,100 @@ namespace Mochicord
             Pintar();
         }
 
-        void Abrir(Lado lado, bool conMochicord) { Hacer(() => Discords.Abrir(lado, conMochicord), "listo"); }
+        void Abrir(Lado lado, bool conMochicord)
+        {
+            Hacer(() => { string aviso = Discords.Abrir(lado, conMochicord); ultimo = lado; return aviso; }, "listo");
+        }
+
+        static BitmapImage Imagen(Assembly ensamblado, string nombre)
+        {
+            using (var s = ensamblado.GetManifestResourceStream(nombre))
+            {
+                var imagen = new BitmapImage();
+                imagen.BeginInit(); imagen.CacheOption = BitmapCacheOption.OnLoad; imagen.StreamSource = s; imagen.EndInit();
+                return imagen;
+            }
+        }
+
+        // --- Dibujo y movimiento ---
+
+        Lado? ultimo;
+        string lugar;
+        static readonly bool Animar = SystemParameters.ClientAreaAnimation;
+
+        static Shape Estrella(double x, double y, double r, string color)
+        {
+            string d = string.Format(CultureInfo.InvariantCulture, "M {0},{1} Q {2},{3} {4},{3} Q {2},{3} {0},{5} Q {2},{3} {6},{3} Q {2},{3} {0},{1} Z",
+                x, y - r, x, y, x + r, y + r, x - r);
+            return new System.Windows.Shapes.Path { Data = Geometry.Parse(d), Fill = Pincel(color) };
+        }
+
+        static Brush Pincel(string color) { return new SolidColorBrush((Color)ColorConverter.ConvertFromString(color)); }
+
+        void Decorar()
+        {
+            var azar = new Random(7);
+            var cielo = Pieza<Canvas>("Cielo");
+            for (int i = 0; i < 90; i++)
+            {
+                double x = azar.NextDouble() * 860, y = azar.NextDouble() * 640, r = 0.6 + azar.NextDouble() * 1.1;
+                var punto = new Ellipse { Width = r * 2, Height = r * 2, Fill = Pincel("#E9DDFF"), Opacity = 0.25 + azar.NextDouble() * 0.5 };
+                Canvas.SetLeft(punto, x); Canvas.SetTop(punto, y);
+                cielo.Children.Add(punto);
+            }
+            foreach (var p in new[] { new[] { 430.0, 300, 9 }, new[] { 402.0, 356, 5 }, new[] { 466.0, 246, 5 }, new[] { 52.0, 150, 6 }, new[] { 806.0, 132, 7 }, new[] { 38.0, 470, 5 }, new[] { 822.0, 500, 6 }, new[] { 432.0, 470, 5 } })
+                cielo.Children.Add(Estrella(p[0], p[1], p[2], "#D9C6FF"));
+            // Los plugins que carga el gatito mientras viaja.
+            var plugins = Pieza<Canvas>("Plugins");
+            string[] colores = { "#FFC98F", "#9FB0FF", "#FF9DB5", "#CDB5FF", "#FFE3A8" };
+            for (int i = 0; i < 10; i++)
+            {
+                double a = i * Math.PI / 5;
+                plugins.Children.Add(Estrella(56 + Math.Cos(a) * 82, 56 + Math.Sin(a) * 74, i % 2 == 0 ? 9 : 6, colores[i % 5]));
+            }
+            plugins.RenderTransform = new RotateTransform(0, 56, 56);
+        }
+
+        static DoubleAnimation Hacia(double valor, double segundos)
+        {
+            return new DoubleAnimation(valor, TimeSpan.FromSeconds(Animar ? segundos : 0)) { EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut } };
+        }
+
+        static DoubleAnimation Siempre(double de, double a, double segundos, bool volver)
+        {
+            var animacion = new DoubleAnimation(de, a, TimeSpan.FromSeconds(segundos)) { RepeatBehavior = RepeatBehavior.Forever, AutoReverse = volver };
+            if (volver) animacion.EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut };
+            Timeline.SetDesiredFrameRate(animacion, 30);
+            return animacion;
+        }
+
+        /// <summary>El gatito respira solo con la ventana en uso, para no gastar procesador de fondo.</summary>
+        void Flotar(bool si)
+        {
+            Pieza<TranslateTransform>("GatoFlota").BeginAnimation(TranslateTransform.YProperty, si && Animar ? Siempre(0, -6, 1.6, true) : null);
+        }
+
+        /// <summary>Un planeta, o "viaje": en medio del camino mientras Discord se cierra y se abre.</summary>
+        void LlevarGato(string destino)
+        {
+            if (lugar == destino) return;
+            bool primera = lugar == null, viaje = destino == "viaje";
+            lugar = destino;
+            double tiempo = primera ? 0 : 0.9;
+            var sitio = Pieza<TranslateTransform>("GatoLugar");
+            sitio.BeginAnimation(TranslateTransform.XProperty, Hacia(viaje ? 430 : destino == "Normal" ? 230 : 630, tiempo));
+            sitio.BeginAnimation(TranslateTransform.YProperty, Hacia(viaje ? 176 : 206, tiempo));
+            Pieza<RotateTransform>("GatoGiro").BeginAnimation(RotateTransform.AngleProperty, Hacia(viaje ? 0 : destino == "Normal" ? -5 : 5, tiempo));
+            Pieza<Canvas>("Plugins").BeginAnimation(UIElement.OpacityProperty, Hacia(viaje ? 1 : 0, viaje ? 0.5 : tiempo));
+            Pieza<Canvas>("Plugins").RenderTransform.BeginAnimation(RotateTransform.AngleProperty, viaje && Animar ? Siempre(0, 360, 6, false) : null);
+            Pieza<System.Windows.Shapes.Path>("Camino").BeginAnimation(Shape.StrokeDashOffsetProperty, viaje && Animar ? Siempre(0, -8.2, 1.2, false) : null);
+        }
 
         /// <summary>Hace el trabajo sin congelar la ventana y muestra cómo salió.</summary>
-        async void Hacer(Func<string> trabajo, string alTerminar)
+        async void Hacer(Func<string> trabajo, string alTerminar, bool viaja = true)
         {
             if (ocupado) return;
-            ocupado = true; mensaje = "trabajando"; detalle = null;
+            ocupado = true; mueve = viaja; mensaje = "trabajando"; detalle = null;
             Pintar();
             try
             {
@@ -116,8 +212,13 @@ namespace Mochicord
             Pieza<TextBlock>("Lema").Text = Textos.De("lema");
             Pieza<Button>("Idioma").Content = Textos.De("idioma");
             Pieza<TextBlock>("TituloNormal").Text = Textos.De("normal");
-            Pieza<TextBlock>("TextoNormal").Text = Textos.De("texto-normal");
-            Pieza<TextBlock>("TextoPhoenix").Text = Textos.De("texto-phoenix");
+            Pieza<Button>("PlanetaNormal").ToolTip = Textos.De("texto-normal");
+            Pieza<Button>("PlanetaPhoenix").ToolTip = Textos.De("texto-phoenix");
+            foreach (string b in new[] { "Minimizar", "Cerrar" })
+            {
+                Pieza<Button>(b).ToolTip = Textos.De(b.ToLowerInvariant());
+                System.Windows.Automation.AutomationProperties.SetName(Pieza<Button>(b), Textos.De(b.ToLowerInvariant()));
+            }
             foreach (string b in new[] { "Accesos", "SinMods", "Quitar" }) Pieza<Button>(b).IsEnabled = !ocupado;
             Pieza<Button>("Accesos").Content = Textos.De("accesos");
             Pieza<Button>("SinMods").Content = Textos.De("sin-mods");
@@ -132,8 +233,10 @@ namespace Mochicord
                 var boton = Pieza<Button>("Abrir" + lado);
                 boton.Content = Textos.De(abierto == null ? "abrir" : abierto == lado ? "reiniciar" : "cambiar");
                 boton.IsEnabled = !ocupado && version != null;
-                Pieza<Border>("Tarjeta" + lado).BorderBrush = new SolidColorBrush((Color)ColorConverter.ConvertFromString(abierto == lado ? "#F2B63C" : "#C5E4F5"));
+                Pieza<Button>("Planeta" + lado).IsEnabled = boton.IsEnabled;
+                Pieza<Button>("Planeta" + lado).Opacity = version == null ? 0.45 : 1;
             }
+            LlevarGato(ocupado && mueve ? "viaje" : (abierto ?? ultimo ?? Discords.Elegido()).ToString());
         }
     }
 

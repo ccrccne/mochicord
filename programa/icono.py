@@ -22,6 +22,20 @@ def redondo(d, puntos, radio, color):
     d.line(p + p[:2], fill=color, width=radio * 2 * K, joint="curve")
 
 
+def cara(im):
+    d = ImageDraw.Draw(im)
+    redondo(d, [(142, 142), (139, 188), (180, 166)], 8, "#7E57C2")
+    redondo(d, [(370, 142), (373, 188), (332, 166)], 8, "#7E57C2")
+    OSCURO = "#2A1550"
+    for x in (186, 326):
+        d.ellipse(s(x - 25, 226, x + 25, 286), fill=OSCURO)
+        d.ellipse(s(x - 14, 234, x + 6, 256), fill="#FFFFFF")
+    for x in (134, 378):
+        d.ellipse(s(x - 24, 286, x + 24, 312), fill="#E58BD0")
+    d.arc(s(224, 276, 258, 312), 0, 180, fill=OSCURO, width=9 * K)
+    d.arc(s(254, 276, 288, 312), 0, 180, fill=OSCURO, width=9 * K)
+
+
 fondo = Image.new("L", (N, N), 0)
 ImageDraw.Draw(fondo).rounded_rectangle(s(12, 12, 500, 500), 116 * K, fill=255)
 im = Image.new("RGBA", (N, N), (0, 0, 0, 0))
@@ -39,17 +53,11 @@ sombra.putalpha(gato.filter(ImageFilter.GaussianBlur(14 * K)).point(lambda v: v 
 im.paste(sombra, (0, 0), Image.composite(sombra.getchannel("A"), Image.new("L", (N, N), 0), fondo))
 im.paste(degradado((226, 208, 255), (160, 124, 224)), (0, 0), gato)
 
-d = ImageDraw.Draw(im)
-redondo(d, [(142, 142), (139, 188), (180, 166)], 8, "#7E57C2")
-redondo(d, [(370, 142), (373, 188), (332, 166)], 8, "#7E57C2")
-OSCURO = "#2A1550"
-for x in (186, 326):
-    d.ellipse(s(x - 25, 226, x + 25, 286), fill=OSCURO)
-    d.ellipse(s(x - 14, 234, x + 6, 256), fill="#FFFFFF")
-for x in (134, 378):
-    d.ellipse(s(x - 24, 286, x + 24, 312), fill="#E58BD0")
-d.arc(s(224, 276, 258, 312), 0, 180, fill=OSCURO, width=9 * K)
-d.arc(s(254, 276, 288, 312), 0, 180, fill=OSCURO, width=9 * K)
+cara(im)
+solo = Image.new("RGBA", (N, N), (0, 0, 0, 0))
+solo.paste(degradado((226, 208, 255), (160, 124, 224)), (0, 0), gato)
+cara(solo)
+solo.crop(s(72, 88, 440, 456)).resize((224, 224), Image.LANCZOS).save(AQUI / "gato.png")
 
 im = im.resize((512, 512), Image.LANCZOS)
 im.resize((256, 256), Image.LANCZOS).save(AQUI / "icono.png")
