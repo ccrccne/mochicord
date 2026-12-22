@@ -188,6 +188,10 @@ fn on_attach() {
         crate::plugin_api::header_bar::install,
     ));
     status.push(host.as_ref().map_or_else(
+        || "friends tabs: host image not found".to_owned(),
+        crate::plugin_api::header_bar::friends::install,
+    ));
+    status.push(host.as_ref().map_or_else(
         || "title bar: host image not found".to_owned(),
         crate::plugin_api::header_bar::title_bar::install,
     ));

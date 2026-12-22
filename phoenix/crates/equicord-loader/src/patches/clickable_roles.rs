@@ -170,6 +170,35 @@ pub fn locate(image: &Image) -> Result<Targets, String> {
     })
 }
 
+extern "C" fn tab_type(_: *const u8) -> TypeId {
+    TypeId(0x4571_7569_636f_7264, 0x4672_6965_6e64_5461)
+}
+
+static TAB: AnyVtable = AnyVtable {
+    type_id: tab_type,
+    ..MESSAGE
+};
+
+pub(crate) fn can_click() -> bool {
+    CLICK.get().is_some()
+}
+
+pub(crate) fn make_tab_clickable(node: &mut usize, click: &'static str) {
+    make_clickable(node, &TAB, || [click.as_ptr() as usize, click.len()]);
+}
+
+/// The words `make_tab_clickable` was given, when `message` is one of its clicks.
+pub(crate) fn clicked_tab(message: *const [usize; 2]) -> Option<&'static str> {
+    // SAFETY: the listeners are handed `&Rc<dyn Any>`, and an Rc with this vtable holds a `&'static str`.
+    unsafe {
+        let [rc, vtable] = message.read();
+        (vtable == &TAB as *const AnyVtable as usize).then(|| {
+            let [text, len] = (rc as *const [usize; 2]).add(1).read();
+            std::str::from_utf8_unchecked(std::slice::from_raw_parts(text as *const u8, len))
+        })
+    }
+}
+
 pub fn make_decoration_clickable(node: &mut usize, click: &str) {
     make_clickable(node, &DECORATION, || leaked_text::leak(click));
 }

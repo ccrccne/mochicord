@@ -58,7 +58,7 @@ declareMethods("ui.chatBox", "add list openMenu remove update");
 declareMethods("ui.contextMenus", "add addGlobalPatch addPatch list remove removeGlobalPatch removePatch update");
 declareMethods("ui.expressionPicker", "add list openMenu remove update");
 declareMethods("ui.gifPicker", "add list openMenu remove update");
-declareMethods("ui.headerBar", "addChannelToolbarButton addHeaderBarButton list openMenu remove update");
+declareMethods("ui.headerBar", "addChannelToolbarButton addFriendsTab addHeaderBarButton list openMenu remove update");
 declareMethods("ui.memberList", "add list openMenu remove update");
 declareMethods("ui.messageAccessories", "add addMessageAccessory list openMenu remove removeMessageAccessory update");
 declareMethods("ui.messageDecorations", "list openMenu update addMessageDecoration refresh removeMessageDecoration");
@@ -580,8 +580,7 @@ if (typeof host !== "undefined" && host.extension) {
         buttons.delete(id);
         return removeButton(id, target);
     };
-    for (const name of ["addHeaderBarButton", "addChannelToolbarButton"]) {
-        const location = name === "addHeaderBarButton" ? "headerbar" : "channeltoolbar";
+    for (const [name, location] of [["addHeaderBarButton", "headerbar"], ["addChannelToolbarButton", "channeltoolbar"], ["addFriendsTab", "friends"]]) {
         header[name] = function (id, render, priority = 0) {
             if (typeof render !== "function") return header.add(id, { location, ...render, priority });
             buttons.get(id)?.();

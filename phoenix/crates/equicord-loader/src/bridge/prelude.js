@@ -2774,6 +2774,7 @@
                         remove,
                         addHeaderBarButton: addButton("headerbar"),
                         addChannelToolbarButton: addButton("channeltoolbar"),
+                        addFriendsTab: addButton("friends"),
                     });
                 })(),
                 memberList: makeSlot("member_list"),
@@ -3487,7 +3488,7 @@
             for (const [navId, patch] of Object.entries(plugin.contextMenus ?? {})) equicord.ui.contextMenus.addPatch(navId, patch);
             if (plugin.headerBarButton) {
                 const { render, priority, location } = plugin.headerBarButton;
-                const add = location === "channeltoolbar" ? "addChannelToolbarButton" : "addHeaderBarButton";
+                const add = { channeltoolbar: "addChannelToolbarButton", friends: "addFriendsTab" }[location] ?? "addHeaderBarButton";
                 guard("headerBarButton", () => equicord.ui.headerBar[add](manifest.name, render, priority));
             }
             if (typeof plugin.audioProcessor === "function") equicord.audio.addAudioProcessor(manifest.name, plugin.audioProcessor.bind(plugin));

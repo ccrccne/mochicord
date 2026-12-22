@@ -349,6 +349,7 @@ definePlugin({
     toolboxActions: { "Word alerts": openWindow },
 
     headerBarButton: {
+        location: "friends",
         icon: "icons/Bell.svg",
         render: () => ({
             icon: "icons/Bell.svg",

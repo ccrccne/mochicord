@@ -417,6 +417,7 @@ definePlugin({
     toolboxActions: { "Longest messages": () => openWindow() },
 
     headerBarButton: {
+        location: "friends",
         icon: "icons/Transcript.svg",
         render: () => ({ icon: "icons/Transcript.svg", tooltip: t("Longest messages"), onClick: () => openWindow() }),
     },

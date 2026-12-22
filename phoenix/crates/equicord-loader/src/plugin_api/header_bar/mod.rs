@@ -7,6 +7,7 @@
 //! a horizontal `flex` row and prepends Phoenix's own toolbar buttons whose
 //! clicks dispatch `equicord:extension-click`.
 
+pub mod friends;
 pub mod registry;
 pub mod title_bar;
 
@@ -283,9 +284,7 @@ enum Button {
     Native(&'static str, HeaderBarButton),
 }
 
-pub(crate) fn render(g: &Gpui, placement: Placement, row: impl FnOnce() -> Div) -> Option<Div> {
-    let channel_toolbar = placement == Placement::ChannelToolbar;
-    let entries = crate::plugin_api::extensions::visible_for_slot("header_bar");
+fn ask_factories(entries: &[ExtensionEntry]) {
     if entries.iter().any(|entry| entry.meta["render"] == true) {
         let mut asked = FACTORIES_ASKED.lock().unwrap_or_else(|e| e.into_inner());
         if asked.is_none_or(|at| at.elapsed() >= FACTORY_GAP) {
@@ -293,10 +292,17 @@ pub(crate) fn render(g: &Gpui, placement: Placement, row: impl FnOnce() -> Div) 
             crate::bridge::dispatch_event("equicord:render-header-bar", json!({}));
         }
     }
+}
+
+pub(crate) fn render(g: &Gpui, placement: Placement, row: impl FnOnce() -> Div) -> Option<Div> {
+    let channel_toolbar = placement == Placement::ChannelToolbar;
+    let entries = crate::plugin_api::extensions::visible_for_slot("header_bar");
+    ask_factories(&entries);
     let mut buttons: Vec<(f64, Button)> = entries
         .into_iter()
         .filter(|entry| (entry.meta["location"].as_str() == Some("channeltoolbar")) == channel_toolbar)
         .filter(|entry| entry.meta["visible"] != false)
+        .filter(|entry| !friends::active() || entry.meta["location"] != "friends")
         .map(|entry| (entry.meta["priority"].as_f64().unwrap_or(0.0), Button::Js(entry)))
         .collect();
     buttons.extend(

@@ -1217,10 +1217,12 @@ declare namespace Equicord {
         render: HeaderBarButtonFactory;
         icon?: string;
         priority?: number;
-        location?: "headerbar" | "channeltoolbar";
+        /** "friends" adds a tab to the Friends page, labeled with `label` or `tooltip`. */
+        location?: "headerbar" | "channeltoolbar" | "friends";
     }
 
     interface HeaderBarRegistry extends UiSlotRegistry {
+        addFriendsTab(id: string, render: HeaderBarButtonFactory | UiSlotMeta, priority?: number): () => void;
         /** Lower priorities come first. Takes the meta of a static button in place of a factory too. */
         addHeaderBarButton(id: string, render: HeaderBarButtonFactory | UiSlotMeta, priority?: number): () => void;
         addChannelToolbarButton(id: string, render: HeaderBarButtonFactory | UiSlotMeta, priority?: number): () => void;

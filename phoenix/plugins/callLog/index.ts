@@ -444,6 +444,7 @@ definePlugin({
     toolboxActions: { "Call log": openWindow },
 
     headerBarButton: {
+        location: "friends",
         icon: "icons/PaperClock.svg",
         render: () => ({
             icon: "icons/PaperClock.svg",
