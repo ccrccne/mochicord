@@ -2,10 +2,15 @@ use std::sync::OnceLock;
 
 use iced_x86::{Decoder, DecoderOptions, Mnemonic, OpKind, Register};
 
-use super::{BASICS, Div, OVERLAY, box_deferred, locate, prepare_overlay, surface_css};
+#[cfg(any(
+    all(any(windows, target_os = "linux"), target_arch = "x86_64"),
+    all(target_os = "macos", target_arch = "aarch64")
+))]
+use super::surface_css;
+use super::{BASICS, Div, OVERLAY, box_deferred, locate, prepare_overlay};
 use crate::plugin_api::surface_classes;
 use crate::utils::arm64::{Addressing, Ins};
-use crate::utils::image::{Bounded, Image};
+use crate::utils::image::Image;
 
 type AnyElement = [u64; 4];
 const INLINE_COUNT: usize = 2;
@@ -54,12 +59,6 @@ pub(crate) fn user_panel_child(image: &Image, anchor: usize, end: usize) -> Resu
             appends_element(image, append, basics) && returns_div(image, start, end)
         })
         .ok_or("user-panels-host account row builder unavailable")?;
-    if target == basics.div_child || matches!(image.call_refs_within(target, 8), Bounded::Over) {
-        return Err("account row builder is shared outside user-panels-host".into());
-    }
-    if calls.iter().filter(|&&call| call == target).count() != 1 {
-        return Err("account row builder is reused within user-panels-host".into());
-    }
     let abi_arguments = if image.arm64 { 2 } else { 3 };
     crate::utils::arguments::forwards(image, target, abi_arguments)
         .map_err(|err| err.describe("user-panels-host account row builder"))?;
@@ -85,7 +84,7 @@ pub(super) fn prepare_children(image: &Image) -> Result<(), String> {
         .map_err(|_| "GPUI Div children already prepared".into())
 }
 
-fn children_field(image: &Image, basics: &locate::Basics) -> Result<usize, String> {
+pub(crate) fn children_field(image: &Image, basics: &locate::Basics) -> Result<usize, String> {
     if basics.children + INLINE_BYTES + size_of::<usize>() > size_of::<Div>() || !verified_children(image, basics.push)
     {
         return Err("GPUI Div children storage changed".into());
@@ -102,7 +101,7 @@ fn prepare(image: &Image, basics: &locate::Basics) -> Result<Layer, String> {
     Ok(Layer { children, boxer })
 }
 
-fn appends_element(image: &Image, mut entry: usize, basics: &locate::Basics) -> bool {
+pub(crate) fn appends_element(image: &Image, mut entry: usize, basics: &locate::Basics) -> bool {
     // The typed host thunk adds the children field before tail-calling the GPUI vector push.
     let mut adjusted = false;
     for _ in 0..5 {
@@ -171,7 +170,7 @@ fn immediate(ins: &iced_x86::Instruction) -> Option<u64> {
     .then(|| ins.immediate(1))
 }
 
-fn returns_div(image: &Image, start: usize, end: usize) -> bool {
+pub(crate) fn returns_div(image: &Image, start: usize, end: usize) -> bool {
     if image.arm64 {
         let Ok(code) = locate::decode_arm64(image, start, end - start) else {
             return false;
@@ -220,6 +219,30 @@ fn verified_children(image: &Image, push: usize) -> bool {
         let Ok(code) = locate::decode_arm64(image, push, 0x120) else {
             return false;
         };
+        if code.windows(15).any(|ops| {
+            matches!(ops,
+                [(_, Ins::Load { rt: cap, rn: base, offset, size: 8, mode: Addressing::Offset, simd: false }),
+                 (_, Ins::Mov { rd: inline, imm: local }),
+                 (_, Ins::Mov { rd: spilled, imm: remote }),
+                 (_, Ins::Load { rt: heap, rn: from, offset: 0, size: 8, mode: Addressing::Offset, simd: false }),
+                 (_, Ins::Add { rd: 31, rn, imm, flags: true }),
+                 (_, Ins::Csel { rd: index, rn: high, rm: low, cond: 8 }),
+                 (_, Ins::Mov { .. }),
+                 (_, Ins::Csel { rd: elements, rn: pointer, rm: storage, cond: 8 }),
+                 (read, Ins::LoadIndexed { rt: count, rn: owner, rm: field, size: 8, simd: false }),
+                 _, _, _, _, _,
+                 (at, Ins::AddReg { rn: data, rm: length, .. })]
+                    if *offset == INLINE_BYTES as i64 && base == from && base == owner && base == storage
+                        && *local == INLINE_BYTES as u64 && *remote == size_of::<usize>() as u64
+                        && rn == cap && *imm == -(INLINE_COUNT as i64)
+                        && high == spilled && low == inline && index == field && pointer == heap
+                        && elements == data && count == length
+                        && image.read_uint(*read, 4).is_some_and(|word| (word >> 12) & 15 == 6)
+                        && image.read_uint(*at, 4).is_some_and(|word| word & 0xffe0_fc00 == 0x8b00_1400)
+            )
+        }) {
+            return true;
+        }
         code.windows(7).any(|ops| {
             matches!(ops,
                 [(_, Ins::Load { rt: length, rn: owner, offset, size: 8, mode: Addressing::Offset, simd: false }),
@@ -282,7 +305,7 @@ pub(crate) struct PendingPanel<'a> {
 #[cfg_attr(target_arch = "aarch64", allow(dead_code))]
 pub(crate) unsafe fn pending_user_panel(host: *const Div) -> Option<PendingPanel<'static>> {
     let layer = USER_PANEL.get()?;
-    let id = surface_classes::native_id("userArea")?;
+
     let data = surface_classes::data("userArea");
     #[cfg(all(windows, target_arch = "x86_64"))]
     if host_layer::available() {
@@ -294,12 +317,21 @@ pub(crate) unsafe fn pending_user_panel(host: *const Div) -> Option<PendingPanel
             return None;
         }
     }
-    let priority = surface_css::layer_priority(id)?;
+    #[cfg(any(
+        all(any(windows, target_os = "linux"), target_arch = "x86_64"),
+        all(target_os = "macos", target_arch = "aarch64")
+    ))]
+    let priority = Some(surface_css::layer_priority(surface_classes::native_id("userArea")?)?);
+    #[cfg(not(any(
+        all(any(windows, target_os = "linux"), target_arch = "x86_64"),
+        all(target_os = "macos", target_arch = "aarch64")
+    )))]
+    let priority = None;
     let priority = if data.contains_key("data-vc-collapsible-ui-user-area-detached") {
         // Use the same foreground priority as GPUI's other floating controls.
         usize::MAX
     } else {
-        priority
+        priority?
     };
     // SAFETY: the verified native account builder supplies its initialized host.
     let children = unsafe { layer.children(host.cast_mut()) }?;
@@ -342,8 +374,13 @@ struct Children {
 }
 
 #[cfg(all(windows, target_arch = "x86_64"))]
+pub(super) fn prepared_children() -> Option<usize> {
+    CHILDREN.get().copied()
+}
+
+#[cfg(all(windows, target_arch = "x86_64"))]
 pub(super) fn children_ready() -> bool {
-    CHILDREN.get().is_some()
+    prepared_children().is_some()
 }
 
 #[cfg(all(windows, target_arch = "x86_64"))]
@@ -369,12 +406,35 @@ pub(super) unsafe fn last_child_first(div: *mut Div) {
     }
 }
 
+pub(super) unsafe fn child_positions(div: *mut Div, field: usize) -> std::collections::BTreeMap<usize, (usize, usize)> {
+    // SAFETY: the caller supplies the verified children field of a live Div.
+    let Some(list) = (unsafe { children(div, field) }) else {
+        return Default::default();
+    };
+    if list.count > 16384 {
+        return Default::default();
+    }
+    (0..list.count)
+        .map(|i| {
+            // SAFETY: each initialized AnyElement stores its Drawable pointer before the vtable.
+            let drawable = unsafe { list.elements.add(i).cast::<usize>().add(1).read() };
+            (drawable, (i + 1, list.count - i))
+        })
+        .collect()
+}
+
 impl Layer {
     #[cfg_attr(target_arch = "aarch64", allow(dead_code))]
     unsafe fn children(&self, div: *mut Div) -> Option<Children> {
         // SAFETY: prepare verified the Div field and native push's SmallVec layout.
         unsafe { children(div, self.children) }
     }
+}
+
+#[cfg(any(test, all(target_os = "linux", target_arch = "aarch64")))]
+pub(crate) unsafe fn child_types(div: &Div, field: usize) -> Option<impl ExactSizeIterator<Item = usize> + '_> {
+    let children = unsafe { children(std::ptr::from_ref(div).cast_mut(), field) }?;
+    Some((0..children.count).map(move |index| unsafe { children.elements.add(index).cast::<usize>().add(2).read() }))
 }
 
 #[cfg_attr(target_arch = "aarch64", allow(dead_code))]
@@ -416,6 +476,30 @@ fn surface_layers_locate_the_native_child_storage_and_boxer() {
         let basics = locate::basics(&image).unwrap();
         let layer = prepare(&image, &basics).unwrap_or_else(|error| panic!("{fixture}: {error}"));
         assert_eq!(layer.children, basics.children);
+    }
+}
+
+#[test]
+fn child_types_leave_inline_and_heap_storage_unchanged() {
+    let mut div = Div([0; size_of::<Div>()]);
+    let field = size_of::<Div>() - INLINE_BYTES - size_of::<usize>();
+    let mut heap = [[1u64; 4]; 3];
+    let storage = div.0.as_mut_ptr().wrapping_add(field).cast::<usize>();
+    unsafe {
+        storage.add(2).write(7);
+        storage.add(6).write(9);
+        storage.add(8).write(2);
+        let inline = div.0;
+        assert!(child_types(&div, field).unwrap().eq([7, 9]));
+        assert_eq!(div.0, inline);
+        storage.write(heap.as_mut_ptr() as usize);
+        storage.add(1).write(3);
+        storage.add(8).write(3);
+        let spilled = div.0;
+        assert!(child_types(&div, field).unwrap().eq([1, 1, 1]));
+        assert_eq!(div.0, spilled);
+        storage.add(1).write(4);
+        assert!(child_types(&div, field).is_none());
     }
 }
 
@@ -469,6 +553,8 @@ fn surface_layers_move_only_the_new_account_child() {
         inline.write(sibling);
         inline.add(1).write(account);
         capacity.write(2);
+        assert_eq!(child_positions(host, 0)[&11], (1, 2));
+        assert_eq!(child_positions(host, 0)[&21], (2, 1));
         pending(2).defer(host);
         assert_eq!(inline.add(1).read(), account);
         pending(1).defer(host);
@@ -483,6 +569,7 @@ fn surface_layers_move_only_the_new_account_child() {
         data.cast::<*mut AnyElement>().write(heap.as_mut_ptr());
         data.add(size_of::<usize>()).cast::<usize>().write(heap.len());
         capacity.write(heap.len());
+        assert_eq!(child_positions(host, 0)[&21], (3, 1));
         pending(2).defer(host);
     }
     assert_eq!(heap, [sibling, sibling, expected]);

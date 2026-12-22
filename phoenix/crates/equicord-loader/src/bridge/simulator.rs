@@ -632,13 +632,9 @@ fn phoenix_mirror_all_55_plugins_coexist_in_full_discord_session() {
     assert_eq!(enriched.data()["embeds"][0]["title"], "Clean DeArrow Title");
     assert_eq!(enriched.data()["sticker_items"].as_array().unwrap().len(), 1);
     assert_eq!(enriched.data()["sticker_items"][0]["id"], "777");
-    // The notice about the blocked sticker sits under the message, whose text stays as it was.
     assert_eq!(enriched.data()["content"], "check this out");
-    assert!(
-        crate::plugin_api::extensions::list(Some("message_accessory"), None)
-            .to_string()
-            .contains("Blocked Sticker. ID: 666")
-    );
+    let accessories = crate::plugin_api::extensions::list(Some("message_accessory"), Some(&rich_msg_2_id.to_string()));
+    assert!(accessories.to_string().contains("Blocked Sticker. ID: 666, NAME: Bad"));
 
     // MessageLogger: edit records structured GPUI edit history without mangling markdown content,
     // and delete is dropped so Phoenix keeps the message and marks it deleted natively!

@@ -32,14 +32,13 @@ use crate::utils::image::{Callees, Image, Survivors, choose};
 use crate::utils::ops::{Mem, Op, Operand, Reg};
 use crate::utils::sys::is_plausible_ptr;
 
-#[cfg(any(target_arch = "x86_64", all(target_os = "macos", target_arch = "aarch64")))]
 #[path = "message_row_accessories.rs"]
 mod native_accessories;
 
-#[cfg(any(target_arch = "x86_64", all(target_os = "macos", target_arch = "aarch64")))]
 #[path = "message_header.rs"]
 mod header;
 
+pub(crate) use native_accessories::runtime::append_icon;
 #[cfg(any(
     all(target_arch = "x86_64", any(windows, target_os = "linux")),
     all(target_os = "macos", target_arch = "aarch64")
@@ -306,6 +305,9 @@ pub fn locate_row_fields(image: &Image, row_render: usize) -> Result<RowFields, 
                 found.insert((message as usize, id as usize));
             }
         }
+    }
+    if found.len() > 1 {
+        found.retain(|&(message, id)| locate_row_content_offset(image, row_render, RowFields { message, id }).is_ok());
     }
     match found.into_iter().collect::<Vec<_>>()[..] {
         [(message, id)] => Ok(RowFields { message, id }),
@@ -898,29 +900,38 @@ fn attach_row_click(g: &Gpui, div: gpui::Div, click: RowClick, handler: fn([u64;
 
 const MESSAGE_CLICK: &str = "equicord:message-click";
 
-fn on_message_click(words: [u64; 2], _app: *mut c_void) {
+pub(crate) fn on_message_click(words: [u64; 2]) -> u8 {
     let ([x, y], detail, modifiers) = gpui::LAST_PRESS
         .lock()
         .unwrap_or_else(|err| err.into_inner())
         .unwrap_or_default();
-    crate::bridge::dispatch_event(
-        MESSAGE_CLICK,
-        json!({
-            "messageId": words[0].to_string(),
-            "channelId": words[1].to_string(),
-            "event": {
-                "type": "click",
-                "clientX": x,
-                "clientY": y,
-                "button": 0,
-                "detail": detail,
-                "ctrlKey": modifiers & 1 != 0,
-                "altKey": modifiers & 2 != 0,
-                "shiftKey": modifiers & 4 != 0,
-                "metaKey": modifiers & 8 != 0,
-            },
-        }),
-    );
+    let data = json!({
+        "messageId": words[0].to_string(),
+        "channelId": words[1].to_string(),
+        "event": {
+            "type": "click",
+            "clientX": x,
+            "clientY": y,
+            "button": 0,
+            "detail": detail,
+            "ctrlKey": modifiers & 1 != 0,
+            "altKey": modifiers & 2 != 0,
+            "shiftKey": modifiers & 4 != 0,
+            "metaKey": modifiers & 8 != 0,
+        },
+    });
+    let data = data.to_string();
+    if crate::api::gateway::has_after(MESSAGE_CLICK) {
+        crate::api::gateway::emit(MESSAGE_CLICK, &data);
+    }
+    match crate::api::gateway::local(MESSAGE_CLICK, data) {
+        Some(crate::api::gateway::Verdict::Replace(data)) => serde_json::from_str::<serde_json::Value>(&data)
+            .ok()
+            .and_then(|data| data["flags"].as_u64())
+            .unwrap_or(0) as u8,
+        Some(crate::api::gateway::Verdict::Drop) => 3,
+        _ => 0,
+    }
 }
 
 fn on_toggle_collapsed_deleted(words: [u64; 2], app: *mut c_void) {
@@ -1480,7 +1491,9 @@ fn eq_message_row_post(out: *mut [u64; 4], row_self: *const u8, native_accessory
             || (ov.deleted && !ov.highlight_hidden && ov.delete_style == "overlay")
     });
 
-    let clicks = row_msg_id != 0 && row_ch_id != 0 && crate::api::gateway::has_after(MESSAGE_CLICK);
+    let clicks = row_msg_id != 0
+        && row_ch_id != 0
+        && (crate::api::gateway::has_before(MESSAGE_CLICK) || crate::api::gateway::has_after(MESSAGE_CLICK));
     if !has_visual_override
         && !clicks
         && !ROW_SLOTS
@@ -1579,12 +1592,7 @@ fn eq_message_row_post(out: *mut [u64; 4], row_self: *const u8, native_accessory
         outer = g.attach_hover_id(outer, row_msg_id, &HOVERED_ROW_MSG_ID, on_row_hover_change);
     }
     if clicks {
-        outer = attach_row_click(
-            &g,
-            outer,
-            RowClick::of_row(MessageId(row_msg_id), row_ch_id),
-            on_message_click,
-        );
+        outer = g.attach_message_click(outer, [row_msg_id, row_ch_id]);
     }
 
     if !nickname_icons.is_empty() || !decorations.is_empty() {
@@ -2068,10 +2076,7 @@ unsafe extern "C-unwind" fn eq_message_row_render_wrapper(
     // SAFETY: `tramp` is Phoenix's `MessageRow::render` (`x0..x7`, at most `STACK_ARGUMENTS` stack
     // words, `x8` sret). The call keeps a CFI frame, so unwinds drop `override_guard` cleanly.
     let render = || unsafe { eq_message_row_call(tramp, out.cast(), &saved, &stack) };
-    #[cfg(target_os = "macos")]
     let (_, native_placed) = native_accessories::during_row(row_self, render);
-    #[cfg(not(target_os = "macos"))]
-    let (_, native_placed) = (render(), None);
     drop(override_guard);
     eq_message_row_post(out, row_self, native_placed);
 }
@@ -2093,9 +2098,9 @@ unsafe extern "C-unwind" {
 
 #[cfg(target_arch = "aarch64")]
 core::arch::global_asm!(
-    ".globl _eq_message_row_entry",
+    ".globl {entry}",
     ".p2align 2",
-    "_eq_message_row_entry:",
+    "{entry}:",
     "    .cfi_startproc",
     "    stp x29, x30, [sp, #-80]!",
     "    .cfi_def_cfa_offset 80",
@@ -2117,9 +2122,9 @@ core::arch::global_asm!(
     "    .cfi_restore x29",
     "    ret",
     "    .cfi_endproc",
-    ".globl _eq_message_row_call",
+    ".globl {call}",
     ".p2align 2",
-    "_eq_message_row_call:",
+    "{call}:",
     "    .cfi_startproc",
     "    stp x29, x30, [sp, #-16]!",
     "    .cfi_def_cfa_offset 16",
@@ -2144,6 +2149,8 @@ core::arch::global_asm!(
     "    .cfi_restore x29",
     "    ret",
     "    .cfi_endproc",
+    entry = sym eq_message_row_entry,
+    call = sym eq_message_row_call,
     wrapper = sym eq_message_row_render_wrapper,
 );
 
@@ -2230,7 +2237,6 @@ pub fn install(image: &Image) -> String {
     };
     std::mem::forget(hook);
     let mut msg = format!("message_row: hooked MessageRow::render at {:#x}", target - image.base);
-    #[cfg(any(target_arch = "x86_64", all(target_os = "macos", target_arch = "aarch64")))]
     match native_accessories::install(image) {
         Ok(()) => {
             msg.push_str(" (+ native accessories)");

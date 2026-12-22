@@ -24,8 +24,25 @@ pub const CHEVRON_RIGHT: &str = "equicord/settings/chevron-right.svg";
 pub const PAINTBRUSH: &str = "equicord/settings/paintbrush.svg";
 pub const GAME_CONTROLLER: &str = "equicord/user-area/game-controller.svg";
 pub const GAME_CONTROLLER_SLASH: &str = "equicord/user-area/game-controller-slash.svg";
+macro_rules! platform_icon {
+    ($name:literal) => {
+        (
+            concat!("equicord/platform/", $name, ".svg"),
+            include_bytes!(concat!("../assets/platform/", $name, ".svg")),
+        )
+    };
+}
+macro_rules! song_logo {
+    ($name:literal) => {
+        (
+            concat!("equicord/songlink/", $name, ".png"),
+            include_bytes!(concat!("../assets/songlink/", $name, ".png")),
+        )
+    };
+}
+
 // Equicord SpecialCard artwork from sticker 1311070116305436712, wrapped for GPUI.
-static ASSETS: [(&str, &[u8]); 18] = [
+static ASSETS: &[(&str, &[u8])] = &[
     ("equicord/ghost.svg", include_bytes!("../assets/ghost.svg")),
     (DONATIONS, include_bytes!("../assets/donation-pattern.svg")),
     (CONTRIBUTIONS, include_bytes!("../assets/contribution-pattern.svg")),
@@ -47,6 +64,33 @@ static ASSETS: [(&str, &[u8]); 18] = [
         GAME_CONTROLLER_SLASH,
         include_bytes!("../assets/game-controller-slash.svg"),
     ),
+    platform_icon!("desktop"),
+    platform_icon!("web"),
+    platform_icon!("mobile"),
+    platform_icon!("vr"),
+    platform_icon!("suncord"),
+    platform_icon!("vencord"),
+    song_logo!("amazonMusic"),
+    song_logo!("spotify"),
+    song_logo!("itunes"),
+    song_logo!("appleMusic"),
+    song_logo!("youtube"),
+    song_logo!("youtubeMusic"),
+    song_logo!("google"),
+    song_logo!("googleMusic"),
+    song_logo!("pandora"),
+    song_logo!("deezer"),
+    song_logo!("tidal"),
+    song_logo!("amazonStore"),
+    song_logo!("soundcloud"),
+    song_logo!("napster"),
+    song_logo!("yandex"),
+    song_logo!("spinrilla"),
+    song_logo!("audius"),
+    song_logo!("audiomack"),
+    song_logo!("anghami"),
+    song_logo!("boomplay"),
+    song_logo!("bandcamp"),
 ];
 // Images fetched at run time, such as plugin author avatars.
 type RuntimeAsset = (Cow<'static, str>, Arc<[u8]>);
@@ -142,10 +186,12 @@ unsafe extern "C-unwind" fn load(sret: *mut Loaded, path: *const u8, len: usize)
 
 #[cfg(target_arch = "aarch64")]
 core::arch::global_asm!(
-    ".globl _eq_artwork_entry",
-    "_eq_artwork_entry:",
+    ".globl {eq_artwork_entry}",
+    "{eq_artwork_entry}:",
     "mov x2, x8",
-    "b _eq_artwork_load",
+    "b {eq_artwork_load}",
+    eq_artwork_entry = sym eq_artwork_entry,
+    eq_artwork_load = sym eq_artwork_load,
 );
 
 #[cfg(target_arch = "aarch64")]
@@ -196,10 +242,12 @@ unsafe extern "C-unwind" fn mana_load(sret: *mut Loaded, path: *const u8, len: u
 
 #[cfg(target_arch = "aarch64")]
 core::arch::global_asm!(
-    ".globl _eq_mana_artwork_entry",
-    "_eq_mana_artwork_entry:",
+    ".globl {eq_mana_artwork_entry}",
+    "{eq_mana_artwork_entry}:",
     "mov x2, x8",
-    "b _eq_mana_artwork_load",
+    "b {eq_mana_artwork_load}",
+    eq_mana_artwork_entry = sym eq_mana_artwork_entry,
+    eq_mana_artwork_load = sym eq_mana_artwork_load,
 );
 
 #[cfg(target_arch = "aarch64")]

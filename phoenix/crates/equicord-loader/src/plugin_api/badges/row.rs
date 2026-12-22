@@ -1,4 +1,5 @@
 use std::cell::{Cell, RefCell};
+use std::collections::HashMap;
 use std::ffi::c_void;
 use std::ops::ControlFlow;
 use std::panic::{AssertUnwindSafe, catch_unwind};
@@ -14,7 +15,7 @@ use crate::plugins::{self, natives};
 use crate::utils::flow::{self, Value};
 use crate::utils::image::{Callees, Image, Slots};
 use crate::utils::leaked_text;
-use crate::utils::ops::{Mem, Op, Reg, Target};
+use crate::utils::ops::{Mem, Op, Operand, Reg, Target};
 
 const ROW_ARGUMENTS: usize = 7;
 const ITEMS_ARGUMENTS: usize = 6;
@@ -36,8 +37,7 @@ const IMAGE_NODE: u32 = 7;
 // In the image box, after its two reference counts.
 const IMAGE_ID: usize = 0x60;
 const IMAGE_URL: usize = 0x78;
-const IMAGE_HAS_ID: usize = 0xa8;
-const IMAGE_ANIMATED: usize = 0xad;
+const IMAGE_SIZE_AND_RADIUS: usize = 0x98;
 const MOST_ITEMS: usize = 1024;
 const TEXT: [f32; 4] = [0.0, 0.0, 0.96, 1.0];
 const LINK: [f32; 4] = [0.556, 0.95, 0.50, 1.0];
@@ -59,6 +59,7 @@ const MOST_SHOWN_BADGES: usize = 32;
 static ROW_TRAMP: AtomicUsize = AtomicUsize::new(0);
 static ITEMS_TRAMP: AtomicUsize = AtomicUsize::new(0);
 static IMAGE_TRAMP: AtomicUsize = AtomicUsize::new(0);
+static IMAGE_HAS_ID: AtomicUsize = AtomicUsize::new(0);
 static RESERVE: AtomicUsize = AtomicUsize::new(0);
 static USER_OFFSET: AtomicUsize = AtomicUsize::new(0);
 static MENU: Mutex<Option<String>> = Mutex::new(None);
@@ -69,6 +70,7 @@ thread_local! {
     // The profile whose row is being built, taken by the items hook once our badges are in Phoenix's list.
     static PROFILE: RefCell<Option<(u64, String)>> = const { RefCell::new(None) };
     static INJECTED: Cell<bool> = const { Cell::new(false) };
+    static ROUND_IMAGES: RefCell<HashMap<[usize; 3], String>> = RefCell::new(HashMap::new());
     static HOVERED: RefCell<Option<String>> = const { RefCell::new(None) };
 }
 
@@ -292,9 +294,9 @@ fn locate_reserve(image: &Image, builder: usize) -> Result<usize, String> {
 
 #[cfg(target_arch = "aarch64")]
 core::arch::global_asm!(
-    ".globl _eq_badge_row_entry",
+    ".globl {eq_badge_row_entry}",
     ".p2align 2",
-    "_eq_badge_row_entry:",
+    "{eq_badge_row_entry}:",
     "    stp x29, x30, [sp, #-96]!",
     "    mov x29, sp",
     "    stp x19, x20, [sp, #16]",
@@ -311,8 +313,7 @@ core::arch::global_asm!(
     "    mov x4, x20",
     "    mov x5, x21",
     "    mov x8, x19",
-    "    adrp x16, {tramp}@PAGE",
-    "    ldr x16, [x16, {tramp}@PAGEOFF]",
+    crate::utils::arm64::load_trampoline!("{tramp}"),
     "    blr x16",
     "    mov x0, x19",
     "    mov x1, x20",
@@ -322,9 +323,9 @@ core::arch::global_asm!(
     "    ldp x19, x20, [sp, #16]",
     "    ldp x29, x30, [sp], #96",
     "    ret",
-    ".globl _eq_badge_items_entry",
+    ".globl {eq_badge_items_entry}",
     ".p2align 2",
-    "_eq_badge_items_entry:",
+    "{eq_badge_items_entry}:",
     "    stp x29, x30, [sp, #-80]!",
     "    mov x29, sp",
     "    stp x0, x1, [sp, #16]",
@@ -339,14 +340,15 @@ core::arch::global_asm!(
     "    ldp x4, x5, [sp, #48]",
     "    ldr x8, [sp, #64]",
     "    ldp x29, x30, [sp], #80",
-    "    adrp x16, {items_tramp}@PAGE",
-    "    ldr x16, [x16, {items_tramp}@PAGEOFF]",
+    crate::utils::arm64::load_trampoline!("{items_tramp}"),
     "    br x16",
     tramp = sym ROW_TRAMP,
     pre = sym eq_badge_row_pre,
     post = sym eq_badge_row_post,
     items_pre = sym eq_badge_items_pre,
     items_tramp = sym ITEMS_TRAMP,
+    eq_badge_row_entry = sym eq_badge_row_entry,
+    eq_badge_items_entry = sym eq_badge_items_entry,
 );
 
 #[cfg(target_arch = "aarch64")]
@@ -396,7 +398,35 @@ extern "C-unwind" fn items_detour(
 
 type ImageBuilder = extern "C-unwind" fn(usize, usize, usize, *const SharedString, usize, usize, usize) -> *mut u8;
 
-// Phoenix's badge cells leave out what an image needs to play: the animated flag and an id for its frames.
+fn image_flags(image: &Image, builder: usize) -> Option<usize> {
+    if !cfg!(windows) || image.arm64 {
+        return Some(0xa8);
+    }
+    let constructor = *image.callees(builder, Callees::CODE_CALLS).first()?;
+    let mut id = None;
+    let mut flags = None;
+    for insn in crate::utils::ops::code(image, constructor, constructor + 0x100) {
+        match insn.op {
+            Op::Store {
+                src: Operand::Imm(value),
+                mem,
+                size,
+                ..
+            } => match (mem.accessed(), size, value) {
+                (0x50, 1, 0xff) => id = mem.base,
+                (offset @ (0x98 | 0x9a), 2, 0) => flags = Some((mem.base?, offset as usize + 0x10)),
+                _ => {}
+            },
+            Op::Return => {
+                let (base, offset) = flags?;
+                return (id == Some(base)).then_some(offset);
+            }
+            _ => {}
+        }
+    }
+    None
+}
+
 extern "C-unwind" fn image_detour(
     group: usize,
     group_len: usize,
@@ -411,6 +441,7 @@ extern "C-unwind" fn image_detour(
     // SAFETY: url is the cell's image, which the original copies into the node it builds.
     let source = unsafe { url.cast::<[usize; 3]>().read() };
     let node = original(group, group_len, index, url, disabled, tinted, tint);
+    let has_id = IMAGE_HAS_ID.load(Ordering::Relaxed);
     // SAFETY: the node was just built and has one owner. Its only child is an image box when the kind matches, and
     // the box holds the URL we passed at the offset we know before we write the fields next to it. The box keeps the
     // URL alive while the id becomes its second owner, which Phoenix drops with the box.
@@ -418,17 +449,28 @@ extern "C-unwind" fn image_detour(
         let child = node.add(NODE_CHILD);
         if node.add(NODE_CHILDREN).cast::<usize>().read() == 1 && child.cast::<u32>().read() == IMAGE_NODE {
             let image = child.add(0x10).cast::<*mut u8>().read();
+            let animated = has_id + 5;
             if image as usize > 0x10000
                 && let url = image.add(IMAGE_URL).cast::<[usize; 3]>().read()
                 && (url[0] as u8, &url[1..]) == (source[0] as u8, &source[1..])
                 && image.add(IMAGE_ID).read() == 0xff
-                && image.add(IMAGE_HAS_ID).read() == 0
-                && image.add(IMAGE_ANIMATED).read() == 0
+                && image.add(has_id).read() == 0
+                && image.add(animated).read() == 0
                 && let Some(id) = SharedString::second_owner(source)
             {
+                let dimensions = image.add(IMAGE_SIZE_AND_RADIUS).cast::<[f32; 3]>();
+                if dimensions.read() == [20.0, 20.0, 0.0]
+                    && ROUND_IMAGES.with_borrow(|images| {
+                        images.get(&source).is_some_and(|url| {
+                            SharedString::bytes_at(image.add(IMAGE_URL), url.len()).ok() == Some(url.as_bytes())
+                        })
+                    })
+                {
+                    dimensions.write([18.0, 18.0, 9.0]);
+                }
                 image.add(IMAGE_ID).cast::<[usize; 3]>().write(id);
-                image.add(IMAGE_HAS_ID).write(1);
-                image.add(IMAGE_ANIMATED).write(1);
+                image.add(has_id).write(1);
+                image.add(animated).write(1);
             }
         }
     }
@@ -541,6 +583,11 @@ extern "C" fn eq_badge_items_pre(items: *mut RawVec, images: *mut RawVec) {
         if shown.is_empty() {
             return;
         }
+        ROUND_IMAGES.with_borrow_mut(|images| {
+            if images.len() + shown.len() > MOST_ITEMS {
+                images.clear();
+            }
+        });
         let native = items.len;
         // SAFETY: Phoenix's own growth for a Vec of these sizes, its allocator frees both Vecs later.
         unsafe {
@@ -611,10 +658,17 @@ extern "C" fn eq_badge_items_pre(items: *mut RawVec, images: *mut RawVec) {
                     (Some(detail), Some(unlocked)) => Some(format!("{detail} · {unlocked}")),
                     (detail, unlocked) => unlocked.or(detail.map(str::to_owned)),
                 };
-                for (field, text) in [
-                    (TOOLTIP_HEADER, badge.text("infoLabel").map(str::to_owned)),
-                    (TOOLTIP_INFO, info),
-                ] {
+                let rarity = match badge.value["rarity"].as_u64() {
+                    Some(2) => Some("Rare"),
+                    Some(3) => Some("Epic"),
+                    Some(5) => Some("Mythic"),
+                    _ => None,
+                };
+                let header = match (badge.text("infoLabel"), rarity) {
+                    (Some(label), Some(rarity)) => Some(format!("{label} · {rarity}")),
+                    (label, rarity) => label.or(rarity).map(str::to_owned),
+                };
+                for (field, text) in [(TOOLTIP_HEADER, header), (TOOLTIP_INFO, info)] {
                     match text {
                         Some(text) => item.add(field).cast::<SharedString>().write(SharedString::owned(&text)),
                         None => item.add(field).write(0xff),
@@ -635,11 +689,16 @@ extern "C" fn eq_badge_items_pre(items: *mut RawVec, images: *mut RawVec) {
                             .write([closure as usize, vtable as *const ItemVtable as usize]);
                     }
                 }
-                images
-                    .data
-                    .add(slot * IMAGE_SIZE)
-                    .cast::<SharedString>()
-                    .write(SharedString::owned(url));
+                let image = images.data.add(slot * IMAGE_SIZE);
+                image.cast::<SharedString>().write(SharedString::owned(url));
+                let source = image.cast::<[usize; 3]>().read();
+                ROUND_IMAGES.with_borrow_mut(|images| {
+                    if badge.text("style") == Some("round") && url.len() <= 4096 {
+                        images.insert(source, url.to_owned());
+                    } else {
+                        images.remove(&source);
+                    }
+                });
             }
         }
         items.len += shown.len();
@@ -728,6 +787,42 @@ extern "C" fn eq_badge_row_post(out: *mut [u64; 4], profile: *const u8, app: *mu
     }));
 }
 
+pub(crate) unsafe fn append_directory(div: *mut Div, app: usize, user: Option<u64>) {
+    gpui::render_with_app(app as *mut _, || {
+        let profile = user.filter(|&id| crate::plugin_api::extensions::is_snowflake(id));
+        let Some(user) = profile.or_else(|| crate::api::state::query("me", "", "")["id"].as_str()?.parse().ok()) else {
+            return;
+        };
+        let shown = badges::for_profile(&user.to_string(), "");
+        if shown.is_empty() {
+            return;
+        }
+        let g = Gpui;
+        let title = if profile.is_some() {
+            "Plugin badges"
+        } else {
+            "Your plugin badges"
+        };
+        let mut column = g.child(g.stack(8.0), g.text(title, 14.0, 600.0, TEXT));
+        for (index, badge) in shown.iter().enumerate() {
+            let name = badge.text("name").or(badge.text("description")).unwrap_or_default();
+            let mut label = g.child(g.stack(2.0), g.text(name, 14.0, 500.0, TEXT));
+            if let Some(detail) = badge
+                .text("detail")
+                .or(badge.text("description"))
+                .filter(|&detail| detail != name)
+            {
+                label = g.child(label, g.text(detail, 12.0, 400.0, TEXT));
+            }
+            let row = g.child(g.gap(g.flex(g.div()), 8.0), icon(&g, user, "", index, badge));
+            column = g.child(column, g.child(row, label));
+        }
+        let mut element = [0u64; 4];
+        g.into_any(column, element.as_mut_ptr().cast());
+        unsafe { div.write(g.push_any(div.read(), element)) };
+    });
+}
+
 fn icon(g: &Gpui, user: u64, guild: &str, index: usize, badge: &ProfileBadge) -> Div {
     let Some(id) = element_id(user, guild, index) else {
         return g.div();
@@ -736,9 +831,20 @@ fn icon(g: &Gpui, user: u64, guild: &str, index: usize, badge: &ProfileBadge) ->
     let round = match &badge.source {
         Source::EquicordDonor | Source::VencordDonor => true,
         Source::Contributor => badge.text("id") != Some("vencord_contributor_badge"),
-        Source::Plugin { owner, .. } => owner == "GlobalBadges",
+        Source::Plugin { .. } => badge.text("style") == Some("round"),
     };
     let image = match badge.text("iconSrc") {
+        Some(url)
+            if url
+                .split(['?', '#'])
+                .next()
+                .is_some_and(|path| path.to_ascii_lowercase().ends_with(".gif")) =>
+        {
+            use crate::utils::fnv::{FNV1A_64_OFFSET, fnv1a_64};
+            let key = fnv1a_64(fnv1a_64(FNV1A_64_OFFSET, arg.as_bytes()), url.as_bytes());
+            let (size, radius) = if round { (18.0, 9.0) } else { (20.0, 0.0) };
+            g.animated_cover_image(url, size, radius, key)
+        }
         Some(url) if round => g.raster_image(url, 18.0, 9.0),
         Some(url) => g.raster_image(url, 20.0, 0.0),
         None => g.div(),
@@ -867,7 +973,7 @@ fn on_context(arg: &str, app: *mut c_void) {
         return;
     };
     match &badge.source {
-        Source::Plugin { owner, .. } if owner != "GlobalBadges" => dispatch(user, guild, &badge, true),
+        Source::Plugin { .. } if badge.text("contextMenu") != Some("copy") => dispatch(user, guild, &badge, true),
         Source::Contributor => {}
         _ => {
             *MENU.lock().unwrap_or_else(|err| err.into_inner()) = Some(arg.to_owned());
@@ -1044,12 +1150,15 @@ pub fn install(image: &Image) -> String {
         if let Err(err) = unsafe { crate::utils::hook::Hook::install(items.build, detour, &ITEMS_TRAMP) } {
             return format!("badges: hook at {:#x} failed: {err}", items.build - image.base);
         }
-        if let Some(target) = items.image {
+        if let Some(target) = items.image
+            && let Some(flags) = image_flags(image, target)
+        {
+            IMAGE_HAS_ID.store(flags, Ordering::Relaxed);
             // SAFETY: the target takes the seven words the detour passes on and returns the node's box.
             let hook =
                 unsafe { crate::utils::hook::Hook::install(target, image_detour as *const () as usize, &IMAGE_TRAMP) };
             if let Err(err) = hook {
-                crate::log(&format!("badges: animated images unavailable: {err}"));
+                crate::log(&format!("badges: animated and styled grid images unavailable: {err}"));
             }
         }
     }
@@ -1124,7 +1233,8 @@ mod tests {
             .unwrap_or_else(|err| err.into_inner());
         let badge = json!({
             "id": "duck",
-            "iconSrc": "https://example.com/a.png",
+            "style": "round",
+            "iconSrc": "https://test/a.png",
             "description": "A duck",
             "name": "Duck",
             "infoLabel": "Equicord",
@@ -1133,7 +1243,7 @@ mod tests {
         });
         badges::register("TooltipPlugin", &json!({ "key": 1, "badge": badge })).unwrap();
         let mut items = vec![0u64; ITEM_SIZE / 8];
-        let mut images = vec![0u64; IMAGE_SIZE / 8];
+        let mut images = [0usize; 3];
         let mut item_list = RawVec {
             capacity: 1,
             data: items.as_mut_ptr().cast(),
@@ -1148,12 +1258,15 @@ mod tests {
         eq_badge_items_pre(&mut item_list, &mut image_list);
         badges::clear_owner("TooltipPlugin");
         assert_eq!(item_list.len, 1);
+        ROUND_IMAGES.with_borrow_mut(|round| {
+            assert_eq!(round.remove(&images).as_deref(), Some("https://test/a.png"));
+        });
         // SAFETY: the item was just filled with inline text at these fields.
         let text = |field: usize| unsafe {
             SharedString::bytes_at(items.as_ptr().cast::<u8>().add(field), 64).map(|bytes| bytes.to_vec())
         };
         assert_eq!(text(TOOLTIP_TITLE), Ok(b"Duck".to_vec()));
-        assert_eq!(text(TOOLTIP_HEADER), Ok(b"Equicord".to_vec()));
+        assert_eq!(text(TOOLTIP_HEADER), Ok("Equicord · Mythic".as_bytes().to_vec()));
         assert_eq!(text(TOOLTIP_INFO), Ok(b"Unlocked on Dec 3, 2025".to_vec()));
     }
 
@@ -1207,6 +1320,12 @@ mod tests {
                 pins.address("items", items.build);
                 pins.address("reserve", items.reserve);
                 pins.pin("image", items.image.map(|at| Address(at - image.base)));
+                if variable == "EQUICORD_TEST_PE"
+                    && !image.arm64
+                    && let Some(target) = items.image
+                {
+                    assert!(matches!(image_flags(&image, target), Some(0xa8 | 0xaa)));
+                }
                 if !image.arm64 {
                     assert_eq!(
                         crate::utils::arguments::forwards(&image, items.build, 6),

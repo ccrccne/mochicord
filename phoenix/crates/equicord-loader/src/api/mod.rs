@@ -2,6 +2,7 @@ pub mod datastore;
 pub mod gateway;
 pub mod local_net;
 mod read_states;
+pub(crate) mod fetch;
 pub mod rest;
 pub mod settings_model;
 pub mod state;
@@ -25,7 +26,7 @@ pub enum SharedStringRefusal {
     TooLong { len: usize },
 }
 
-const STATIC_TAG: u8 = 0x18;
+pub(crate) const STATIC_TAG: u8 = 0x18;
 pub const ARC_TAG: u8 = 0x19;
 const INLINE_TEXT: usize = 1;
 const TEXT_PTR: usize = core::mem::offset_of!(SharedString, ptr);
