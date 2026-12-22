@@ -22,7 +22,7 @@ mod windows {
     const ERROR_DIFFUSION: i32 = 9;
     const BICUBIC: i32 = 7;
     const HIGH_QUALITY: i32 = 2;
-    const GIF_ENCODER: Guid = Guid(0x557c_f402, 0x1a04, 0x11d3, [0x9a, 0x73, 0, 0, 0xf8, 0x1e, 0xf3, 0x2e]);
+    static GIF_ENCODER: Guid = Guid(0x557c_f402, 0x1a04, 0x11d3, [0x9a, 0x73, 0, 0, 0xf8, 0x1e, 0xf3, 0x2e]);
 
     #[repr(C)]
     struct Guid(u32, u16, u16, [u8; 8]);
