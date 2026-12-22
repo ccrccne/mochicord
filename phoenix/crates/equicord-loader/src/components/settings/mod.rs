@@ -9,7 +9,7 @@ use core::sync::atomic::{AtomicBool, AtomicU32, AtomicUsize, Ordering};
 use std::sync::{Mutex, OnceLock};
 use std::thread::ThreadId;
 
-use crate::components::gpui;
+use crate::components::{artwork, gpui};
 use crate::utils::arguments;
 use crate::utils::arm64::{self, Ins};
 use crate::utils::hook::Hook;
@@ -160,6 +160,19 @@ const PAGE_LABELS: [(&str, &str, &str); 10] = [
         "icons/PaintPalette.svg",
     ),
 ];
+
+/// The first page wears the mochi, drawn over an icon Phoenix barely uses. A build without that icon keeps the gear.
+fn page_icons(image: &Image) -> [&'static str; PAGE_LABELS.len()] {
+    let mut icons = PAGE_LABELS.map(|(_, _, icon)| icon);
+    let stand_in = artwork::MOCHI_STAND_IN;
+    if artwork::draws_icons(image)
+        && gpui::locate::icon_names(image, icons[0]).is_ok_and(|names| names.iter().any(|(path, _)| path == stand_in))
+    {
+        icons[0] = stand_in;
+    }
+    icons
+}
+
 const END_PAGE: u8 = FIRST_PAGE + PAGE_LABELS.len() as u8;
 
 const TAB_OWNERS: [&str; 3] = ["StartupTimings", "IconViewer", "ThemeLibrary"];
@@ -1071,7 +1084,8 @@ pub struct Installed {
 
 pub fn install(image: &Image) -> Result<Installed, String> {
     IMAGE_BASE.store(image.base, Ordering::Relaxed);
-    let sidebar = gpui::sidebar(image, &PAGE_LABELS.map(|(_, _, icon)| icon))?;
+    let icons = page_icons(image);
+    let sidebar = gpui::sidebar(image, &icons)?;
     if sidebar.last_native_page >= FIRST_PAGE {
         return Err(format!(
             "Phoenix has a settings page {}, and Equicord's pages start at {FIRST_PAGE}",
@@ -1167,6 +1181,9 @@ pub fn install(image: &Image) -> Result<Installed, String> {
         Err(err) => crate::log(&format!("settings: outer scroll locator: {err}")),
     }
 
+    if icons[0] == artwork::MOCHI_STAND_IN {
+        artwork::draw_mochi();
+    }
     Ok(Installed { status })
 }
 
@@ -1185,6 +1202,7 @@ mod tests {
             return;
         };
         let names = gpui::locate::icon_names(&image, PAGE_LABELS[0].2).unwrap();
+        assert_eq!(page_icons(&image)[0], artwork::MOCHI_STAND_IN);
         for (name, _, icon) in PAGE_LABELS {
             assert!(names.iter().any(|(path, _)| path == icon), "{name} asks for {icon}");
         }
@@ -1217,7 +1235,7 @@ mod tests {
             let Some((_memory, image)) = crate::utils::image::testing::load(variable) else {
                 continue;
             };
-            let sidebar = gpui::sidebar(&image, &PAGE_LABELS.map(|(_, _, icon)| icon));
+            let sidebar = gpui::sidebar(&image, &page_icons(&image));
             assert!(sidebar.is_ok(), "{variable}: {:?}", sidebar.err());
         }
     }
@@ -1233,7 +1251,7 @@ mod tests {
             let Some((_memory, image)) = crate::utils::image::testing::load(variable) else {
                 continue;
             };
-            let sidebar = gpui::sidebar(&image, &PAGE_LABELS.map(|(_, _, icon)| icon)).unwrap();
+            let sidebar = gpui::sidebar(&image, &page_icons(&image)).unwrap();
             assert_eq!(sidebar.entry, 0x40, "{variable}");
             assert_eq!(sidebar.table_end, sidebar.table + 0x180, "{variable}");
             let reloc = sidebar.table + 0x10_0000;
@@ -1477,7 +1495,7 @@ mod tests {
             let Some((_memory, image)) = crate::utils::image::testing::load(variable) else {
                 continue;
             };
-            let sidebar = gpui::sidebar(&image, &PAGE_LABELS.map(|(_, _, icon)| icon)).unwrap();
+            let sidebar = gpui::sidebar(&image, &page_icons(&image)).unwrap();
             let forwarded = match sidebar.view {
                 gpui::SectionView::Argument => SECTION_ARGUMENTS,
                 gpui::SectionView::Captured => 3,
@@ -1504,7 +1522,7 @@ mod tests {
         let Some((_memory, image)) = crate::utils::image::testing::load("EQUICORD_TEST_MACHO") else {
             return;
         };
-        let sidebar = gpui::sidebar(&image, &PAGE_LABELS.map(|(_, _, icon)| icon)).unwrap();
+        let sidebar = gpui::sidebar(&image, &page_icons(&image)).unwrap();
         assert_eq!(sidebar.entry, 0x40);
         assert_eq!(sidebar.table_end, sidebar.table + 0x180);
         assert_eq!(sidebar.native_starts, Vec::<usize>::new());

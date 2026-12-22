@@ -179,6 +179,89 @@ pub fn locate(image: &Image) -> Result<HeaderTarget, String> {
     })
 }
 
+/// The other way Phoenix puts a header together: its layout draws the whole line, and this function names it after
+/// the message.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct LineTarget {
+    pub named: usize,
+    /// Where its first argument keeps the message.
+    pub owner: usize,
+    /// The id inside that message.
+    pub message: usize,
+}
+
+type Named = extern "C-unwind" fn(usize, usize, usize, usize, usize) -> usize;
+static NAMED: AtomicUsize = AtomicUsize::new(0);
+static LINE: OnceLock<LineTarget> = OnceLock::new();
+
+pub fn locate_line(image: &Image) -> Result<LineTarget, String> {
+    const TEMPLATE: &[u8] = b"\x0fmessage-header-";
+    let templates = image.find(TEMPLATE);
+    let lines: Vec<LineTarget> = crate::patches::locate::functions_referencing(image, TEMPLATE)
+        .into_iter()
+        .filter_map(|function| line_target(image, function, &templates))
+        .collect();
+    match lines[..] {
+        [line] => Ok(line),
+        _ => Err(format!("message header line not unique ({} matches)", lines.len())),
+    }
+}
+
+fn line_target(image: &Image, named: usize, templates: &[usize]) -> Option<LineTarget> {
+    let (from, to) = image.function_bounds(named).filter(|&(from, _)| from == named)?;
+    let mut found = Vec::new();
+    flow::walk::<()>(image, from, to, |insn, state| {
+        if matches!(insn.op, Op::Call(_))
+            && let Some(at) =
+                (0..3).position(|n| matches!(state.argument(n), Value::Address(at) if templates.contains(&at)))
+            && let Value::Stack(arguments) = state.argument(at + 1)
+            && let Value::Offset {
+                from:
+                    Holder::Loaded {
+                        from: flow::Root::Argument(0),
+                        offset: owner,
+                    },
+                offset: message,
+            } = state.pointee(Value::Stack(arguments))
+        {
+            found.push((owner as usize, message as usize));
+        }
+        ControlFlow::Continue(())
+    });
+    found.sort_unstable();
+    found.dedup();
+    match found[..] {
+        [(owner, message)] => Some(LineTarget { named, owner, message }),
+        _ => None,
+    }
+}
+
+extern "C-unwind" fn name_line(context: usize, line: usize, a: usize, b: usize, c: usize) -> usize {
+    // SAFETY: the trampoline is stored before the entry is patched.
+    let original: Named = unsafe { std::mem::transmute(NAMED.load(Ordering::Acquire)) };
+    let mut line = line;
+    if let (Some(target), Some(at)) = (TARGET.get(), LINE.get())
+        && line != 0
+        && gpui::is_ready()
+        && extensions::has_visible_slot(RowKind::Decoration.slot())
+    {
+        // SAFETY: the locator read both offsets from this function, whose arguments are live.
+        let message = unsafe {
+            let owner = ((context + at.owner) as *const usize).read();
+            is_plausible_ptr(owner).then(|| ((owner + at.message) as *const u64).read())
+        };
+        if let Some(message) = message
+            && let Some(channel) = rendered_channel(message)
+            && let Some(decorations) = header_decorations(channel, message, false)
+            && let Some(node) = decorations_box(decorations, |node| node)
+        {
+            // SAFETY: the line is an owned box, and the native append takes both and returns the line.
+            line = unsafe { std::mem::transmute::<usize, Append>(target.append)(line, node) };
+        }
+    }
+    original(context, line, a, b, c)
+}
+
 extern "C-unwind" fn assemble(header: usize, parts: *mut u8) -> usize {
     // SAFETY: the trampoline is stored before the entry is patched.
     let original: Assemble = unsafe { std::mem::transmute(ASSEMBLE.load(Ordering::Acquire)) };
@@ -230,6 +313,10 @@ unsafe fn decorate(target: &HeaderTarget, parts: *mut u8) {
 pub(super) fn install(image: &Image) -> Result<(), String> {
     use crate::utils::arguments::forwards;
     let target = locate(image)?;
+    let line = locate_line(image).and_then(|line| {
+        forwards(image, line.named, 5).map_err(|refusal| refusal.describe("message header line"))?;
+        Ok(line)
+    });
     for (function, count) in [(target.assembler, 2), (target.append, 2)]
         .into_iter()
         .chain(target.styles.iter().map(|&style| (style, 1)))
@@ -243,6 +330,17 @@ pub(super) fn install(image: &Image) -> Result<(), String> {
     // SAFETY: the assembler takes the header node and the parts pointer and returns the node, checked above.
     let hook = unsafe { Hook::install(assembler, assemble as *const () as usize, &ASSEMBLE) }?;
     std::mem::forget(hook);
+    match line {
+        Ok(line) => {
+            let _ = LINE.set(line);
+            // SAFETY: it takes these five arguments, checked above, and returns the line.
+            match unsafe { Hook::install(line.named, name_line as *const () as usize, &NAMED) } {
+                Ok(hook) => std::mem::forget(hook),
+                Err(err) => crate::log(&format!("message header line not hooked: {err}")),
+            }
+        }
+        Err(err) => crate::log(&format!("message header line unavailable: {err}")),
+    }
     HEADER_DECORATIONS.store(true, Ordering::Release);
     Ok(())
 }
@@ -262,6 +360,12 @@ fn locates_the_message_header_slots() {
         {
             crate::utils::arguments::forwards(&image, function, count)
                 .unwrap_or_else(|refusal| panic!("{fixture}: {}", refusal.describe("message header")));
+        }
+        if fixture == "EQUICORD_TEST_PE" {
+            let line = locate_line(&image).unwrap_or_else(|error| panic!("{fixture}: {error}"));
+            assert_eq!(line.owner, 8);
+            crate::utils::arguments::forwards(&image, line.named, 5)
+                .unwrap_or_else(|refusal| panic!("{fixture}: {}", refusal.describe("message header line")));
         }
         let mut pins = Pins::open(&image, "message_header");
         pins.pin("assembler", Address(found.assembler - image.base));

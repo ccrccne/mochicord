@@ -63,6 +63,11 @@ impl Accounts {
         self.user(session).is_none_or(|user| user == self.shown)
     }
 
+    // Unlike `is_shown`, a session whose account isn't known yet doesn't count.
+    fn takes_sends(&self, session: usize) -> bool {
+        self.list.len() > 1 && self.user(session) == Some(self.shown)
+    }
+
     // The account shown before and the READY of the new one, or None when nothing changes.
     fn show(&mut self, user: u64) -> Option<(u64, Option<Vec<u8>>)> {
         if user == self.shown {
@@ -137,6 +142,16 @@ pub fn background(session: usize, frame: &[u8]) {
     }
 }
 
+/// Whether plugin frames have to wait for the shown account's own session, because another one is connected too.
+pub fn sends_apart() -> bool {
+    with(|accounts| accounts.list.len() > 1)
+}
+
+/// Whether plugin frames that wait can go out on this session.
+pub fn takes_sends(session: usize) -> bool {
+    with(|accounts| accounts.takes_sends(session))
+}
+
 /// The users signed in, when there is more than one to tell apart.
 #[cfg(windows)]
 pub fn several() -> Option<Vec<u64>> {
@@ -197,6 +212,7 @@ mod tests {
         assert!(accounts.show(1).is_none() && accounts.show(9).is_none());
         assert_eq!(accounts.show(2).map(|(before, _)| before), Some(1));
         assert!(accounts.is_shown(0x20) && !accounts.is_shown(0x10));
+        assert!(accounts.takes_sends(0x20) && !accounts.takes_sends(0x10) && !accounts.takes_sends(0x30));
         // The background account connects again on a new session.
         accounts.ready(0x30, 1);
         assert!(!accounts.is_shown(0x30));

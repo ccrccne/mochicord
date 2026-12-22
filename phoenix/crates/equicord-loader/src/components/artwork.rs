@@ -17,6 +17,10 @@ pub const FOLDER: &str = "equicord/settings/folder.svg";
 pub const GITHUB: &str = "equicord/settings/github.svg";
 pub const VENCORD_BADGE: &str = "equicord/settings/vencord-badge.png";
 pub const MOCHICORD_BADGE: &str = "equicord/settings/mochicord-badge.png";
+/// The settings sidebar only draws icons of Phoenix's own table. This one marks internal experiments there, and
+/// our loader answers it with the mochi once the sidebar uses it.
+pub const MOCHI_STAND_IN: &str = "icons/ExperimentalSnowflake.svg";
+static MOCHI_ON: AtomicBool = AtomicBool::new(false);
 pub const EQUICORD_BADGE: &str = "equicord/settings/equicord-badge.png";
 pub const MODIFIED_BADGE: &str = "equicord/settings/modified-badge.png";
 pub const USERPLUGIN_BADGE: &str = "equicord/settings/userplugin-badge.png";
@@ -97,6 +101,8 @@ type RuntimeAsset = (Cow<'static, str>, Arc<[u8]>);
 static RUNTIME: RwLock<Vec<RuntimeAsset>> = RwLock::new(Vec::new());
 static LOAD: AtomicUsize = AtomicUsize::new(0);
 static MANA_LOAD: AtomicUsize = AtomicUsize::new(0);
+#[cfg(target_arch = "x86_64")]
+static ICON_LOAD: AtomicUsize = AtomicUsize::new(0);
 static ALLOCATE: AtomicUsize = AtomicUsize::new(0);
 static LOADED: AtomicBool = AtomicBool::new(false);
 
@@ -127,16 +133,22 @@ fn remap_color_sighted_asset(req: &[u8]) -> Option<&'static [u8]> {
     }
 }
 
+pub fn draw_mochi() {
+    MOCHI_ON.store(true, Ordering::Release);
+}
+
 /// Writes our copy of the asset at `req` into `sret`, or returns false when it is not ours.
 ///
 /// # Safety
 /// `sret` is writable for one `Loaded` and `allocate` is the host allocator the host frees it with.
 unsafe fn serve(req: &[u8], allocate: usize, sret: *mut Loaded) -> bool {
-    if !req.starts_with(b"equicord/") {
+    let mochi = req == MOCHI_STAND_IN.as_bytes() && MOCHI_ON.load(Ordering::Acquire);
+    if !mochi && !req.starts_with(b"equicord/") {
         return false;
     }
     let fetched;
     let asset: &[u8] = match ASSETS.iter().find(|&&(name, _)| name.as_bytes() == req) {
+        _ if mochi => include_bytes!("../assets/mochicord-icon.svg"),
         Some(&(_, asset)) => asset,
         None => {
             let runtime = RUNTIME.read().unwrap_or_else(|err| err.into_inner());
@@ -240,6 +252,36 @@ unsafe extern "C-unwind" fn mana_load(sret: *mut Loaded, path: *const u8, len: u
     unsafe { original(sret, path, len) }
 }
 
+/// Phoenix's own loader of `mana/` and `icons/`, a method of the asset source.
+#[cfg(target_arch = "x86_64")]
+type IconLoad = unsafe extern "C-unwind" fn(*mut Loaded, usize, *const u8, usize) -> *mut Loaded;
+
+#[cfg(target_arch = "x86_64")]
+unsafe extern "C-unwind" fn icon_load(sret: *mut Loaded, source: usize, path: *const u8, len: usize) -> *mut Loaded {
+    // SAFETY: the trampoline is stored before the entry is patched and shares its ABI.
+    let original: IconLoad = unsafe { core::mem::transmute(ICON_LOAD.load(Ordering::Acquire)) };
+    if len != 0 {
+        // SAFETY: the host passes a valid path.
+        let req = unsafe { std::slice::from_raw_parts(path, len) };
+        if let Some(remapped) = remap_color_sighted_asset(req) {
+            // SAFETY: the same call with another path of the same bundle.
+            return unsafe { original(sret, source, remapped.as_ptr(), remapped.len()) };
+        }
+        let allocate = ALLOCATE.load(Ordering::Acquire);
+        // SAFETY: sret is the host's return slot and allocate its allocator.
+        if allocate != 0 && unsafe { serve(req, allocate, sret) } {
+            return sret;
+        }
+    }
+    // SAFETY: the host's own arguments.
+    unsafe { original(sret, source, path, len) }
+}
+
+/// Whether `install` can answer for the icons of Phoenix's own table in this build.
+pub fn draws_icons(image: &Image) -> bool {
+    cfg!(target_arch = "x86_64") && gpui::icon_loader(image).is_ok()
+}
+
 #[cfg(target_arch = "aarch64")]
 core::arch::global_asm!(
     ".globl {eq_mana_artwork_entry}",
@@ -333,6 +375,14 @@ pub fn install(image: &Image) -> String {
                 mana_loader - image.base
             ));
         }
+    }
+    #[cfg(target_arch = "x86_64")]
+    match gpui::icon_loader(image)
+        // SAFETY: the locator checked that it takes these four arguments.
+        .and_then(|loader| unsafe { Hook::install(loader, icon_load as *const () as usize, &ICON_LOAD) })
+    {
+        Ok(hook) => std::mem::forget(hook),
+        Err(err) => crate::log(&format!("artwork: icon loader not hooked: {err}")),
     }
     status
 }

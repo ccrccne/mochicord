@@ -6928,8 +6928,57 @@ fn batch5_presence_and_rpc_plugins_intercept_and_send_outbound_frames() {
     };
     let stay_val: Value = serde_json::from_str(&stay_online).unwrap();
     assert_eq!(stay_val["d"]["status"], "online");
-    assert_eq!(stay_val["d"]["afk"], false);
 
+    settings_model::put("plugins.CustomIdle.idleTimeout", json!(10));
+    let now = || {
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_millis() as u64
+    };
+    // Phone notifications starting (afk) is not going idle, and an invisible account is never made visible.
+    let presence = |status: &str, afk: bool, since: Value| {
+        json!({ "op": 3, "name": "PRESENCE_UPDATE", "d": { "status": status, "afk": afk, "since": since, "activities": [] } })
+            .to_string()
+    };
+    for (status, afk, since) in [
+        ("online", true, json!(0)),
+        ("invisible", true, json!(now())),
+        ("invisible", true, json!(1)),
+        ("dnd", true, json!(now())),
+        ("idle", false, json!(0)),
+        ("invisible", false, json!(0)),
+        ("online", false, json!(0)),
+    ] {
+        let native = presence(status, afk, since);
+        match rig.before("equicord:out:PRESENCE_UPDATE", &native) {
+            Some(Verdict::Replace(sent)) => assert_eq!(
+                serde_json::from_str::<Value>(&sent).unwrap(),
+                serde_json::from_str::<Value>(&native).unwrap()
+            ),
+            Some(Verdict::Drop) => panic!("CustomIdle dropped {status} (afk {afk})"),
+            _ => {}
+        }
+    }
+    assert!(crate::plugin_api::notices::current().is_none());
+
+    // A longer time than Discord's own: online until it passes, then idle since the same moment.
+    settings_model::put("plugins.CustomIdle.idleTimeout", json!(60));
+    let since = now();
+    let Some(Verdict::Replace(early)) =
+        rig.before("equicord:out:PRESENCE_UPDATE", &presence("idle", true, json!(since)))
+    else {
+        panic!("CustomIdle(60) should stay online after 10 minutes");
+    };
+    assert_eq!(serde_json::from_str::<Value>(&early).unwrap()["d"]["status"], "online");
+    let _ = crate::api::gateway::drain_queued_sends();
+    rig.engine.fire_all_timers();
+    let sent = crate::api::gateway::drain_queued_sends();
+    let sent: Value = serde_json::from_str(sent.last().expect("CustomIdle(60) goes idle in the end")).unwrap();
+    assert_eq!(
+        (&sent["d"]["status"], &sent["d"]["since"]),
+        (&json!("idle"), &json!(since))
+    );
     settings_model::put("plugins.CustomIdle.idleTimeout", json!(10));
     settings_model::set("plugins.CustomIdle.remainInIdle", true);
     let old_idle = json!({ "op": 3, "name": "PRESENCE_UPDATE", "d": { "status": "idle", "afk": true, "since": 1, "activities": [] } }).to_string();

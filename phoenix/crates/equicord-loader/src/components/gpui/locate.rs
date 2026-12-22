@@ -2649,6 +2649,58 @@ pub fn mana_asset_loader(image: &Image) -> Result<usize, String> {
     asset_loader_for(image, b"lottie/OrbsEarnSpend.json", "mana")
 }
 
+/// The asset source's own `load(out, &self, path, len)`, which looks a path up in the `mana` bundle and then in the
+/// packed icons.
+pub fn icon_loader(image: &Image) -> Result<usize, String> {
+    if image.arm64 {
+        return Err("icon loader is only known on x86-64".to_owned());
+    }
+    const FIRST: &[u8] = b"lottie/OrbsEarnSpend.json";
+    let (args, _) = abi(image);
+    let mut found = Vec::new();
+    for path in image.find(FIRST) {
+        let mut record = Vec::from(path.to_le_bytes());
+        record.extend(FIRST.len().to_le_bytes());
+        record.extend(0usize.to_le_bytes());
+        for bundle in image
+            .find(&record)
+            .into_iter()
+            .flat_map(|record| image.find(&record.to_le_bytes()))
+        {
+            for start in image
+                .lea_refs(bundle)
+                .into_iter()
+                .filter_map(|site| image.function_start(site))
+            {
+                let Some(code) = super::surface_resolver::x64_function(image, start) else {
+                    continue;
+                };
+                // It asks both bundles with the same function. Its `list` does too, without a path to return.
+                let asked = code
+                    .iter()
+                    .position(|ins| {
+                        ins.is_ip_rel_memory_operand()
+                            && ins.ip_rel_memory_address() as usize == bundle
+                            && ins.op0_register() == args[1]
+                    })
+                    .and_then(|at| code[at..].iter().take(12).find_map(|ins| call_target(image, ins)));
+                let times = code
+                    .iter()
+                    .filter(|ins| call_target(image, ins) == asked && asked.is_some());
+                if times.count() == 2 && crate::utils::arguments::forwards(image, start, 4).is_ok() {
+                    found.push(start);
+                }
+            }
+        }
+    }
+    found.sort_unstable();
+    found.dedup();
+    match found[..] {
+        [loader] => Ok(loader),
+        _ => Err(format!("icon loader not unique ({} matches)", found.len())),
+    }
+}
+
 fn callback_allocator(image: &Image, on_change: usize) -> Result<usize, String> {
     // Each `__rust_alloc(size, align)` call follows a call to an empty shim. Older builds reach it through an
     // `(align, size)` wrapper.

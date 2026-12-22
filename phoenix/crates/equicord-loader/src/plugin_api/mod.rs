@@ -7,6 +7,7 @@ pub mod commands;
 pub mod composer;
 pub mod context_menu;
 pub mod extensions;
+pub(crate) mod folder_column;
 pub mod frecency;
 pub mod header_bar;
 pub mod images;

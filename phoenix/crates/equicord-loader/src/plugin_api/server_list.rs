@@ -467,7 +467,7 @@ fn placed(position: Position) -> Vec<crate::plugin_api::extensions::ExtensionEnt
 
 static RAIL_RENDER_TRAMP: AtomicUsize = AtomicUsize::new(0);
 
-fn locate_rail_render(image: &Image) -> Result<usize, String> {
+pub(super) fn locate_rail_render(image: &Image) -> Result<usize, String> {
     use crate::patches::locate::functions_referencing;
 
     let rail_scroll = functions_referencing(image, b"rail-scroll");
@@ -495,12 +495,15 @@ extern "C-unwind" fn fit_rail_after_render(out: *mut u8, rail: usize, window: us
     // SAFETY: the locator verified this render entry and its argument count.
     let original: extern "C-unwind" fn(*mut u8, usize, usize, usize) -> *mut u8 =
         unsafe { std::mem::transmute(RAIL_RENDER_TRAMP.load(Ordering::Acquire)) };
+    let closed = super::folder_column::close(rail);
     let rendered = original(out, rail, window, cx);
+    drop(closed);
     #[cfg(target_os = "macos")]
     if gpui::is_ready() {
         Gpui::capture_rail_view(window as *mut c_void);
     }
     fit_rail(rail);
+    super::folder_column::attach(out, rail, window, cx);
     rendered
 }
 
@@ -539,6 +542,9 @@ pub(crate) fn install_rail_fit(image: &Image) -> String {
             .map_err(|error| error.describe("server list rail render"))?;
         // SAFETY: the native render ABI is validated, and the entry sets its trampoline before patching.
         unsafe { crate::utils::hook::Hook::install(target, entry, &RAIL_RENDER_TRAMP) }?;
+        if let Some(rail) = RAIL.get() {
+            crate::log(&super::folder_column::install(image, target, rail.items, &ITEM_TRAMP));
+        }
         Ok::<_, String>(target - image.base)
     })();
     match result {
@@ -1029,7 +1035,8 @@ core::arch::global_asm!(
 );
 
 #[cfg(target_arch = "x86_64")]
-type Item = extern "C-unwind" fn(*mut [u64; 4], usize, usize, usize, usize, usize, usize, usize) -> *mut [u64; 4];
+pub(super) type Item =
+    extern "C-unwind" fn(*mut [u64; 4], usize, usize, usize, usize, usize, usize, usize) -> *mut [u64; 4];
 
 #[cfg(target_arch = "x86_64")]
 #[allow(clippy::too_many_arguments)]
@@ -1045,7 +1052,9 @@ extern "C-unwind" fn item_detour(
 ) -> *mut [u64; 4] {
     // SAFETY: set before the entry is patched.
     let original: Item = unsafe { std::mem::transmute(ITEM_TRAMP.load(Ordering::Acquire)) };
+    let closed = super::folder_column::close(state);
     original(out, state, index, a, b, c, d, e);
+    drop(closed);
     // SAFETY: the last argument is the renderer's `&mut Context`, which starts with the App.
     let app = unsafe { (e as *const usize).read() };
     eq_rail_item_post(out, index, state, app, d);

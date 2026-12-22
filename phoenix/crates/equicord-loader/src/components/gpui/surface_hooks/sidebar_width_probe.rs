@@ -54,6 +54,7 @@ enum Panel {
 #[derive(Default)]
 struct WindowWidths {
     panels: [Option<WidthMotion>; 3],
+    folders: Option<Animated<f32>>,
     indicator: Option<[f32; 2]>,
     account_width: Option<f32>,
     account_reveal: ToggleMotion,
@@ -473,9 +474,32 @@ unsafe extern "C-unwind" fn rail_width(out: *mut u8, style: *mut u8, width: f32)
         width,
         PEEK_WIDTH,
     );
+    // The folder column folds away with the rail it belongs to.
+    let desired = desired + folder_column(width) * (desired / width.max(1.0));
     WIDTHS.set([[width, desired], [0.0; 2]]);
     // SAFETY: the caller gave the original builder these native arguments.
     unsafe { ORIGINAL.get().unwrap()(out, style, desired) }
+}
+
+fn folder_column(rail: f32) -> f32 {
+    let target = crate::plugin_api::folder_column::extra_width(rail);
+    let Some(frame) = DRAW.get() else { return target };
+    let (value, running) = WINDOWS.with_borrow_mut(|windows| {
+        let state = windows.entry(frame.window).or_default();
+        if !frame.animate || !crate::plugin_api::folder_column::animated() {
+            state.folders = None;
+            return (target, false);
+        }
+        let folders = state.folders.get_or_insert_with(|| Animated::new(target, frame.time));
+        folders.update(
+            frame.time,
+            target,
+            collapse_timing(target == 0.0),
+            |start, end, progress| start + (end - start) * progress,
+        )
+    });
+    schedule_motion_frame(running);
+    value.max(0.0)
 }
 
 fn panel_width(panel: Panel, surface: &str, attribute: &str, width: f32, peek: f32) -> f32 {

@@ -101,7 +101,7 @@ mod surface_pointer;
 ))]
 mod surface_refs;
 #[cfg(any(test, windows, target_os = "linux", target_os = "macos"))]
-mod surface_resolver;
+pub(crate) mod surface_resolver;
 #[cfg(any(
     all(any(windows, target_os = "linux"), target_arch = "x86_64"),
     all(target_os = "macos", target_arch = "aarch64")
@@ -159,8 +159,8 @@ pub use intern::{Places, interned, interned_asset, interned_placeholder};
 pub use locate::abi;
 use locate::{BASICS, Basics, Builders, PREPARED, RasterArg, Style};
 pub use locate::{
-    SectionView, SharedString, Sidebar, anchor, asset_loader, call_target, install, mana_asset_loader, readiness,
-    sidebar, unzoomed, zoom,
+    SectionView, SharedString, Sidebar, anchor, asset_loader, call_target, icon_loader, install, mana_asset_loader,
+    readiness, sidebar, unzoomed, zoom,
 };
 use locate::{decode_arm64, direct_calls, unwrap_arm64_call};
 #[cfg(any(windows, target_os = "macos"))]

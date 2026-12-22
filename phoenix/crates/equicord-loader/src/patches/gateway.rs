@@ -150,6 +150,10 @@ fn handle(
 }
 
 fn local(session: *mut u8, now: u64, events: *mut u8) {
+    if gateway::has_queued_sends() && accounts::takes_sends(session as usize) {
+        // SAFETY: both callers pass the live event list of this session.
+        unsafe { drain_into_events(events) };
+    }
     if ETF_SEEN.load(Ordering::Relaxed) || !gateway::has_local_frames() || !accounts::is_shown(session as usize) {
         return;
     }
@@ -341,6 +345,10 @@ unsafe fn raw_text<'a>(command: *const [usize; 12]) -> Option<&'a [u8]> {
 }
 
 pub fn send_queued() {
+    // The channel is the one used last, which can be another account's. The shown session's next tick sends them.
+    if accounts::sends_apart() {
+        return;
+    }
     let channel = CHANNEL.load(Ordering::Acquire);
     let send = OUT_SEND_TRAMP.load(Ordering::Acquire);
     if channel == 0 || send == 0 {

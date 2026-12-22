@@ -21,39 +21,43 @@ const settings = definePluginSettings({
         default: true,
         onChange(enabled) {
             if (!enabled) {
-                idleSince = null;
-                manualOnlineConfirmed = true;
-                if (remainNoticeId) {
-                    dismissNotice(remainNoticeId);
-                    remainNoticeId = null;
-                }
+                reset();
             }
         },
     },
 });
 
-const BACK_ONLINE_MESSAGE = "Welcome back! Click the button to go online. Click the X to stay idle until reload.";
+const BACK_ONLINE_MESSAGE = "Welcome back! Your friends still see you as idle. Click the button to go online, or the X to stay idle.";
 
-let manualOnlineConfirmed = false;
 let idleSince: number | null = null;
 let remainNoticeId: string | null = null;
+let idleTimer: ReturnType<typeof setTimeout> | null = null;
 
-function confirmBackOnline(): void {
-    manualOnlineConfirmed = true;
+function reset(): void {
     idleSince = null;
-    if (remainNoticeId) {
-        dismissNotice(remainNoticeId);
-        remainNoticeId = null;
-    }
+    if (idleTimer) clearTimeout(idleTimer);
+    idleTimer = null;
+    if (remainNoticeId) dismissNotice(remainNoticeId);
+    remainNoticeId = null;
+}
+
+function sendStatus(status: "online" | "idle", since: number | null): void {
     const current = PresenceStore.getStatus();
+    // Someone who chose to be invisible or not to be disturbed stays that way.
+    if (["invisible", "offline", "dnd"].includes(current?.status)) return;
     try {
         sendGatewayPayload(3, {
-            status: "online",
-            since: null,
+            status,
+            since,
             activities: Array.isArray(current?.activities) ? current.activities : [],
-            afk: false,
+            afk: status === "idle",
         });
     } catch {}
+}
+
+function confirmBackOnline(): void {
+    reset();
+    sendStatus("online", null);
 }
 
 definePlugin({
@@ -64,77 +68,56 @@ definePlugin({
     isVencord: true,
     settings,
 
-    start() {
-        manualOnlineConfirmed = false;
-        idleSince = null;
-        remainNoticeId = null;
-    },
-
-    stop() {
-        if (remainNoticeId) {
-            dismissNotice(remainNoticeId);
-            remainNoticeId = null;
-        }
-        idleSince = null;
-        manualOnlineConfirmed = false;
-    },
+    start: reset,
+    stop: reset,
 
     gatewaySendBefore: {
         PRESENCE_UPDATE(d: Record<string, any>) {
             if (!d || typeof d !== "object") return;
-            const timeoutMinutes = Number(settings.store.idleTimeout ?? 10);
 
-            // Auto-idle disabled (0): block automatic afk/idle transitions
-            if (timeoutMinutes === 0 && (d.afk === true || (d.status === "idle" && d.since != null))) {
-                d.afk = false;
-                if (d.status === "idle") d.status = "online";
+            // Discord going idle by itself says since when. afk alone only means that phone notifications start,
+            // and an idle status without a time was chosen by hand.
+            if (d.status === "idle" && typeof d.since === "number" && d.since > 0) {
+                const { since } = d;
+                const timeout = Number(settings.store.idleTimeout ?? 10) * 60_000;
+                const left = since + timeout - Date.now();
+                if (timeout > 0 && left <= 0) {
+                    idleSince = since;
+                    return;
+                }
+                if (timeout > 0) {
+                    idleTimer ??= setTimeout(() => {
+                        idleTimer = null;
+                        sendStatus("idle", since);
+                    }, left);
+                }
+                d.status = "online";
                 d.since = null;
                 return d;
             }
 
-            // Custom timeout > 0: track idle start and gate premature idle transitions
-            if (d.status === "idle" || d.afk === true) {
-                const now = Date.now();
-                const thresholdMs = timeoutMinutes * 60_000;
-                if (d.since && typeof d.since === "number" && now - d.since < thresholdMs) {
-                    d.status = "online";
-                    d.afk = false;
-                    d.since = null;
-                    return d;
-                }
-                if (idleSince === null) idleSince = now;
-                manualOnlineConfirmed = false;
-                return;
-            }
+            if (d.status !== "online") return;
+            if (idleTimer) clearTimeout(idleTimer);
+            idleTimer = null;
+            if (idleSince === null) return;
+            if (!settings.store.remainInIdle) return reset();
 
             // Remain in idle until confirmed
-            if (idleSince !== null && d.status === "online") {
-                if (!settings.store.remainInIdle) {
-                    idleSince = null;
-                    if (remainNoticeId) {
-                        dismissNotice(remainNoticeId);
-                        remainNoticeId = null;
-                    }
-                    return;
-                }
-                if (!manualOnlineConfirmed) {
-                    d.status = "idle";
-                    d.afk = true;
-                    d.since = idleSince;
-                    const alreadyQueued =
-                        getCurrentNotice()?.message === t(BACK_ONLINE_MESSAGE) ||
-                        listNotices().some(n => n.message === t(BACK_ONLINE_MESSAGE));
-                    if (!remainNoticeId && !alreadyQueued) {
-                        remainNoticeId = showNotice({
-                            message: t(BACK_ONLINE_MESSAGE),
-                            buttonText: t("Exit idle"),
-                            color: "DEFAULT",
-                            callback: () => confirmBackOnline(),
-                        });
-                    }
-                    return d;
-                }
+            d.status = "idle";
+            d.afk = true;
+            d.since = idleSince;
+            const alreadyQueued =
+                getCurrentNotice()?.message === t(BACK_ONLINE_MESSAGE) ||
+                listNotices().some(n => n.message === t(BACK_ONLINE_MESSAGE));
+            if (!remainNoticeId && !alreadyQueued) {
+                remainNoticeId = showNotice({
+                    message: t(BACK_ONLINE_MESSAGE),
+                    buttonText: t("Exit idle"),
+                    color: "DEFAULT",
+                    callback: () => confirmBackOnline(),
+                });
             }
+            return d;
         },
     },
 });
