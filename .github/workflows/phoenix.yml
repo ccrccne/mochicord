@@ -77,7 +77,7 @@ jobs:
               with:
                   node-version: 24
             - run: pnpm --dir plugins install --frozen-lockfile
-            - run: cargo fmt --all --check
             - run: pnpm --dir plugins run check
             - run: pnpm --dir plugins run bundle
             - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+            - run: cargo fmt --all --check

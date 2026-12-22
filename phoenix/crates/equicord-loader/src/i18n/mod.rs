@@ -158,7 +158,11 @@ mod tests {
         assert_eq!(table().exact.len(), lines);
         for (english, spanish) in &table().exact {
             assert!(!english.is_empty() && !spanish.is_empty(), "{english:?}: {spanish:?}");
-            assert_eq!(english.matches("{}").count(), spanish.matches("{}").count(), "{english}");
+            assert_eq!(
+                english.matches("{}").count(),
+                spanish.matches("{}").count(),
+                "{english}"
+            );
         }
     }
 

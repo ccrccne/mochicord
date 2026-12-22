@@ -281,7 +281,10 @@ fn notification_log(g: &Gpui, _: &str) -> Div {
     let mut log = g.stack(8.0);
     for entry in entries {
         let title = entry["title"].as_str().unwrap_or("");
-        let mut card = g.child(g.card(4.0, 10.0, MENU_SURFACE, true), g.text_raw(title, 14.0, 600.0, TEXT));
+        let mut card = g.child(
+            g.card(4.0, 10.0, MENU_SURFACE, true),
+            g.text_raw(title, 14.0, 600.0, TEXT),
+        );
         if let Some(body) = entry["body"].as_str().filter(|body| !body.is_empty()) {
             card = g.child(card, g.text_raw(body, 13.0, 0.0, MUTED));
         }

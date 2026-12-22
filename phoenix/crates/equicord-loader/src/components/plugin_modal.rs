@@ -1101,7 +1101,10 @@ fn render_node(g: &Gpui, node: &Value, depth: usize) -> Div {
                 }
             });
             for line in node["text"].as_str().unwrap_or_default().lines().take(MOST_CODE_LINES) {
-                block = g.child(block, g.text_raw(if line.is_empty() { " " } else { line }, size, 0.0, TEXT));
+                block = g.child(
+                    block,
+                    g.text_raw(if line.is_empty() { " " } else { line }, size, 0.0, TEXT),
+                );
             }
             block
         }
