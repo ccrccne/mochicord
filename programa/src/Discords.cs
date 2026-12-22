@@ -283,8 +283,8 @@ namespace Mochicord
             using (var p = Process.Start(inicio))
             {
                 if (!esperar) return null;
-                p.StandardInput.WriteLine("n"); // conservar el ícono y el nombre de Discord
-                p.StandardInput.Close();
+                // "n" conserva el ícono y el nombre de Discord. Si ya terminó, no hacía falta.
+                try { p.StandardInput.WriteLine("n"); p.StandardInput.Close(); } catch (IOException) { }
                 string error = p.StandardError.ReadToEnd();
                 p.WaitForExit();
                 return p.ExitCode == 0 ? null : error;
