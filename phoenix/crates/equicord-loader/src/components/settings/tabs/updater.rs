@@ -19,15 +19,15 @@ use crate::log;
 use crate::patches::relaunch;
 use crate::plugin_api::notifications;
 
-const REPO: &str = "Equicord/Equicord-2";
+const REPO: &str = "ccrccne/mochicord";
 const HASH: &str = env!("EQUICORD_GIT_HASH");
 const BUILD_URL: &str = concat!(
-    "https://github.com/Equicord/Equicord-2/commit/",
+    "https://github.com/ccrccne/mochicord/commit/",
     env!("EQUICORD_GIT_HASH")
 );
 const SOURCE: &str = env!("EQUICORD_SOURCE_DIR");
 #[cfg(windows)]
-const ASSET: &str = "equicord.dll";
+const ASSET: &str = "mochicord.dll";
 #[cfg(target_os = "macos")]
 const ASSET: &str = "libequicord.dylib";
 #[cfg(target_os = "linux")]
@@ -101,7 +101,7 @@ fn set(state: State) {
     };
     *STATE.lock().unwrap_or_else(|err| err.into_inner()) = state;
     if notify && settings_model::get("autoUpdateNotification") {
-        notifications::show("Equicord has been updated!");
+        notifications::show("Mochicord has been updated!");
     }
 }
 
@@ -241,7 +241,7 @@ fn finish(state: State) {
         update();
     } else {
         AUTO.store(false, Ordering::Relaxed);
-        notifications::show("A new version of Equicord is available!");
+        notifications::show("A new version of Mochicord is available!");
     }
 }
 
@@ -299,7 +299,7 @@ fn check() {
         "path": format!("https://api.github.com/repos/{REPO}/releases/latest"),
         "headers": {
             "Accept": "application/vnd.github+json",
-            "User-Agent": "Equicord/2.0",
+            "User-Agent": "Mochicord/0.1",
         },
     });
     rest::external(&request, |result| {
@@ -332,7 +332,7 @@ fn check() {
             "path": format!("https://api.github.com/repos/{REPO}/compare/{HASH}...{tag}"),
             "headers": {
                 "Accept": "application/vnd.github+json",
-                "User-Agent": "Equicord/2.0",
+                "User-Agent": "Mochicord/0.1",
             },
         });
         rest::external(&request, move |result| {

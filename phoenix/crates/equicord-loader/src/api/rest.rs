@@ -4121,17 +4121,5 @@ mod tests {
             .map(|va| va - image.base)
         };
         assert_eq!(rvas(&image), rvas(&loaded));
-        let applied = crate::bridge::patch_builtins(&image);
-        let [line] = &applied[..] else {
-            panic!("{applied:?}");
-        };
-        let site = line
-            .strip_prefix("NoAccountGate: patch 0 at 0x")
-            .and_then(|at| usize::from_str_radix(at, 16).ok())
-            .unwrap_or_else(|| panic!("{line}"));
-        let original = loaded.read(loaded.base + site - image.base, 2).unwrap();
-        assert_eq!(image.read(site, 2), Some(&[0x90, 0x90][..]));
-        crate::patches::declared::toggle("NoAccountGate", false);
-        assert_eq!(image.read(site, 2), Some(original));
     }
 }

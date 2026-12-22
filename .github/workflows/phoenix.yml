@@ -1,0 +1,83 @@
+name: Phoenix
+on:
+    push:
+        branches: [main]
+        paths: ["phoenix/**", ".github/workflows/phoenix.yml"]
+    workflow_dispatch:
+permissions:
+    contents: read
+concurrency:
+    group: ${{ github.workflow }}
+    cancel-in-progress: true
+defaults:
+    run:
+        working-directory: phoenix
+        shell: bash
+
+jobs:
+    Compilar:
+        runs-on: windows-latest
+        timeout-minutes: 45
+        steps: &preparar
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+            - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+              with:
+                  version: 12
+            - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+              with:
+                  node-version: 24
+            - run: pnpm --dir plugins install --frozen-lockfile
+            - run: pnpm --dir plugins run bundle
+            - name: Compilar
+              if: github.job == 'Compilar'
+              run: |
+                  cargo build --release --locked
+                  mkdir salida
+                  cp target/release/equicord.dll salida/mochicord.dll
+                  cp target/release/equicord-inject.exe salida/mochicord-inject.exe
+                  cp LICENSE salida/
+            - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+              if: github.job == 'Compilar'
+              with:
+                  name: mochicord-phoenix
+                  path: phoenix/salida
+                  if-no-files-found: error
+            - name: Compilar pruebas
+              if: github.job == 'Probar'
+              run: |
+                  cargo test --no-run --locked -p equicord-loader --message-format=json > pruebas.json
+                  exe=$(node -e 'const l=require("fs").readFileSync("pruebas.json","utf8").trim().split("\n").map(JSON.parse).filter(m=>m.executable&&m.profile?.test);console.log(l.at(-1).executable)')
+                  mkdir salida && cp "$exe" salida/mochicord-pruebas.exe
+            - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+              if: github.job == 'Probar'
+              with:
+                  name: mochicord-pruebas
+                  path: phoenix/salida
+                  if-no-files-found: error
+            - name: Probar
+              if: github.job == 'Probar'
+              run: cargo test --workspace --locked
+    Probar:
+        runs-on: windows-latest
+        timeout-minutes: 45
+        steps: *preparar
+    Revisar:
+        runs-on: windows-latest
+        timeout-minutes: 45
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+            - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+              with:
+                  version: 12
+            - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+              with:
+                  node-version: 24
+            - run: pnpm --dir plugins install --frozen-lockfile
+            - run: cargo fmt --all --check
+            - run: pnpm --dir plugins run check
+            - run: pnpm --dir plugins run bundle
+            - run: cargo clippy --workspace --all-targets --locked -- -D warnings

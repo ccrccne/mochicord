@@ -148,8 +148,8 @@ pub static TOGGLES: [Toggle; 7] = [
     ANALYTICS,
     Toggle {
         key: "autoUpdate",
-        label: "Automatically update Equicord",
-        default: true,
+        label: "Automatically update Mochicord",
+        default: false,
     },
     Toggle {
         key: "autoUpdateNotification",

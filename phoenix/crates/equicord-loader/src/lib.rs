@@ -135,14 +135,7 @@ fn on_attach() {
     let host = Image::host();
     let answers = host.as_ref().map(restore_answers);
     plugins::register_native();
-    let mut status = vec![
-        host.as_ref()
-            .map_or_else(|| "gate: host image not found".to_owned(), patches::gate::open),
-        host.as_ref().map_or_else(
-            || "push access: host image not found".to_owned(),
-            patches::push_access::open,
-        ),
-    ];
+    let mut status = Vec::new();
     status.extend(answers.iter().map(|answers| match answers {
         Ok((_, restored)) => restored.clone(),
         Err(off) => off.clone(),
@@ -359,7 +352,7 @@ fn on_attach() {
                 std::env::current_exe().map_or_else(|_| "the host".into(), |p| p.display().to_string())
             ));
             log(&format!(
-                "Equicord {} on {} {}",
+                "Mochicord {} on {} {}",
                 env!("CARGO_PKG_VERSION"),
                 std::env::consts::OS,
                 std::env::consts::ARCH
@@ -746,7 +739,7 @@ fn default_home() -> PathBuf {
     #[cfg(windows)]
     {
         let base = std::env::var_os("LOCALAPPDATA").map_or_else(std::env::temp_dir, PathBuf::from);
-        base.join("Equicord")
+        base.join("Mochicord")
     }
     #[cfg(unix)]
     {

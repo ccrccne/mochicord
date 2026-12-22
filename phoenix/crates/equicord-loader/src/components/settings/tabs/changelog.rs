@@ -12,10 +12,10 @@ use crate::components::gpui::{Ask, Div, Gpui, SharedString};
 use crate::plugin_api::notifications;
 use crate::{home, log, plugins};
 
-const REPO: &str = "Equicord/Equicord-2";
+const REPO: &str = "ccrccne/mochicord";
 const HASH: &str = env!("EQUICORD_GIT_HASH");
 const BUILD_URL: &str = concat!(
-    "https://github.com/Equicord/Equicord-2/commit/",
+    "https://github.com/ccrccne/mochicord/commit/",
     env!("EQUICORD_GIT_HASH")
 );
 const SURFACE: [f32; 4] = [0.65, 0.08, 0.52, 0.05];
@@ -190,7 +190,7 @@ fn compare(from: &str, to: &str, done: impl FnOnce(Result<Value, String>) + Send
         "path": format!("https://api.github.com/repos/{REPO}/compare/{from}...{to}"),
         "headers": {
             "Accept": "application/vnd.github+json",
-            "User-Agent": "Equicord/2.0",
+            "User-Agent": "Mochicord/0.1",
             "Cache-Control": "no-cache",
         },
     });

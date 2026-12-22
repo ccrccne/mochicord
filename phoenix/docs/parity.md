@@ -328,5 +328,4 @@ advancedPermissions, altKrispSwitch, alwaysExpandProfiles, alwaysExpandRoles, an
 | Plugin | Missing |
 | --- | --- |
 | contributorBadges | no upstream; required plugin adding Vencord and Equicord contributor profile badges from the Devs lists (in upstream this lives in the Badges API, not a plugin) |
-| noAccountGate | no upstream; skips the Phoenix No Access screen for accounts not in the client rollout |
 | quick-css | no upstream; not a plugin, it is the HTML/JS QuickCSS editor page used by the QuickCSS settings tab |

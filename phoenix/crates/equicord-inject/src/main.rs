@@ -166,7 +166,7 @@ fn main() {
                 let mut answer = String::new();
                 let _ = std::io::stdin().read_line(&mut answer);
                 let brand = !matches!(answer.trim().to_ascii_lowercase().as_str(), "n" | "no");
-                install(&app, &loader.with_file_name("equicord.dll"), brand).map(Some)
+                install(&app, &loader.with_file_name("mochicord.dll"), brand).map(Some)
             }),
             "installed. Launch Equicord normally.",
         ),
@@ -515,16 +515,11 @@ fn launch_and_inject() {
             .nth(1)
             .map(PathBuf::from)
             .filter(|p| p.extension().is_some_and(|e| e.eq_ignore_ascii_case("dll"))),
-        "equicord.dll",
+        "mochicord.dll",
     );
 
     let app = app_dir().unwrap_or_else(|err| fail(err));
     let exe = phoenix_exe(&app).unwrap_or_else(|err| fail(err));
-    if open_for_patching(&exe).is_ok()
-        && let Err(err) = branding::install(&app, &exe)
-    {
-        eprintln!("equicord-inject: could not apply Equicord branding: {err}");
-    }
 
     let exe_w = wide(exe.as_os_str());
     let mut cmd_w = wide(&OsString::from(format!("\"{}\"", exe.display())));
@@ -610,7 +605,7 @@ fn launch_and_inject() {
     unsafe { ResumeThread(thread.as_raw_handle()) };
     drop(thread);
     drop(process);
-    println!("equicord-inject: loaded into Discord Phoenix (pid {})", info.process_id);
+    println!("mochicord: loaded into Discord Phoenix (pid {})", info.process_id);
     if app.join("version.dll").is_file() {
         println!(
             "equicord-inject: version.dll is installed there, so that copy attached first and this one stays idle"

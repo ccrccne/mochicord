@@ -23,7 +23,6 @@ pub mod declutter;
 pub mod disable_call_idle;
 pub mod font_loader;
 pub mod force_owner_crown;
-pub mod gate;
 pub mod gateway;
 pub mod gif_paste;
 #[cfg(any(test, target_os = "linux"))]
@@ -47,7 +46,6 @@ pub mod no_rpc;
 pub mod no_typing_animation;
 pub mod open_channel;
 pub mod plain_folder_icon;
-pub mod push_access;
 pub mod relaunch;
 pub mod repatch;
 pub mod streaming_codec_disabler;

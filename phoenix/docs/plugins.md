@@ -116,7 +116,6 @@ Import the API like Equicord does. The `@api/*` and `@utils/*` modules are in `p
 | Talk to a desktop app on localhost | `connectWs` and `sendUdp` from `@api/LocalSocket` | `plugins/musicControls` |
 | Add quick actions to Equicord Toolbox | `toolboxActions` in the manifest, or a function returning them to change labels each time the toolbox opens | `plugins/globalBadges`, `plugins/idleAutoRestart` |
 | Call into Rust | `@utils/native` | `plugins/silentTyping` |
-| Patch Phoenix's code | `patches` in the manifest | `plugins/noAccountGate` |
 
 Not all of it works everywhere yet. The engine, the stores and toasts run on Windows and Linux. The message hooks and so slash commands, context menus, chat bar, message popover, header bar, user area and server list additions, `RestAPI`, `fetch`, desktop notifications, the typing hook, `WindowStore.isFocused`, key events and the modifier keys of clicks are Windows only for now. The wheel, mouse up and aux click events are Windows and Linux x64 only.
 
@@ -222,7 +221,7 @@ When a plugin needs something only Rust can do, the Rust side registers a functi
 
 A manifest can carry byte patches. They are read at build time and applied by Rust before Phoenix runs, so they cannot be computed at run time. The loader puts the original bytes back when the plugin is turned off.
 
-- `{ find, skip: "load" }` keeps Phoenix from reaching the function that uses the string `find`. `plugins/noAccountGate` is one line of this.
+- `{ find, skip: "load" }` keeps Phoenix from reaching the function that uses the string `find`.
 - `{ find, match, replace }` writes `replace` over the bytes that `match` finds, with one pattern per platform. Always give a `find` string, so a match only counts in or next to the function that uses it. A pattern needs four fixed bytes in a row and has to match exactly once.
 
 A string anchor survives a Phoenix update far more often than a byte pattern. Use `skip` where it does the job.

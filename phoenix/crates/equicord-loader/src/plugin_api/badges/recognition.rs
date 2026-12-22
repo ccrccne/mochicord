@@ -13,7 +13,6 @@ pub const EQUICORD_DONOR: u8 = 2;
 pub const VENCORD_DONOR: u8 = 4;
 static FLAGS: AtomicU8 = AtomicU8::new(0);
 static USER: AtomicU64 = AtomicU64::new(0);
-const DONORS_REFRESH: std::time::Duration = std::time::Duration::from_secs(30 * 60);
 
 #[cfg(windows)]
 #[link(name = "urlmon")]
@@ -87,31 +86,11 @@ pub fn start() {
         return;
     };
     let local = Db::open(c":memory:", 2 | 4).and_then(|memory| local_flags(root, &memory));
-    let (local_id, flags) = local.map_or((None, 0u8), |(id, f)| (Some(id), f));
-    USER.store(local_id.unwrap_or(0), Ordering::Relaxed);
+    let (id, flags) = local.unwrap_or((0, 0));
+    USER.store(id, Ordering::Relaxed);
     if flags != 0 {
         FLAGS.store(flags, Ordering::Relaxed);
     }
-    std::thread::spawn(move || {
-        let memory = Db::open(c":memory:", 2 | 4);
-        let id = local_id.map(|v| v.to_string());
-        let mut fresh = false;
-        loop {
-            for (flag, data) in fetch_donors(fresh) {
-                if let (Some(memory), Some(id_str)) = (&memory, &id)
-                    && flags & flag == 0
-                    && memory.int(
-                        c"SELECT EXISTS(SELECT 1 FROM json_each(?1) WHERE key=?2)",
-                        &[&data, id_str.as_bytes()],
-                    ) == Some(1)
-                {
-                    FLAGS.fetch_or(flag, Ordering::Relaxed);
-                }
-            }
-            fresh = true;
-            std::thread::sleep(DONORS_REFRESH);
-        }
-    });
 }
 
 fn fetch_donors(fresh: bool) -> Vec<(u8, Vec<u8>)> {

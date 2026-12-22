@@ -39,6 +39,10 @@ pub fn start(lib: Result<PathBuf, &'static str>) -> String {
         Ok(lib) => lib,
         Err(err) => return format!("repatch: {err}"),
     };
+    // A one-time launch must not leave the next Phoenix version patched.
+    if cfg!(windows) && !installed(&lib) {
+        return "repatch: loaded for this run only, updates are left alone".to_owned();
+    }
     let Some((running, root)) = crate::phoenix_install().and_then(|dir| Some((dir.clone(), dir.parent()?.to_owned())))
     else {
         return "repatch: Phoenix does not run from a phoenix-<version> folder, its updates are not watched".to_owned();
@@ -72,6 +76,11 @@ pub fn start(lib: Result<PathBuf, &'static str>) -> String {
         }
     });
     watched
+}
+
+fn installed(lib: &Path) -> bool {
+    lib.file_name()
+        .is_some_and(|name| name.eq_ignore_ascii_case("version.dll"))
 }
 
 fn read_bounded(path: &Path, max: u64) -> Result<String, String> {
@@ -122,6 +131,12 @@ mod tests {
         std::fs::create_dir_all(root.join("phoenix-2.0.1")).unwrap();
         std::fs::write(root.join("install-state/phoenix.toml"), record).unwrap();
         root
+    }
+
+    #[test]
+    fn only_the_installed_copy_follows_updates() {
+        assert!(installed(Path::new("phoenix-2.0.1/version.dll")));
+        assert!(!installed(Path::new("salida/mochicord.dll")));
     }
 
     #[test]
