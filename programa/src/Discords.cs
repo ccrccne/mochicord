@@ -123,14 +123,33 @@ namespace Mochicord
         {
             var abiertos = Abiertos();
             if (deAdministrador) throw new Aviso("no-cierra");
-            if (abiertos.Count == 0) return;
+            if (abiertos.Count == 0) { EsperarArchivo(); return; }
             foreach (var p in abiertos) try { p.CloseMainWindow(); } catch (Exception) { }
             // Al cerrar la ventana Discord se queda junto al reloj, así que después se termina del todo.
             Thread.Sleep(1500);
             foreach (var p in Abiertos()) try { p.Kill(); } catch (Exception) { }
             for (int i = 0; i < 50 && Abiertos().Count > 0; i++) Thread.Sleep(100);
             if (Abiertos().Count > 0) throw new Aviso("no-cierra");
+            EsperarArchivo();
         }
+
+        /// <summary>Windows tarda un poco más en soltar el Discord.exe de Phoenix que en cerrarlo, y sin eso no se puede poner ni quitar nada.</summary>
+        static void EsperarArchivo()
+        {
+            string carpeta = Carpeta(Lado.Phoenix);
+            string exe = carpeta == null ? null : Path.Combine(carpeta, "Discord.exe");
+            if (exe == null || !File.Exists(exe)) return;
+            var reloj = Stopwatch.StartNew();
+            while (true)
+            {
+                try { using (new FileStream(exe, FileMode.Open, FileAccess.ReadWrite, FileShare.None)) return; }
+                catch (UnauthorizedAccessException) { return; } // no es cuestión de esperar: lo dirá el paso siguiente
+                catch (IOException) { if (reloj.Elapsed.TotalSeconds > EsperaMaxima) throw new Aviso("no-cierra"); }
+                Thread.Sleep(100);
+            }
+        }
+
+        public static double EsperaMaxima = 30;
 
         // --- Archivos de Mochicord ---
 

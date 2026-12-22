@@ -190,6 +190,24 @@ namespace Mochicord
             foreach (string clave in new[] { "no-abre", "sin-phoenix", "sin-normal", "no-cierra", "falta-original", "sin-copiar", "incompleto", "no-quita", "sin-discord", "arm", "antivirus", "reparar", "reparar-ayuda", "reparando", "reparado" }) Es(Textos.Existe(clave), true, "texto " + clave);
         }
 
+        static void ArchivoOcupado()
+        {
+            Nuevo(true);
+            var ocupado = new FileStream(D("phoenix-2.0.5", "Discord.exe"), FileMode.Open, FileAccess.Read, FileShare.Read);
+            var suelta = new System.Threading.Timer(x => ocupado.Dispose(), null, 700, System.Threading.Timeout.Infinite);
+            var reloj = System.Diagnostics.Stopwatch.StartNew();
+            Discords.Quitar();
+            Es(reloj.ElapsedMilliseconds >= 600, true, "espera a que Windows suelte Phoenix");
+            suelta.Dispose();
+
+            Discords.EsperaMaxima = .3;
+            string error = null;
+            using (new FileStream(D("phoenix-2.0.5", "Discord.exe"), FileMode.Open, FileAccess.Read, FileShare.Read))
+                try { Discords.Quitar(); } catch (Aviso e) { error = e.Message; }
+            Discords.EsperaMaxima = 30;
+            Es(error, "no-cierra", "si nunca lo suelta, lo dice");
+        }
+
         static void NoDejaSinDiscord()
         {
             Nuevo(true);
@@ -346,7 +364,7 @@ namespace Mochicord
         static int Main()
         {
             Func<string, string, bool, string> anotar = (programa, argumentos, esperar) => { abiertos.Add(Path.GetFileName(programa) + "|" + argumentos + "|" + esperar); return null; };
-            foreach (Action prueba in new Action[] { IdaYVuelta, SinVencord, PluginRecienLlegado, Problemas, NoDejaSinDiscord, Reparacion, OtroProcesador, OtraPersona, VersionNueva, InstalarYDesinstalar })
+            foreach (Action prueba in new Action[] { IdaYVuelta, SinVencord, PluginRecienLlegado, Problemas, NoDejaSinDiscord, ArchivoOcupado, Reparacion, OtroProcesador, OtraPersona, VersionNueva, InstalarYDesinstalar })
             {
                 Discords.Arrancar = anotar;
                 Discords.Carga = Carga;
