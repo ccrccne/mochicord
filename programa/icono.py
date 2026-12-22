@@ -45,7 +45,7 @@ CUERPO = curva((292, 62),
                ((296, 106), (300, 86), (308, 76)), ((314, 66), (304, 60), (292, 62)))
 
 
-def slime():
+def slime(despierto=True):
     im = Image.new("RGBA", (N, N), (0, 0, 0, 0))
     forma = mascara(lambda d: d.polygon(CUERPO, fill=255))
     dentro = lambda m: ImageChops.multiply(m, forma)
@@ -63,6 +63,9 @@ def slime():
     d = ImageDraw.Draw(im)
     OSCURO = "#2A1550"
     for x in (186, 326):
+        if not despierto:
+            d.arc(s(x - 25, 312, x + 25, 350), 20, 160, fill=OSCURO, width=9 * K)
+            continue
         d.ellipse(s(x - 25, 300, x + 25, 362), fill=OSCURO)
         d.ellipse(s(x - 15, 308, x + 7, 332), fill="#FFFFFF")
         d.ellipse(s(x + 3, 338, x + 13, 349), fill="#B79AF0")
@@ -76,7 +79,8 @@ def slime():
 
 
 suelto = slime()
-suelto.crop(s(48, 48, 464, 464)).resize((224, 224), Image.LANCZOS).save(AQUI / "slime.png")
+for nombre, dibujo in (("slime", suelto), ("slime-parpadeo", slime(False))):
+    dibujo.crop(s(48, 48, 464, 464)).resize((224, 224), Image.LANCZOS).save(AQUI / f"{nombre}.png")
 
 fondo = mascara(lambda d: d.rounded_rectangle(s(12, 12, 500, 500), 116 * K, fill=255))
 im = Image.new("RGBA", (N, N), (0, 0, 0, 0))

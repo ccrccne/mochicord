@@ -163,16 +163,38 @@ namespace Mochicord
             error = null;
             try { Discords.Abrir(Lado.Normal, true); } catch (Aviso e) { error = e.Message; }
             Es(error, "no-abre", "Discord no abre");
-            foreach (string clave in new[] { "no-abre", "sin-phoenix", "sin-normal", "no-cierra", "falta-original", "sin-copiar" }) Es(Textos.Existe(clave), true, "texto " + clave);
+            foreach (string clave in new[] { "no-abre", "sin-phoenix", "sin-normal", "no-cierra", "falta-original", "sin-copiar", "incompleto" }) Es(Textos.Existe(clave), true, "texto " + clave);
+        }
+
+        static void NoDejaSinDiscord()
+        {
+            Nuevo(true);
+            string error = null, eleccion = File.ReadAllText(D("launcher_settings.toml"));
+            int miradas = 0;
+            Discords.Abierto = () => { miradas++; return Lado.Phoenix; };
+            Discords.Carga = () => { throw new Aviso("incompleto"); };
+            try { Discords.Abrir(Lado.Normal, true); } catch (Aviso e) { error = e.Message; }
+            Es(error, "incompleto", "programa sin archivos");
+            Es(miradas, 0, "se detiene antes de cerrar Discord");
+            Es(abiertos.Count, 0, "no abre nada");
+            Es(Directory.Exists(Rutas.Programa), false, "no escribe nada");
+
+            Discords.Carga = () => new byte[] { 1, 2, 3 }; // falla cuando Discord ya se cerró
+            error = null;
+            try { Discords.Abrir(Lado.Normal, true); } catch (Exception e) { error = e.GetType().Name; }
+            Es(error, "InvalidDataException", "archivos dañados");
+            Es(string.Join(",", abiertos), "Discord.exe||False", "vuelve a abrir el que estaba");
+            Es(File.ReadAllText(D("launcher_settings.toml")), eleccion, "sigue elegido el mismo");
         }
 
         static int Main()
         {
-            Discords.Carga = Carga;
             Func<string, string, bool, string> anotar = (programa, argumentos, esperar) => { abiertos.Add(Path.GetFileName(programa) + "|" + argumentos + "|" + esperar); return null; };
-            foreach (Action prueba in new Action[] { IdaYVuelta, SinVencord, Problemas })
+            foreach (Action prueba in new Action[] { IdaYVuelta, SinVencord, Problemas, NoDejaSinDiscord })
             {
                 Discords.Arrancar = anotar;
+                Discords.Carga = Carga;
+                Discords.Abierto = () => null;
                 int antes = fallos;
                 try { prueba(); } catch (Exception e) { fallos++; Console.WriteLine(e); }
                 Console.WriteLine((fallos == antes ? "OK    " : "FALLA ") + prueba.Method.Name);

@@ -23,6 +23,7 @@ namespace Mochicord
         /// <summary>Las pruebas la cambian para no abrir nada de verdad.</summary>
         public static Func<string, string, bool, string> Arrancar = ArrancarDeVerdad;
         public static Func<byte[]> Carga = CargaIncluida;
+        public static Func<Lado?> Abierto = AbiertoDeVerdad;
 
         // --- Qué hay instalado ---
 
@@ -92,7 +93,7 @@ namespace Mochicord
             return lista;
         }
 
-        public static Lado? Abierto()
+        static Lado? AbiertoDeVerdad()
         {
             foreach (var p in Abiertos())
             {
@@ -119,12 +120,16 @@ namespace Mochicord
         static byte[] CargaIncluida()
         {
             using (var s = Assembly.GetExecutingAssembly().GetManifestResourceStream("carga.zip"))
-            using (var m = new MemoryStream()) { s.CopyTo(m); return m.ToArray(); }
+            using (var m = new MemoryStream())
+            {
+                if (s == null) throw new Aviso("incompleto");
+                s.CopyTo(m);
+                return m.ToArray();
+            }
         }
 
-        static void Preparar()
+        static void Preparar(byte[] carga)
         {
-            byte[] carga = Carga();
             string huella;
             using (var sha = SHA256.Create()) huella = BitConverter.ToString(sha.ComputeHash(carga));
             string sello = Path.Combine(Rutas.Programa, "sello.txt");
@@ -214,8 +219,22 @@ namespace Mochicord
         {
             string carpeta = Carpeta(lado);
             if (carpeta == null) throw new Aviso(lado == Lado.Phoenix ? "sin-phoenix" : "sin-normal");
+            byte[] carga = Carga(); // antes de cerrar nada: si falta algo, Discord sigue abierto
+            Lado? antes = Abierto();
+            Lado elegido = Elegido();
             Cerrar();
-            Preparar();
+            try { return Cambiar(lado, conMochicord, carpeta, carga); }
+            catch (Exception)
+            {
+                // No dejar a la persona sin Discord: vuelve a abrirse el que tenía.
+                if (antes != null) try { Elegir(elegido); Arrancar(Path.Combine(Rutas.Discord, "Discord.exe"), "", false); } catch (Exception) { }
+                throw;
+            }
+        }
+
+        static string Cambiar(Lado lado, bool conMochicord, string carpeta, byte[] carga)
+        {
+            Preparar(carga);
             string aviso = null;
             try { Ajustes.Sincronizar(Compartidos()); }
             catch (Exception) { aviso = "sin-copiar"; }

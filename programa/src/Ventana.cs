@@ -43,6 +43,7 @@ namespace Mochicord
             { "sin-copiar", new[] { "Discord se está abriendo, pero no pude copiar los plugins de un lado al otro. Los de cada Discord siguen como estaban.", "Discord is opening, but the plugins could not be copied across. Each Discord keeps the ones it had." } },
             { "sin-phoenix", new[] { "No encontré Phoenix. Actívalo desde los ajustes de Discord y vuelve a intentarlo.", "Phoenix was not found. Turn it on in Discord's settings and try again." } },
             { "sin-normal", new[] { "No encontré el Discord normal. Vuelve a él desde los ajustes de Phoenix, o instálalo desde discord.com.", "Regular Discord was not found. Switch back from Phoenix's settings, or install it from discord.com." } },
+            { "incompleto", new[] { "A este Mochicord.exe le faltan archivos. Descárgalo de nuevo.", "This Mochicord.exe is missing files. Download it again." } },
             { "no-cierra", new[] { "Discord no se cerró. Ciérralo desde el ícono junto al reloj y vuelve a intentarlo.", "Discord did not close. Quit it from the icon next to the clock and try again." } },
             { "no-abre", new[] { "Discord no se abrió con Mochicord. Prueba \"Abrir sin Mochicord\".", "Discord did not open with Mochicord. Try \"Open without Mochicord\"." } },
             { "falta-original", new[] { "Falta un archivo original de Discord, así que no quité nada. Reinstala Discord desde discord.com.", "An original Discord file is missing, so nothing was removed. Reinstall Discord from discord.com." } },
@@ -78,9 +79,12 @@ namespace Mochicord
             Pieza<Button>("Cerrar").Click += delegate { W.Close(); };
             Pieza<Button>("PlanetaNormal").Click += delegate { Abrir(Lado.Normal, true); };
             Pieza<Button>("PlanetaPhoenix").Click += delegate { Abrir(Lado.Phoenix, true); };
+            Pieza<Image>("Parpadeo").Source = Imagen(ensamblado, "slime-parpadeo.png");
             Decorar();
-            W.Activated += delegate { Flotar(true); };
-            W.Deactivated += delegate { if (!ocupado) Flotar(false); };
+            PrepararFondo();
+            W.Activated += delegate { Animo(); };
+            W.Deactivated += delegate { Animo(); };
+            W.StateChanged += delegate { Animo(); };
             Pieza<Button>("AbrirNormal").Click += delegate { Abrir(Lado.Normal, true); };
             Pieza<Button>("AbrirPhoenix").Click += delegate { Abrir(Lado.Phoenix, true); };
             Pieza<Button>("SinMods").Click += delegate { Abrir(Discords.Elegido(), false); };
@@ -92,7 +96,7 @@ namespace Mochicord
                     Hacer(() => { Discords.Quitar(); Accesos.Borrar(); return null; }, "quitado", false);
             };
             var reloj = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
-            reloj.Tick += delegate { if (!ocupado && W.IsActive) Pintar(); };
+            reloj.Tick += delegate { Animo(); if (!ocupado && W.IsActive) Pintar(); };
             reloj.Start();
             Pintar();
         }
@@ -148,45 +152,124 @@ namespace Mochicord
                 double a = i * Math.PI / 5;
                 plugins.Children.Add(Estrella(56 + Math.Cos(a) * 82, 56 + Math.Sin(a) * 74, i % 2 == 0 ? 9 : 6, colores[i % 5]));
             }
-            plugins.RenderTransform = new RotateTransform(0, 56, 56);
-        }
-
-        static DoubleAnimation Hacia(double valor, double segundos)
-        {
-            return new DoubleAnimation(valor, TimeSpan.FromSeconds(Animar ? segundos : 0)) { EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut } };
         }
 
         static DoubleAnimation Siempre(double de, double a, double segundos, bool volver)
         {
             var animacion = new DoubleAnimation(de, a, TimeSpan.FromSeconds(segundos)) { RepeatBehavior = RepeatBehavior.Forever, AutoReverse = volver };
             if (volver) animacion.EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut };
-            Timeline.SetDesiredFrameRate(animacion, 30);
             return animacion;
         }
 
-        /// <summary>El slime se mueve solo con la ventana en uso, para no gastar procesador de fondo.</summary>
-        void Flotar(bool si)
+        // Movimiento suave de fondo. Solo corre con la ventana en uso, durante un cambio y unos segundos después.
+        readonly List<KeyValuePair<Action, Action>> ambiente = new List<KeyValuePair<Action, Action>>();
+        bool vivo;
+        DateTime despierto = DateTime.MinValue;
+
+        void Fondo(IAnimatable pieza, DependencyProperty que, AnimationTimeline animacion)
         {
-            // Se aplasta y se estira como gelatina.
-            var blando = Pieza<ScaleTransform>("SlimeBlando");
-            blando.BeginAnimation(ScaleTransform.ScaleXProperty, si && Animar ? Siempre(0.97, 1.05, 0.9, true) : null);
-            blando.BeginAnimation(ScaleTransform.ScaleYProperty, si && Animar ? Siempre(1.04, 0.93, 0.9, true) : null);
+            Timeline.SetDesiredFrameRate(animacion, 24);
+            animacion.Freeze();
+            ambiente.Add(new KeyValuePair<Action, Action>(() => pieza.BeginAnimation(que, animacion), () => pieza.BeginAnimation(que, null)));
+        }
+
+        /// <summary>Valores en el tiempo: segundo, valor, segundo, valor…</summary>
+        static DoubleAnimationUsingKeyFrames Pasos(params double[] p)
+        {
+            var animacion = new DoubleAnimationUsingKeyFrames { Duration = TimeSpan.FromSeconds(p[p.Length - 2]) };
+            for (int i = 0; i < p.Length; i += 2)
+                animacion.KeyFrames.Add(new EasingDoubleKeyFrame(p[i + 1], KeyTime.FromTimeSpan(TimeSpan.FromSeconds(p[i])), new SineEase { EasingMode = EasingMode.EaseInOut }));
+            return animacion;
+        }
+
+        static AnimationTimeline Repetir(DoubleAnimationUsingKeyFrames animacion) { animacion.RepeatBehavior = RepeatBehavior.Forever; return animacion; }
+
+        void PrepararFondo()
+        {
+            // El slime respira, se balancea y parpadea.
+            Fondo(Pieza<ScaleTransform>("SlimeBlando"), ScaleTransform.ScaleXProperty, Siempre(0.97, 1.05, 0.9, true));
+            Fondo(Pieza<ScaleTransform>("SlimeBlando"), ScaleTransform.ScaleYProperty, Siempre(1.04, 0.93, 0.9, true));
+            Fondo(Pieza<Image>("Parpadeo"), UIElement.OpacityProperty, Repetir(Pasos(0, 0, 3.4, 0, 3.46, 1, 3.56, 1, 3.62, 0, 5.2, 0, 5.26, 1, 5.34, 1, 5.4, 0, 6.5, 0)));
+            // Planeta normal: el anillo se mece y las nubes pasan.
+            Fondo(Pieza<RotateTransform>("Anillo1"), RotateTransform.AngleProperty, Siempre(-2.5, 2.5, 3.2, true));
+            Fondo(Pieza<RotateTransform>("Anillo2"), RotateTransform.AngleProperty, Siempre(-2.5, 2.5, 3.2, true));
+            Fondo(Pieza<TranslateTransform>("Nubes"), TranslateTransform.XProperty, Siempre(-9, 9, 5, true));
+            // Phoenix: las plumas aletean y las llamas bailan.
+            Fondo(Pieza<RotateTransform>("Plumas1"), RotateTransform.AngleProperty, Siempre(-7, 5, 1.1, true));
+            Fondo(Pieza<RotateTransform>("Plumas2"), RotateTransform.AngleProperty, Siempre(6, -6, 1.3, true));
+            Fondo(Pieza<ScaleTransform>("LlamaAlto"), ScaleTransform.ScaleYProperty, Siempre(0.95, 1.07, 0.8, true));
+            Fondo(Pieza<SkewTransform>("LlamaVaiven"), SkewTransform.AngleXProperty, Siempre(-4, 4, 1.4, true));
+            // Cielo: las estrellas grandes titilan y a veces cae una fugaz.
+            int n = 0;
+            foreach (UIElement estrella in Pieza<Canvas>("Cielo").Children)
+                if (estrella is System.Windows.Shapes.Path) Fondo(estrella, UIElement.OpacityProperty, Siempre(1, 0.25, 0.9 + n++ % 4 * 0.35, true));
+            Fondo(Pieza<UIElement>("Fugaz"), UIElement.OpacityProperty, Repetir(Pasos(0, 0, 4, 0, 4.15, 0.9, 4.6, 0.7, 4.9, 0, 9, 0)));
+            Fondo(Pieza<TranslateTransform>("FugazLugar"), TranslateTransform.XProperty, Repetir(Pasos(0, 480, 4, 480, 4.9, 250, 9, 250)));
+            Fondo(Pieza<TranslateTransform>("FugazLugar"), TranslateTransform.YProperty, Repetir(Pasos(0, 60, 4, 60, 4.9, 137, 9, 137)));
+        }
+
+        void Animo()
+        {
+            bool si = Animar && W.WindowState != WindowState.Minimized && (W.IsActive || ocupado || DateTime.UtcNow < despierto);
+            if (si == vivo) return;
+            vivo = si;
+            foreach (var parte in ambiente) (si ? parte.Key : parte.Value)();
+        }
+
+        void Mover(string pieza, DependencyProperty que, AnimationTimeline animacion)
+        {
+            if (animacion != null) Timeline.SetDesiredFrameRate(animacion, 60);
+            ((IAnimatable)W.FindName(pieza)).BeginAnimation(que, animacion);
         }
 
         /// <summary>Un planeta, o "viaje": en medio del camino mientras Discord se cierra y se abre.</summary>
         void LlevarSlime(string destino)
         {
             if (lugar == destino) return;
-            bool primera = lugar == null, viaje = destino == "viaje";
+            bool viaje = destino == "viaje", quieto = lugar == null || !Animar;
+            double x = viaje ? 430 : destino == "Normal" ? 230 : 630, y = viaje ? 176 : 206, giro = viaje ? 0 : destino == "Normal" ? -5 : 5;
+            double lado = Math.Sign(x - Pieza<TranslateTransform>("SlimeLugar").X); // hacia dónde va
+            if (lado == 0) lado = 1;
             lugar = destino;
-            double tiempo = primera ? 0 : 0.9;
-            var sitio = Pieza<TranslateTransform>("SlimeLugar");
-            sitio.BeginAnimation(TranslateTransform.XProperty, Hacia(viaje ? 430 : destino == "Normal" ? 230 : 630, tiempo));
-            sitio.BeginAnimation(TranslateTransform.YProperty, Hacia(viaje ? 176 : 206, tiempo));
-            Pieza<RotateTransform>("SlimeGiro").BeginAnimation(RotateTransform.AngleProperty, Hacia(viaje ? 0 : destino == "Normal" ? -5 : 5, tiempo));
-            Pieza<Canvas>("Plugins").BeginAnimation(UIElement.OpacityProperty, Hacia(viaje ? 1 : 0, viaje ? 0.5 : tiempo));
-            Pieza<Canvas>("Plugins").RenderTransform.BeginAnimation(RotateTransform.AngleProperty, viaje && Animar ? Siempre(0, 360, 6, false) : null);
-            Pieza<System.Windows.Shapes.Path>("Camino").BeginAnimation(Shape.StrokeDashOffsetProperty, viaje && Animar ? Siempre(0, -8.2, 1.2, false) : null);
+            if (quieto)
+            {
+                Mover("SlimeLugar", TranslateTransform.XProperty, Pasos(0, x));
+                Mover("SlimeLugar", TranslateTransform.YProperty, Pasos(0, y));
+                Mover("SlimeGiro", RotateTransform.AngleProperty, Pasos(0, giro));
+                Pieza<Canvas>("Plugins").Opacity = viaje ? 1 : 0;
+                return;
+            }
+            if (viaje)
+            {
+                // Se agacha, salta estirándose y se queda flotando como gelatina.
+                Mover("SlimeSalto", ScaleTransform.ScaleYProperty, Pasos(0.2, 0.62, 0.42, 1.32, 0.75, 1.1, 0.95, 0.84, 1.15, 1.08, 1.35, 1));
+                Mover("SlimeSalto", ScaleTransform.ScaleXProperty, Pasos(0.2, 1.3, 0.42, 0.8, 0.75, 0.94, 0.95, 1.14, 1.15, 0.95, 1.35, 1));
+                Mover("SlimeLugar", TranslateTransform.XProperty, Pasos(0.22, 430 - lado * 200, 1, x));
+                Mover("SlimeLugar", TranslateTransform.YProperty, Pasos(0.22, 210, 0.68, y - 26, 1, y));
+                Mover("SlimeVaiven", SkewTransform.AngleXProperty, Pasos(0.2, lado * 5, 0.5, lado * 17, 0.95, -lado * 13, 1.2, lado * 7, 1.45, 0));
+                var baile = Siempre(-9, 9, 0.75, true);
+                baile.BeginTime = TimeSpan.FromSeconds(0.2);
+                Mover("SlimeGiro", RotateTransform.AngleProperty, baile);
+                Mover("SlimeFlota", TranslateTransform.YProperty, Siempre(5, -9, 0.55, true));
+                Mover("Camino", Shape.StrokeDashOffsetProperty, Siempre(0, -8.2, 1.2, false));
+            }
+            else
+            {
+                // Toma impulso, cae estirado, se aplasta al tocar el planeta y rebota hasta calmarse.
+                Mover("SlimeLugar", TranslateTransform.XProperty, Pasos(0.12, 430 - lado * 8, 0.72, x));
+                Mover("SlimeLugar", TranslateTransform.YProperty, Pasos(0.3, 140, 0.72, y, 0.86, y, 1.02, y - 24, 1.18, y, 1.28, y - 8, 1.38, y));
+                Mover("SlimeSalto", ScaleTransform.ScaleYProperty, Pasos(0.12, 0.85, 0.5, 1.28, 0.7, 1.3, 0.8, 0.55, 1.0, 1.16, 1.18, 0.78, 1.34, 1.08, 1.5, 0.95, 1.65, 1));
+                Mover("SlimeSalto", ScaleTransform.ScaleXProperty, Pasos(0.12, 1.12, 0.5, 0.82, 0.7, 0.8, 0.8, 1.4, 1.0, 0.9, 1.18, 1.18, 1.34, 0.95, 1.5, 1.04, 1.65, 1));
+                Mover("SlimeVaiven", SkewTransform.AngleXProperty, Pasos(0.45, lado * 16, 0.8, -lado * 14, 1.05, lado * 9, 1.3, -lado * 5, 1.6, 0));
+                Mover("SlimeGiro", RotateTransform.AngleProperty, Pasos(0.72, giro));
+                Mover("SlimeFlota", TranslateTransform.YProperty, Pasos(0.2, 0));
+                Mover("Camino", Shape.StrokeDashOffsetProperty, null);
+            }
+            // Los plugins salen del slime, giran a su alrededor y vuelven a entrar.
+            Pieza<Canvas>("Plugins").BeginAnimation(UIElement.OpacityProperty, viaje ? Pasos(0.3, 0, 0.7, 1) : Pasos(0.35, 0));
+            Mover("PluginsTamano", ScaleTransform.ScaleXProperty, viaje ? Pasos(0, 0.2, 0.3, 0.2, 0.85, 1.15, 1.1, 1) : Pasos(0.35, 0.2));
+            Mover("PluginsTamano", ScaleTransform.ScaleYProperty, viaje ? Pasos(0, 0.2, 0.3, 0.2, 0.85, 1.15, 1.1, 1) : Pasos(0.35, 0.2));
+            Mover("PluginsGiro", RotateTransform.AngleProperty, viaje ? Siempre(0, 360, 5, false) : null);
         }
 
         /// <summary>Hace el trabajo sin congelar la ventana y muestra cómo salió.</summary>
@@ -194,7 +277,9 @@ namespace Mochicord
         {
             if (ocupado) return;
             ocupado = true; mueve = viaja; mensaje = "trabajando"; detalle = null;
+            Animo();
             Pintar();
+            var minimo = Task.Delay(viaja && Animar ? 1900 : 0); // que el viaje se alcance a ver
             try
             {
                 var tarea = new TaskCompletionSource<string>();
@@ -206,7 +291,9 @@ namespace Mochicord
             }
             catch (Aviso e) { mensaje = e.Message; }
             catch (Exception e) { mensaje = "error"; detalle = e.Message; }
+            await minimo;
             ocupado = false;
+            despierto = DateTime.UtcNow.AddSeconds(6);
             Pintar();
         }
 
@@ -226,7 +313,13 @@ namespace Mochicord
             Pieza<Button>("Accesos").Content = Textos.De("accesos");
             Pieza<Button>("SinMods").Content = Textos.De("sin-mods");
             Pieza<Button>("Quitar").Content = Textos.De("quitar");
-            Pieza<TextBlock>("Estado").Text = string.Format(Textos.De(mensaje), detalle);
+            var estado = Pieza<TextBlock>("Estado");
+            string texto = string.Format(Textos.De(mensaje), detalle);
+            if (estado.Text != texto)
+            {
+                estado.Text = texto;
+                if (Animar) estado.BeginAnimation(UIElement.OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromSeconds(0.35)));
+            }
 
             Lado? abierto = Discords.Abierto();
             foreach (Lado lado in new[] { Lado.Normal, Lado.Phoenix })
