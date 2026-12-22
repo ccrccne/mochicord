@@ -23,6 +23,8 @@ import { waitFor } from "@webpack";
 import { React } from "@webpack/common";
 import type { ComponentType, PropsWithChildren, ReactNode } from "react";
 
+import { Language, tr } from "../../mochicord/i18n";
+
 const enum LayoutType {
     ROOT = 0,
     SECTION = 1,
@@ -89,6 +91,15 @@ interface SettingsLayoutBuilder {
 }
 
 const settings = definePluginSettings({
+    language: {
+        type: OptionType.SELECT,
+        description: "Language of the Mochicord menus",
+        options: [
+            { label: "Same as Discord", value: Language.Discord, default: true },
+            { label: "Español", value: Language.Spanish },
+            { label: "English", value: Language.English },
+        ]
+    },
     settingsLocation: {
         type: OptionType.SELECT,
         description: "Where to put the Mochicord settings section",
@@ -160,7 +171,7 @@ export default definePlugin({
                     type: LayoutTypes.CUSTOM,
                     key: key + "_custom",
                     Component: Component,
-                    useSearchTerms: () => [title]
+                    useSearchTerms: () => [title, tr(title)]
                 }]
             }]
         };
@@ -168,7 +179,7 @@ export default definePlugin({
         return ({
             key,
             type: LayoutTypes.SIDEBAR_ITEM,
-            useTitle: () => title,
+            useTitle: () => tr(title),
             icon: () => <Icon width={20} height={20} />,
             buildLayout: () => [panel]
         });
@@ -205,7 +216,7 @@ export default definePlugin({
             !IS_UPDATER_DISABLED && UpdaterTab && buildEntry({
                 key: "equicord_updater",
                 title: "Updater",
-                panelTitle: "Equicord Updater",
+                panelTitle: "Mochicord Updater",
                 Component: UpdaterTab,
                 Icon: UpdaterIcon
             }),
@@ -233,7 +244,7 @@ export default definePlugin({
         const equicordSection: SettingsLayoutNode = {
             key: "equicord_section",
             type: LayoutTypes.SECTION,
-            useTitle: () => "Mochicord Settings",
+            useTitle: () => tr("Mochicord Settings"),
             buildLayout: () => equicordEntries
         };
 

@@ -24,7 +24,7 @@ import { gitRemote } from "@shared/vencordUserAgent";
 import { DONOR_ROLE_ID, GUILD_ID, IS_WINDOWS, VC_DONOR_ROLE_ID, VC_GUILD_ID } from "@utils/constants";
 import { relaunch } from "@utils/native";
 import { promptToRestart } from "@utils/promptToRestart";
-import { GuildMemberStore, React } from "@webpack/common";
+import { GuildMemberStore, React, Select } from "@webpack/common";
 
 import { MacOSVibrancySettings } from "./MacVibrancySettings";
 import { NotificationSection } from "./NotificationSettings";
@@ -163,9 +163,35 @@ function Switches() {
     });
 }
 
+function LanguagePicker() {
+    const { language } = SettingsPlugin.settings.use(["language"]);
+
+    return (
+        <>
+            <Heading className={Margins.top16}>Language</Heading>
+            <Select
+                className={Margins.bottom20}
+                options={SettingsPlugin.settings.def.language.options}
+                isSelected={v => v === language}
+                select={v => SettingsPlugin.settings.store.language = v}
+                serialize={String}
+            />
+        </>
+    );
+}
+
 function EquicordSettings() {
+    // Every text is drawn again when the language changes.
+    const { language } = SettingsPlugin.settings.use(["language"]);
+
+    return <EquicordSettingsContent key={language} />;
+}
+
+function EquicordSettingsContent() {
     return (
         <SettingsTab>
+            <LanguagePicker />
+
             <Heading className={Margins.top16}>Quick Actions</Heading>
             <Paragraph className={Margins.bottom16}>
                 Common actions you might want to perform. These shortcuts give you quick access to frequently used features without navigating through menus.

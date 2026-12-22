@@ -1,3 +1,9 @@
+/*
+ * Vencord, a Discord client mod
+ * Copyright (c) 2026 Vendicated and contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+
 import "./styles.css";
 
 import * as DataStore from "@api/DataStore";
@@ -152,7 +158,7 @@ function Highlighted({ text, hits }: { text: string; hits: Hit[]; }) {
     for (const h of hits) {
         if (h.start < pos) continue;
         parts.push(text.slice(pos, h.start));
-        parts.push(<mark key={h.start} className="vc-wordalerts-mark">{text.slice(h.start, h.end)}</mark>);
+        parts.push(<mark key={h.start} translate="no" className="vc-wordalerts-mark">{text.slice(h.start, h.end)}</mark>);
         pos = h.end;
     }
     parts.push(text.slice(pos));

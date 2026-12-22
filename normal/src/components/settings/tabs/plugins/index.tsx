@@ -44,6 +44,7 @@ import { JSX } from "react";
 
 import Plugins, { ExcludedPlugins, PluginMeta } from "~plugins";
 
+import { tr } from "../../../../mochicord/i18n";
 import { isMochicordPlugin } from "./mochicord";
 import { PluginCard } from "./PluginCard";
 import { openWarningModal } from "./PluginModal";
@@ -116,8 +117,8 @@ export const ExcludedReasons: Record<PluginTarget, string> = {
     vesktop: "Vesktop/Equibop apps",
     equibop: "Vesktop/Equibop apps",
     web: "Vesktop/Equibop apps & Discord web",
-    dev: "Developer version of Equicord",
-    browser: "Web Browser version of Equicord"
+    dev: "Developer version of Mochicord",
+    browser: "Web Browser version of Mochicord"
 };
 
 function ExcludedPluginsList({ search }: { search: string; }) {
@@ -245,6 +246,7 @@ export default function PluginSettings() {
             plugin.name.toLowerCase().includes(search.replace(/\s+/g, "")) ||
             plugin.name.match(/[A-Z]/g)?.join("").toLowerCase().includes(search) || // acronyms like BF for BetterFolders
             plugin.description.toLowerCase().includes(search) ||
+            tr(plugin.description).toLowerCase().includes(search) ||
             plugin.searchTerms?.some(t => t.toLowerCase().includes(search))
         );
     }, [searchValue, search]);

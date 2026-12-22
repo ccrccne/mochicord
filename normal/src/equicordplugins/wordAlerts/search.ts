@@ -1,3 +1,9 @@
+/*
+ * Vencord, a Discord client mod
+ * Copyright (c) 2026 Vendicated and contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+
 // Busca mensajes antiguos con la búsqueda normal de Discord, servidor por servidor y MD por MD.
 // La búsqueda de Discord devuelve también los mensajes de personas bloqueadas.
 

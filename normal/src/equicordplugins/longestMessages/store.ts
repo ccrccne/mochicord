@@ -1,3 +1,9 @@
+/*
+ * Vencord, a Discord client mod
+ * Copyright (c) 2026 Vendicated and contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+
 // Lista de mensajes largos guardada en el ordenador. No depende de Discord, así se puede probar sola.
 
 export type Kind = "mine" | "toMe";

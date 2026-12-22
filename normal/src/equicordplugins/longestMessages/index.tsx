@@ -1,3 +1,9 @@
+/*
+ * Vencord, a Discord client mod
+ * Copyright (c) 2026 Vendicated and contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+
 import "./styles.css";
 
 import { NavContextMenuPatchCallback } from "@api/ContextMenu";
@@ -215,7 +221,7 @@ function Row({ e, rank }: { e: Entry; rank: number; }) {
                     <span className="vc-longest-time">{fmtDate(e.t)}</span>
                 </div>
                 <div className="vc-longest-place">{placeOf(e)}</div>
-                <div className={"vc-longest-content" + (open ? " vc-longest-open" : "")}>{e.content}</div>
+                <div translate="no" className={"vc-longest-content" + (open ? " vc-longest-open" : "")}>{e.content}</div>
                 {long && (
                     <button className="vc-longest-link" onClick={ev => { ev.stopPropagation(); setOpen(!open); }}>
                         {open ? "Ver menos" : "Ver completo"}

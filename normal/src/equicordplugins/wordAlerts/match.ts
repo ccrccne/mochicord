@@ -1,3 +1,9 @@
+/*
+ * Vencord, a Discord client mod
+ * Copyright (c) 2026 Vendicated and contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+
 // Busca las palabras en un mensaje. No depende de Discord, así que se puede probar por separado.
 
 // Quita tildes, letras "decoradas" (𝓼𝓸𝓻𝓽𝓮𝓸 → sorteo) y mayúsculas.

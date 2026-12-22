@@ -1,0 +1,301 @@
+Language	Idioma
+Same as Discord	El mismo que Discord
+Language of the Mochicord menus	Idioma de los menús de Mochicord
+Where to put the Mochicord settings section	Dónde poner la sección de Mochicord en los ajustes
+At the very top	Arriba del todo
+At the very bottom	Abajo del todo
+Above Billing section	Encima de Facturación
+Below Billing section	Debajo de Facturación
+Above Games & Apps Settings	Encima de Juegos y aplicaciones
+Below Games & Apps Settings	Debajo de Juegos y aplicaciones
+Also copy Mochicord info (Mochicord, Electron, Chromium) when clicking the version info in the bottom left area of the Settings page	Copiar también los datos de Mochicord, Electron y Chromium al hacer clic en la versión, abajo a la izquierda en los ajustes
+Adds Settings UI and debug info	Añade los ajustes de Mochicord a Discord
+Mochicord Settings	Ajustes de Mochicord
+Mochicord Updater	Actualizaciones de Mochicord
+Updater	Actualizaciones
+Themes	Temas
+Changelog	Novedades
+Backup & Restore	Copia de seguridad
+Patch Helper	Ayudante de parches
+Quick Actions	Acciones rápidas
+Common actions you might want to perform. These shortcuts give you quick access to frequently used features without navigating through menus.	Accesos directos a lo que más se usa, sin buscar en los menús.
+Notification Log	Historial de avisos
+Edit QuickCSS	Editar QuickCSS
+Relaunch Discord	Reiniciar Discord
+Open Settings Folder	Abrir la carpeta de ajustes
+View Source Code	Ver el código
+Component Playground	Zona de pruebas
+Client Settings	Ajustes de Discord
+Configure how Mochicord behaves and integrates with Discord. These settings affect the Discord client's appearance and behavior.	Elige cómo se comporta Mochicord y cómo se ve la ventana de Discord.
+You can customize where this settings section appears in Discord's settings menu by configuring the	Para cambiar el lugar de esta sección en los ajustes de Discord, abre el
+Settings Plugin	plugin Settings
+Enable Custom CSS	Activar CSS propio
+Apply your configured QuickCSS	Usa el QuickCSS que escribiste
+Block Discord Analytics	Bloquear el rastreo de Discord
+Disable Discord's tracking (analytics/'science')	Bloquea los datos de uso que Discord envía sobre ti
+Disable Background Optimization	Quitar la optimización en segundo plano
+Keeps the app window updating even when it is not fully focused. Solves Discord unloading / disconnecting	Discord sigue activo aunque uses otra ventana. Ayuda si se desconecta o se descarga solo
+Disable the Main Window Frame	Quitar el marco de la ventana principal
+Disable All Window Frames	Quitar el marco de todas las ventanas
+Remove the native window frame for a cleaner look. You can still move the window by dragging the title bar area.	Quita el marco de la ventana. Puedes seguir moviéndola desde la barra de arriba.
+Use Windows' native title bar instead of Discord's custom one	Usar la barra de título de Windows
+Replace Discord's custom title bar with the standard Windows title bar. This may improve compatibility with some window management tools.	Cambia la barra de título de Discord por la de Windows. Puede funcionar mejor con programas que ordenan ventanas.
+Disable Rounded Window Corners	Quitar las esquinas redondeadas
+Makes the corners of the Discord window squared instead of rounded.	La ventana de Discord tendrá las esquinas cuadradas.
+Enable Window Transparency	Ventana transparente
+Make the Discord window transparent. A theme that supports transparency is required or this will do nothing.	Hace transparente la ventana de Discord. Necesitas un tema que lo permita.
+This will stop the window from being resizable and prevents you from snapping the window to screen edges.	No podrás cambiar el tamaño de la ventana ni acomodarla en los bordes de la pantalla.
+This will stop the window from being resizable.	No podrás cambiar el tamaño de la ventana.
+Disable Minimum Window Size	Quitar el tamaño mínimo de la ventana
+Allows you to resize the window to any size, even smaller than Discord's minimum size	Puedes hacer la ventana tan pequeña como quieras
+Register Ctrl+Q as shortcut to close Discord	Cerrar Discord con Ctrl+Q
+Add Ctrl+Q as a keyboard shortcut to close Discord. This provides an alternative to Alt+F4 for quickly closing the application.	Añade Ctrl+Q para cerrar Discord, además de Alt+F4.
+Enable React Developer Tools	Activar las herramientas de React
+Mainly useful for plugin developers. Ignore this if you don't know what it is	Sirve para quien programa plugins. Si no sabes qué es, déjalo como está
+Background Material	Material del fondo
+Windows transparent background effects. You need a theme that supports transparency or this will do nothing. A restart is required after changing this setting.	Efectos de fondo transparente de Windows. Necesitas un tema que lo permita y reiniciar Discord.
+None	Ninguno
+Mica (incorporates system theme + desktop wallpaper to paint the background)	Mica (usa el tema de Windows y tu fondo de escritorio)
+Tabbed (variant of Mica with stronger background tinting)	Tabbed (como Mica, con más color)
+Acrylic (blurs the window behind Vesktop for a translucent background)	Acrílico (difumina la ventana de atrás)
+Notifications	Avisos
+Settings for Notifications sent by Vencord. This does NOT include Discord notifications (messages, etc)	Ajustes de los avisos de los plugins. Los avisos de Discord, como los mensajes, van aparte.
+View Notification Log	Ver el historial de avisos
+Desktop Notification Permission denied	Avisos de escritorio bloqueados
+You have denied Notification Permissions. Thus, Desktop notifications will not work!	Bloqueaste el permiso de avisos, así que los de escritorio no van a salir.
+Some plugins may show you notifications. These come in two styles:	Algunos plugins muestran avisos. Hay dos tipos:
+Mochicord Notifications	Avisos de Mochicord
+: These are in-app notifications	: salen dentro de Discord
+Desktop Notifications	Avisos de escritorio
+: Native Desktop notifications (like when you get a ping)	: salen en Windows, como cuando te mencionan
+Notification Style	Tipo de aviso
+Only use Desktop notifications when Discord is not focused	Usar los de escritorio solo cuando Discord no está al frente
+Always use Desktop notifications	Usar siempre los de escritorio
+Always use Mochicord notifications	Usar siempre los de Mochicord
+Notification Position	Posición del aviso
+Bottom Right	Abajo a la derecha
+Top Right	Arriba a la derecha
+Notification Timeout	Duración del aviso
+Set to 0s to never automatically time out	Con 0 s, el aviso se queda hasta que lo cierres
+Notification Log Limit	Límite del historial de avisos
+The amount of notifications to save in the log until old ones are removed. Set to	Cuántos avisos se guardan antes de borrar los más viejos. Pon
+to disable Notification log and	para no guardar ninguno y
+to never automatically remove old Notifications	para no borrar nunca los viejos
+Plugin Management	Administrar plugins
+Filters	Filtros
+Search for a plugin...	Buscar un plugin…
+No plugins meet the search criteria.	Ningún plugin coincide con la búsqueda.
+Required Plugins	Plugins obligatorios
+Restart Required	Hay que reiniciar
+Restart required!	¡Hay que reiniciar!
+Restart to apply changes!	¡Reinicia para aplicar los cambios!
+Restart	Reiniciar
+Restart now	Reiniciar ahora
+Later	Más tarde
+Later!	Más tarde
+Would you like to restart now?	¿Quieres reiniciar ahora?
+Some plugins require a restart to fully disable.	Algunos plugins necesitan un reinicio para apagarse del todo.
+Show All	Mostrar todos
+Show Enabled	Mostrar activados
+Show Disabled	Mostrar desactivados
+Show Mochicord	Mostrar Mochicord
+Show Equicord	Mostrar Equicord
+Show Vencord	Mostrar Vencord
+Show New	Mostrar nuevos
+Show Modified	Mostrar modificados
+Show API Plugins	Mostrar plugins internos
+Show User Plugins	Mostrar plugins propios
+Filter by Type	Filtrar por tipo
+Filter by Tags	Filtrar por etiquetas
+Are you looking for:	¿Buscas:
+: Only available on the	: solo está en la
+Developer version of Mochicord	versión de desarrollo de Mochicord
+Web Browser version of Mochicord	versión de navegador de Mochicord
+NEW	NUEVO
+and	y
+more	más
+more plugins	plugins más
+Error while stopping plugin {}	No se pudo apagar el plugin {}
+Failed to start dependencies:	No se pudieron activar los plugins que necesita:
+Mochicord Plugin	Plugin de Mochicord
+Modified Vencord Plugin	Plugin de Vencord modificado
+Equicord Plugin	Plugin de Equicord
+Vencord Plugin	Plugin de Vencord
+User Plugin	Plugin propio
+This plugin is required by:	Este plugin lo necesitan:
+New Plugins (	Plugins nuevos (
+New Plugins	Plugins nuevos
+The following plugins require a restart:	Estos plugins necesitan un reinicio:
+Authors	Autores
+Settings	Ajustes
+There are no settings for this plugin.	Este plugin no tiene ajustes.
+An error occurred while rendering this plugin's custom Info Component	No se pudo mostrar la información de este plugin
+Reset to default settings	Volver a los ajustes de fábrica
+Reset	Restablecer
+Reset Settings	Restablecer ajustes
+Are you sure you want to reset all settings for	¿Seguro que quieres devolver todos los ajustes de
+to their default values?	a como venían?
+This action cannot be undone.	Esto no se puede deshacer.
+Website	Sitio web
+Source Code	Código
+Disable All Plugins	Desactivar todos los plugins
+Disable All	Desactivar todos
+Disable Plugins	Desactivar plugins
+Are you sure you want to disable {} plugins?	¿Seguro que quieres desactivar {} plugins?
+Unfavorite plugin	Quitar de favoritos
+Favorite plugin - pins it to the top of the plugin list	Favorito: lo pone al principio de la lista
+Total Plugins	Plugins en total
+Enabled Plugins	Plugins activados
+User Plugins	Plugins propios
+Enabled	Activados
+Disabled	Desactivados
+Cancel	Cancelar
+Close	Cerrar
+Save	Guardar
+Save & Close	Guardar y cerrar
+Done	Listo
+Delete	Borrar
+Remove	Quitar
+Add	Añadir
+Copy	Copiar
+Edit	Editar
+Search	Buscar
+Search...	Buscar…
+Loading...	Cargando…
+Yes	Sí
+Oh no!	¡Oh, no!
+Oops!	¡Uy!
+OK	Aceptar
+Enter a number	Escribe un número
+Select an option	Elige una opción
+Enter a value	Escribe un valor
+Failed to render the {} tab. If this issue persists, try using the installer to reinstall!	No se pudo mostrar la página {}. Si sigue pasando, vuelve a instalar Mochicord.
+Import and export your Mochicord settings as a JSON file. This allows you to easily transfer your settings to another device, or recover them after reinstalling Mochicord or Discord.	Guarda tus ajustes de Mochicord en un archivo para llevarlos a otra computadora o recuperarlos si reinstalas Discord.
+Importing a settings file will overwrite your current settings. Make sure to export a backup first if you want to keep your current configuration.	Al importar un archivo se reemplazan tus ajustes actuales. Exporta una copia antes si quieres conservarlos.
+What's included in a backup	Qué guarda la copia
+• Custom QuickCSS	• Tu QuickCSS
+• Theme Links	• Enlaces de temas
+• Plugin Settings	• Ajustes de los plugins
+• DataStore Data	• Datos que guardan los plugins
+Import Settings	Importar ajustes
+Export Settings	Exportar ajustes
+Select a previously exported settings file to restore your configuration. This will replace all your current settings with the ones from the backup.	Elige un archivo que hayas exportado antes. Sus ajustes reemplazarán a los actuales.
+Import All Settings	Importar todo
+Import All	Importar todo
+Import Plugins	Importar plugins
+Import QuickCSS	Importar QuickCSS
+Import DataStore	Importar datos
+Download your current settings as a backup file. You can export everything at once, or choose to export only specific parts of your configuration.	Guarda tus ajustes en un archivo. Puedes exportar todo o solo una parte.
+Export All Settings	Exportar todo
+Export All	Exportar todo
+Export Plugins	Exportar plugins
+Export QuickCSS	Exportar QuickCSS
+Export DataStore	Exportar datos
+Theme Management	Administrar temas
+Customize Discord's appearance with themes. Add local .css files or load themes directly from URLs. Themes with a cog wheel icon have customizable settings you can modify.	Cambia el aspecto de Discord con temas. Añade archivos .css o enlaces. Los que tienen un engranaje se pueden personalizar.
+Shortcuts for managing your themes. Open your themes folder to add new themes, use QuickCSS for quick style tweaks, or reload themes after making changes.	Accesos directos para tus temas: abre su carpeta para añadir más, usa QuickCSS para cambios rápidos o vuelve a cargarlos.
+Manage your themes here. Local themes load from your themes folder, online themes from URLs. Themes with a cog wheel icon have customizable settings.	Aquí están tus temas. Los locales vienen de tu carpeta y los de internet, de enlaces. Los que tienen un engranaje se pueden personalizar.
+Installed Themes	Temas instalados
+Local Themes	Temas locales
+Online Themes	Temas de internet
+Local Theme	Tema local
+Online Theme	Tema de internet
+Enable Online Themes	Activar los temas de internet
+Toggle online theme loading. When disabled, all online themes will be turned off and you won't be able to add new ones.	Si lo desactivas, se apagan todos los temas de internet y no podrás añadir más.
+Load themes directly from URLs instead of local files. Online themes auto-update when the source changes, so you always have the latest version without manual downloads.	Usa temas desde un enlace, sin descargar archivos. Se actualizan solos.
+Looking for themes? Check out	¿Buscas temas? Mira
+or search on	o busca en
+. When downloading from BetterDiscord, click "Download" and place the .theme.css file into your themes folder.	. Si lo descargas de BetterDiscord, pon el archivo .theme.css en tu carpeta de temas.
+Upload Theme	Subir tema
+Open Themes Folder	Abrir la carpeta de temas
+Load missing Themes	Cargar los temas que faltan
+Edit ClientTheme	Editar ClientTheme
+Search for a theme...	Buscar un tema…
+Loading themes...	Cargando temas…
+No themes installed yet. Add theme files to your themes folder or add an online theme above to get started.	Todavía no tienes temas. Pon archivos en tu carpeta de temas o añade un enlace arriba.
+No themes match your search or filter criteria.	Ningún tema coincide con la búsqueda.
+installed (	instalados (
+local,	locales,
+online) ·	de internet) ·
+Pin	Fijar
+Unpin	Quitar de fijados
+Pinned	Fijado
+Open Website	Abrir el sitio web
+Join Discord	Entrar al servidor
+Copy URL	Copiar enlace
+Download	Descargar
+Open in Folder	Abrir en la carpeta
+Unknown Theme	Tema sin nombre
+No description provided.	Sin descripción.
+Blocked Resources	Contenido bloqueado
+Some resources were blocked from disallowed domains. Move them to GitHub or Imgur, or allow trusted domains below.	Se bloqueó contenido de sitios sin permiso. Súbelo a GitHub o Imgur, o permite abajo los sitios en los que confías.
+Allow All (	Permitir todos (
+Allow	Permitir
+domains)	sitios)
+Imgur links should be direct links like	Los enlaces de Imgur deben ser directos, como
+Theme refreshed!	¡Tema actualizado!
+Failed to refresh theme	No se pudo actualizar el tema
+Failed to download theme	No se pudo descargar el tema
+Theme URL copied!	¡Enlace copiado!
+Control how Mochicord keeps itself up to date. You can choose to update automatically in the background or be notified when new updates are available.	Elige si Mochicord se actualiza solo o si te avisa cuando hay algo nuevo.
+Update Preferences	Preferencias
+Automatically update	Actualizar automáticamente
+Get notified when an automatic update completes	Avisarme cuando termine una actualización automática
+When enabled, Mochicord will automatically download and install updates in the background without asking for confirmation. You'll need to restart Discord to apply the changes.	Mochicord descarga e instala las actualizaciones sin preguntar. Se aplican al reiniciar Discord.
+Receive a notification when Mochicord finishes downloading an update in the background, so you know when to restart Discord.	Te avisa cuando termina de descargarse una actualización, para que sepas cuándo reiniciar Discord.
+Repository	Repositorio
+This is the GitHub repository where Mochicord fetches updates from.	El repositorio de GitHub de donde salen las actualizaciones de Mochicord.
+Failed to retrieve - check console	No se pudo consultar
+Updates	Actualizaciones
+Check for Updates	Buscar actualizaciones
+Update Now	Actualizar ahora
+No updates found!	¡No hay actualizaciones!
+Update Success!	¡Actualizado!
+Not now!	Ahora no
+Error checking for updates	No se pudieron buscar actualizaciones
+An unknown error occurred	Ocurrió un error desconocido
+You're running the latest version of Mochicord.	Tienes la última versión de Mochicord.
+There	Hay
+is 1 update	1 actualización
+are {} updates	{} actualizaciones
+available. Click the button above to download and install.	disponible. Usa el botón de arriba para instalarla.
+Recent Changes	Cambios recientes
+Fetch from Repository	Buscar cambios
+Fetching...	Buscando…
+Updated Plugins	Plugins actualizados
+Updated Plugins (	Plugins actualizados (
+New Settings	Ajustes nuevos
+New setting in {}	Ajuste nuevo en {}
+Code Changes (	Cambios en el código (
+Update Logs (	Historial de actualizaciones (
+Show History	Ver historial
+Hide History	Ocultar historial
+Clear All Logs	Borrar el historial
+No commits available ahead of your current version. Click "Fetch from Repository" to check for new changes.	No hay cambios nuevos.
+Failed to retrieve repository information	No se pudo consultar el repositorio
+Are you sure you would like to clear this log? This can't be undone.	¿Seguro que quieres borrar este registro? No se puede deshacer.
+This Badge is a special perk for Vencord Donors	Esta insignia es para quienes donan a Vencord
+Vencord Contributor	Colabora en Vencord
+Equicord Contributor	Colabora en Equicord
+User Plugin Contributor	Autor de un plugin propio
+Copy Badge Name	Copiar el nombre de la insignia
+Copy Badge Image Link	Copiar el enlace de la insignia
+Alerts you when someone writes the words you choose and lets you find who wrote them before, even if they are blocked or the channel is muted. «Alerts» tab in Friends.	Te avisa cuando alguien escribe las palabras que elijas y te deja buscar quién las escribió antes, aunque esté bloqueado o el canal silenciado. Pestaña «Alertas» en Amigos.
+Finds your longest messages and the longest ones written to you (DMs, groups and servers), even if the person is blocked or the channel is muted. «Longest» tab in Friends.	Busca tus mensajes más largos y los más largos que te han escrito (MD, grupos y servidores), aunque la persona esté bloqueada o el canal silenciado. Pestaña «Largos» en Amigos.
+Notes who comes in and out of the calls of your servers even when you are not there, how long they stay, whether they share their screen, turn on the camera or mute, and the soundboard. «Calls» tab in Friends.	Anota quién entra y sale de las llamadas de tus servidores aunque tú no estés, cuánto tiempo estuvo, si transmitió, prendió cámara o se silenció, y los sonidos del panel. Pestaña «Llamadas» en Amigos.
+Shows the last time you saw someone online. It only notes it while Discord is open.	Muestra la última vez que viste conectado a alguien. Solo registra mientras Discord está abierto.
+Keeps who comes in and out of the call you are in, with the time, to see who joins for a second and leaves.	Guarda quién entra y sale del canal de voz en el que estás (con hora), para ver a los que entran un segundo y se van.
+Keeps the changes of username, display name, nicknames and picture of people. Right click someone → Name history.	Guarda los cambios de nombre de usuario, nombre visible, apodos y foto de la gente. Clic derecho en alguien → Historial de nombres.
+Finds anyone in your servers by a bit of their name, and opens their profile or a direct message with them.	Busca a cualquier persona de tus servidores escribiendo un pedacito de su nombre, y abre su perfil o un mensaje directo.
+Shows a star with the days in a row you and a friend have been writing to each other in private.	Muestra una estrellita con los días seguidos que llevas hablando con alguien por mensaje privado.
+Adds the /imagenagif command, which turns any picture into a GIF.	Añade el comando /imagenagif para convertir cualquier imagen en un GIF
+Words or phrases to watch, separated by commas	Palabras o frases que quieres vigilar, separadas por comas
+Whole words only	Solo palabras completas ("sol" no avisa con "soldado")
+Also alert about messages from bots	Avisar también de mensajes de bots
+Show a notice on screen (otherwise it is only kept in the list)	Mostrar un aviso en pantalla (si no, solo se guarda en la lista)
+Characters a message needs to be in the list (0 = all)	Caracteres mínimos para que un mensaje salga en la lista (0 = todos)
+Adds a button next to the inbox button in the channel header that houses Equicord quick actions	Añade junto a la bandeja de entrada un botón con acciones rápidas
+Moves the Copy Server Info submenu items back into the server context menu.	Pone las opciones de copiar datos del servidor directamente en su menú.
+Adds notification settings to folders for bulk changes	Permite cambiar los avisos de todos los servidores de una carpeta a la vez
+Create and manage friend invite links via slash commands (/create friend invite, /view friend invites, /revoke friend invites).	Crea y administra enlaces para que te añadan como amigo, con comandos.
+Read all server notifications with a single button click!	Marca como leídos los avisos de todos los servidores con un botón.

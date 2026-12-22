@@ -1,3 +1,9 @@
+/*
+ * Vencord, a Discord client mod
+ * Copyright (c) 2026 Vendicated and contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+
 // Recorre los mensajes antiguos y se acuerda de por dónde iba en cada sitio,
 // así la siguiente vez solo mira lo nuevo y lo que faltaba.
 //  - MD y grupos: el historial del chat (100 mensajes por vez, salen los tuyos y los de la otra persona).

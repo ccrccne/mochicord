@@ -23,6 +23,7 @@ import "./fixWeirdAppRegionBug.css";
 import nativeTitleBarStyles from "./nativeTitleBar.css?managed";
 
 export * as Api from "./api";
+export * as I18n from "./mochicord/i18n";
 export * as Plugins from "./api/PluginManager";
 export * as Components from "./components";
 export * as Util from "./utils";

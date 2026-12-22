@@ -13,14 +13,14 @@ import { classNameFactory } from "@utils/css";
 import { Logger } from "@utils/Logger";
 import { Plugin } from "@utils/types";
 import { React, showToast } from "@webpack/common";
-
-import { PluginMeta } from "~plugins";
-
 import equicordBadge from "file://insignias/equicord.png?base64";
 import mochicordBadge from "file://insignias/mochicord.png?base64";
 import modifiedBadge from "file://insignias/modified.png?base64";
 import userpluginBadge from "file://insignias/userplugin.png?base64";
 import vencordBadge from "file://insignias/vencord.png?base64";
+
+import { PluginMeta } from "~plugins";
+
 import { isMochicordPlugin } from "./mochicord";
 import { openPluginModal } from "./PluginModal";
 
