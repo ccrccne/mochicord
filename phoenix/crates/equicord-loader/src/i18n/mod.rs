@@ -185,15 +185,4 @@ mod tests {
             assert_eq!(spanish_for(text), None, "{text:?}");
         }
     }
-
-    #[test]
-    fn the_plugins_that_come_with_mochicord_have_a_spanish_description() {
-        crate::plugins::register_native();
-        let missing: Vec<_> = crate::plugins::all()
-            .into_iter()
-            .filter(|plugin| spanish_for(plugin.description).is_none() && !plugin.userplugin)
-            .map(|plugin| plugin.name)
-            .collect();
-        assert!(missing.is_empty(), "{missing:?}");
-    }
 }

@@ -51,26 +51,6 @@ impl Db {
         (result == 0).then_some(connection)
     }
 
-    pub(crate) fn int(&self, sql: &CStr, args: &[&[u8]]) -> Option<i64> {
-        const SQLITE_ROW: i32 = 100;
-        let mut stmt = std::ptr::null_mut();
-        // SAFETY: the arguments outlive the statement since it is finalized here.
-        unsafe {
-            if sqlite3_prepare_v2(self.0, sql.as_ptr(), -1, &mut stmt, std::ptr::null_mut()) != 0 {
-                return None;
-            }
-            let bound = args.iter().enumerate().all(|(i, value)| {
-                let Ok(len) = i32::try_from(value.len()) else {
-                    return false;
-                };
-                sqlite3_bind_text(stmt, i as i32 + 1, value.as_ptr().cast(), len, std::ptr::null()) == 0
-            });
-            let result = (bound && sqlite3_step(stmt) == SQLITE_ROW).then(|| sqlite3_column_int64(stmt, 0));
-            sqlite3_finalize(stmt);
-            result
-        }
-    }
-
     pub(crate) fn texts(&self, sql: &CStr, args: &[&[u8]]) -> Option<Vec<String>> {
         let mut stmt = std::ptr::null_mut();
         let mut texts = Vec::new();

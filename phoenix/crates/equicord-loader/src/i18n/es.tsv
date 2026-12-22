@@ -6,6 +6,7 @@ A new version of Mochicord is available!	¡Hay una versión nueva de Mochicord!
 A plugin that helps you answer trivia questions using AI.	Te ayuda a responder preguntas de trivia con IA.
 A plugin to copy people's profile gradient colors to clipboard.	Copia al portapapeles los colores del degradado de un perfil.
 A plugin to jump to last active message from yourself or another user in a channel/server.	Salta a tu último mensaje, o al de otra persona, en un canal o servidor.
+API to add badges to users.	Permite añadir insignias a los perfiles.
 Able to hide the chat buttons	Permite ocultar los botones del chat
 Active Notice ({})	Aviso activo ({})
 Add Theme	Añadir tema
@@ -472,6 +473,7 @@ Receive a notification when Mochicord finishes downloading an update in the back
 Recent Changes	Cambios recientes
 Recieve client-side ephemeral messages when your friends join voice channels	Recibe mensajes que solo tú ves cuando tus amigos entran a voz
 Recreation of the old client theme experiment. Add a color to your Discord client theme	Recupera el antiguo experimento de temas: añade un color a tu Discord
+Refetch Badges	Recargar insignias
 Refresh	Actualizar
 Register Ctrl+Q to close Discord	Usar Ctrl+Q para cerrar Discord
 Rejoins DM/Server call automatically when restarting Discord.	Vuelve a la llamada al reiniciar Discord.
