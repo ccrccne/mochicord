@@ -1,0 +1,32 @@
+name: Web
+
+on:
+    push:
+        branches: [main]
+        paths: ["web/**", "phoenix/plugins/**", "normal/src/**", "phoenix/crates/equicord-loader/src/i18n/**", ".github/workflows/web.yml"]
+    workflow_dispatch:
+
+permissions:
+    contents: read
+    pages: write
+    id-token: write
+
+concurrency:
+    group: web
+    cancel-in-progress: true
+
+jobs:
+    publicar:
+        name: Publicar la web
+        runs-on: ubuntu-latest
+        environment:
+            name: github-pages
+            url: ${{ steps.pages.outputs.page_url }}
+        steps:
+            - uses: actions/checkout@v4
+            - run: node web/plugins.mjs && rm web/plugins.mjs
+            - uses: actions/upload-pages-artifact@v3
+              with:
+                  path: web
+            - id: pages
+              uses: actions/deploy-pages@v4
