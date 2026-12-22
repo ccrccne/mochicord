@@ -1038,7 +1038,7 @@ fn every_bundled_plugin_has_a_spanish_description() {
     let missing: Vec<_> = BUILTIN
         .iter()
         .map(|(_, code)| parse(code, false).unwrap())
-        .filter(|source| crate::i18n::spanish_for(&source.description).is_none())
+        .filter(|source| crate::i18n::spanish_for(source.manifest["description"].as_str().unwrap()).is_none())
         .map(|source| source.name)
         .collect();
     assert!(missing.is_empty(), "{missing:?}");
