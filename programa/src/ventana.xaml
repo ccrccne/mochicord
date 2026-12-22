@@ -30,6 +30,19 @@
           <Trigger Property="IsEnabled" Value="False"><Setter Property="Foreground" Value="#7D6C9F"/></Trigger>
         </ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
     </Style>
+    <Style x:Key="Casilla" TargetType="CheckBox">
+      <Setter Property="Foreground" Value="#F1E9FF"/><Setter Property="Cursor" Value="Hand"/><Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="CheckBox">
+        <StackPanel Orientation="Horizontal" Background="Transparent">
+          <Border x:Name="c" Width="20" Height="20" CornerRadius="6" BorderThickness="2" BorderBrush="#8F7BE0" Background="#2A1850"><Path x:Name="v" Data="M 3,8 L 7,12 L 13,4" Stroke="#24104A" StrokeThickness="2.4" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Visibility="Hidden"/></Border>
+          <ContentPresenter Margin="10,0,0,0" VerticalAlignment="Center"/>
+        </StackPanel>
+        <ControlTemplate.Triggers>
+          <Trigger Property="IsChecked" Value="True"><Setter TargetName="c" Property="Background" Value="#CDB5FF"/><Setter TargetName="c" Property="BorderBrush" Value="#CDB5FF"/><Setter TargetName="v" Property="Visibility" Value="Visible"/></Trigger>
+          <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="c" Property="BorderBrush" Value="#FFC98F"/></Trigger>
+          <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.5"/></Trigger>
+        </ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
+    </Style>
     <!-- El planeta entero también es un botón. -->
     <Style x:Key="Planeta" TargetType="Button">
       <Setter Property="Width" Value="300"/><Setter Property="Height" Value="240"/><Setter Property="Cursor" Value="Hand"/>
@@ -124,20 +137,33 @@
         <Button x:Name="Minimizar" Style="{StaticResource Enlace}" Width="38"><Path Data="M 0,0 H 11" Stroke="#CDB9F2" StrokeThickness="1.6" Margin="0,5,0,5"/></Button>
         <Button x:Name="Cerrar" Style="{StaticResource Enlace}" Width="38"><Path Data="M 0,0 L 10,10 M 10,0 L 0,10" Stroke="#CDB9F2" StrokeThickness="1.6"/></Button>
       </StackPanel>
-      <StackPanel Canvas.Left="80" Canvas.Top="424" Width="300">
-        <TextBlock x:Name="TituloNormal" FontSize="20" FontWeight="SemiBold" TextAlignment="Center"/>
-        <TextBlock x:Name="VersionNormal" FontSize="13" Foreground="#CDB9F2" TextAlignment="Center" Margin="0,2,0,12"/>
-        <Button x:Name="AbrirNormal" Style="{StaticResource Pastilla}"/>
-      </StackPanel>
-      <StackPanel Canvas.Left="480" Canvas.Top="424" Width="300">
-        <TextBlock Text="Discord Phoenix" FontSize="20" FontWeight="SemiBold" TextAlignment="Center"/>
-        <TextBlock x:Name="VersionPhoenix" FontSize="13" Foreground="#CDB9F2" TextAlignment="Center" Margin="0,2,0,12"/>
-        <Button x:Name="AbrirPhoenix" Style="{StaticResource Pastilla}"/>
-      </StackPanel>
-      <TextBlock x:Name="Estado" Canvas.Left="90" Canvas.Top="540" Width="680" Height="42" TextWrapping="Wrap" TextAlignment="Center" AutomationProperties.LiveSetting="Polite"/>
-      <StackPanel Canvas.Top="592" Width="858" Orientation="Horizontal"><Grid Width="858"><StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-        <Button x:Name="Accesos" Style="{StaticResource Enlace}"/><Button x:Name="SinMods" Style="{StaticResource Enlace}"/><Button x:Name="Quitar" Style="{StaticResource Enlace}"/>
-      </StackPanel></Grid></StackPanel>
+      <Canvas x:Name="Botones">
+        <StackPanel Canvas.Left="80" Canvas.Top="424" Width="300">
+          <TextBlock x:Name="TituloNormal" FontSize="20" FontWeight="SemiBold" TextAlignment="Center"/>
+          <TextBlock x:Name="VersionNormal" FontSize="13" Foreground="#CDB9F2" TextAlignment="Center" Margin="0,2,0,12"/>
+          <Button x:Name="AbrirNormal" Style="{StaticResource Pastilla}"/>
+        </StackPanel>
+        <StackPanel Canvas.Left="480" Canvas.Top="424" Width="300">
+          <TextBlock Text="Discord Phoenix" FontSize="20" FontWeight="SemiBold" TextAlignment="Center"/>
+          <TextBlock x:Name="VersionPhoenix" FontSize="13" Foreground="#CDB9F2" TextAlignment="Center" Margin="0,2,0,12"/>
+          <Button x:Name="AbrirPhoenix" Style="{StaticResource Pastilla}"/>
+        </StackPanel>
+        <TextBlock x:Name="Estado" Canvas.Left="90" Canvas.Top="540" Width="680" Height="42" TextWrapping="Wrap" TextAlignment="Center" AutomationProperties.LiveSetting="Polite"/>
+        <StackPanel Canvas.Top="592" Width="858" Orientation="Horizontal"><Grid Width="858"><StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+          <Button x:Name="SinMods" Style="{StaticResource Enlace}"/><Button x:Name="Quitar" Style="{StaticResource Enlace}"/>
+        </StackPanel></Grid></StackPanel>
+      </Canvas>
+      <Canvas x:Name="Panel" Visibility="Collapsed">
+        <StackPanel Canvas.Left="130" Canvas.Top="438" Width="600">
+          <TextBlock x:Name="PanelTitulo" FontSize="26" FontWeight="Bold" TextAlignment="Center"/>
+          <TextBlock x:Name="PanelTexto" Foreground="#CDB9F2" TextAlignment="Center" TextWrapping="Wrap" Margin="0,6,0,0" MinHeight="24" AutomationProperties.LiveSetting="Polite"/>
+          <CheckBox x:Name="PanelOpcion" Style="{StaticResource Casilla}" HorizontalAlignment="Center" Margin="0,14,0,0"/>
+          <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,18,0,0">
+            <Button x:Name="PanelNo" Style="{StaticResource Enlace}" Margin="0,0,10,0"/>
+            <Button x:Name="PanelSi" Style="{StaticResource Pastilla}"/>
+          </StackPanel>
+        </StackPanel>
+      </Canvas>
     </Canvas>
   </Border>
 </Window>

@@ -41,7 +41,7 @@ namespace Mochicord
             { "trabajando", new[] { "Llevando tus plugins… tarda unos segundos.", "Carrying your plugins… this takes a few seconds." } },
             { "minimizar", new[] { "Minimizar", "Minimize" } },
             { "cerrar", new[] { "Cerrar", "Close" } },
-            { "listo", new[] { "¡Listo! Discord se está abriendo. Ya puedes cerrar esta ventana.", "Done! Discord is opening. You can close this window now." } },
+            { "listo", new[] { "¡Listo! Discord se está abriendo con tus plugins. Esta ventana se cierra sola.", "Done! Discord is opening with your plugins. This window closes by itself." } },
             { "sin-copiar", new[] { "Discord se está abriendo, pero no pude copiar los plugins de un lado al otro. Los de cada Discord siguen como estaban.", "Discord is opening, but the plugins could not be copied across. Each Discord keeps the ones it had." } },
             { "sin-phoenix", new[] { "No encontré Phoenix. Actívalo desde los ajustes de Discord y vuelve a intentarlo.", "Phoenix was not found. Turn it on in Discord's settings and try again." } },
             { "sin-normal", new[] { "No encontré el Discord normal. Vuelve a él desde los ajustes de Phoenix, o instálalo desde discord.com.", "Regular Discord was not found. Switch back from Phoenix's settings, or install it from discord.com." } },
@@ -51,28 +51,45 @@ namespace Mochicord
             { "no-abre", new[] { "Discord no se abrió con Mochicord. Prueba \"Abrir sin Mochicord\".", "Discord did not open with Mochicord. Try \"Open without Mochicord\"." } },
             { "falta-original", new[] { "Falta un archivo original de Discord, así que no quité nada. Reinstala Discord desde discord.com.", "An original Discord file is missing, so nothing was removed. Reinstall Discord from discord.com." } },
             { "error", new[] { "Algo falló: {0}", "Something went wrong: {0}" } },
-            { "accesos", new[] { "Crear acceso directo", "Create shortcut" } },
-            { "accesos-listo", new[] { "Mochicord ya está en tu escritorio y en el menú Inicio.", "Mochicord is now on your desktop and in the Start menu." } },
             { "sin-mods", new[] { "Abrir sin Mochicord", "Open without Mochicord" } },
-            { "quitar", new[] { "Quitar Mochicord", "Remove Mochicord" } },
-            { "quitar-pregunta", new[] { "Discord se cerrará y quedará como estaba antes de Mochicord. Los ajustes de tus plugins se guardan por si vuelves.\n\n¿Quitar Mochicord?", "Discord will close and go back to how it was before Mochicord. Your plugin settings are kept in case you come back.\n\nRemove Mochicord?" } },
-            { "quitado", new[] { "Mochicord ya no está en Discord.", "Mochicord is no longer in Discord." } },
+            { "desinstalar", new[] { "Desinstalar", "Uninstall" } },
+            { "cancelar", new[] { "Cancelar", "Cancel" } },
+            { "quitando", new[] { "Dejando Discord como estaba…", "Putting Discord back the way it was…" } },
+            { "quitar-titulo", new[] { "¿Desinstalar Mochicord?", "Uninstall Mochicord?" } },
+            { "quitar-texto", new[] { "Discord se cerrará y quedará como estaba antes de Mochicord.", "Discord will close and go back to how it was before Mochicord." } },
+            { "quitar-opcion", new[] { "Borrar también los ajustes de mis plugins", "Also delete my plugin settings" } },
+            { "quitado", new[] { "Mochicord se desinstaló y Discord quedó como antes.", "Mochicord was uninstalled and Discord is back to how it was." } },
+            { "instalar", new[] { "Instalar", "Install" } },
+            { "actualizar", new[] { "Actualizar", "Update" } },
+            { "instalando", new[] { "Instalando…", "Installing…" } },
+            { "instalar-titulo", new[] { "Instala Mochicord", "Install Mochicord" } },
+            { "actualizar-titulo", new[] { "Actualiza Mochicord", "Update Mochicord" } },
+            { "instalar-texto", new[] { "Pasa de un Discord al otro sin perder tus plugins. Ábrelo solo cuando quieras cambiar.", "Move from one Discord to the other and keep your plugins. Open it only when you want to switch." } },
+            { "instalar-opcion", new[] { "Poner un acceso directo en el escritorio", "Put a shortcut on the desktop" } },
+            { "instalado", new[] { "¡Mochicord está instalado! Elige el Discord que quieres usar.", "Mochicord is installed! Choose the Discord you want to use." } },
         };
 
         public static string De(string clave) { return Todos[clave][Es ? 0 : 1]; }
         public static bool Existe(string clave) { return Todos.ContainsKey(clave); }
     }
 
+    /// <summary>Lo que la ventana le ofrece a la persona.</summary>
+    enum Modo { Cambiar, Instalar, Desinstalar, Terminado }
+
     class Ventana
     {
         public readonly Window W;
+        public bool Instalado; // recién instalado: hay que abrir la copia de verdad al cerrar esta
+        Modo modo;
         string mensaje = "info", detalle;
         bool ocupado, mueve;
 
         T Pieza<T>(string nombre) where T : class { return (T)W.FindName(nombre); }
 
-        public Ventana()
+        public Ventana(Modo inicio = Modo.Cambiar, string saludo = "info")
         {
+            modo = inicio;
+            mensaje = saludo;
             var ensamblado = Assembly.GetExecutingAssembly();
             using (var s = ensamblado.GetManifestResourceStream("ventana.xaml")) W = (Window)XamlReader.Load(s);
             W.Icon = Imagen(ensamblado, "icono.png");
@@ -90,12 +107,11 @@ namespace Mochicord
             Pieza<Button>("AbrirPhoenix").Click += delegate { Abrir(Lado.Phoenix, true); };
             Pieza<Button>("SinMods").Click += delegate { Abrir(Discords.Elegido(), false); };
             Pieza<Button>("Idioma").Click += delegate { Textos.Es = !Textos.Es; Pintar(); };
-            Pieza<Button>("Accesos").Click += delegate { Hacer(() => { Accesos.Crear(); return null; }, "accesos-listo", false); };
-            Pieza<Button>("Quitar").Click += delegate
-            {
-                if (MessageBox.Show(W, Textos.De("quitar-pregunta"), "Mochicord", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes)
-                    Hacer(() => { Discords.Quitar(); Accesos.Borrar(); return null; }, "quitado", false);
-            };
+            Pieza<Button>("Quitar").Click += delegate { Pasar(Modo.Desinstalar); };
+            Pieza<Button>("PanelNo").Click += delegate { if (abiertoParaQuitar) W.Close(); else Pasar(Modo.Cambiar); };
+            Pieza<Button>("PanelSi").Click += delegate { Aceptar(); };
+            abiertoParaQuitar = inicio == Modo.Desinstalar;
+            Pieza<CheckBox>("PanelOpcion").IsChecked = inicio == Modo.Instalar;
             W.Activated += delegate { Animo(); if (!ocupado) Actualizar(); };
             var reloj = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
             reloj.Tick += delegate { Animo(); if (!ocupado && W.IsActive) Actualizar(); };
@@ -104,10 +120,41 @@ namespace Mochicord
             Pintar();
         }
 
+        readonly bool abiertoParaQuitar;
+
         void Abrir(Lado lado, bool conMochicord)
         {
-            Hacer(() => { string aviso = Discords.Abrir(lado, conMochicord); ultimo = lado; return aviso; }, "listo");
+            if (modo != Modo.Cambiar) return;
+            Hacer(() => { string aviso = Discords.Abrir(lado, conMochicord); ultimo = lado; return aviso; }, "listo", "trabajando", () =>
+            {
+                // Ya no hace falta: se cierra sola, salvo que haya un aviso que leer.
+                var cierre = new DispatcherTimer { Interval = TimeSpan.FromSeconds(6) };
+                cierre.Tick += delegate { cierre.Stop(); if (!ocupado && mensaje == "listo" && modo == Modo.Cambiar) W.Close(); };
+                cierre.Start();
+            });
         }
+
+        void Pasar(Modo nuevo)
+        {
+            if (ocupado) return;
+            modo = nuevo;
+            mensaje = "info";
+            Pieza<CheckBox>("PanelOpcion").IsChecked = nuevo == Modo.Instalar;
+            Pintar();
+            if (nuevo == Modo.Desinstalar) Pieza<Button>("PanelNo").Focus();
+        }
+
+        void Aceptar()
+        {
+            bool opcion = Pieza<CheckBox>("PanelOpcion").IsChecked == true;
+            if (modo == Modo.Instalar)
+                Hacer(() => { Instalacion.Instalar(opcion); return null; }, "instalado", "instalando", () => { Instalado = true; W.Close(); });
+            else if (modo == Modo.Desinstalar)
+                Hacer(() => { Instalacion.Desinstalar(opcion); return null; }, "quitado", "quitando", () => { modo = Modo.Terminado; Pintar(); });
+            else W.Close();
+        }
+
+        public bool Desinstalado { get { return modo == Modo.Terminado; } }
 
         static BitmapImage Imagen(Assembly ensamblado, string nombre)
         {
@@ -277,10 +324,11 @@ namespace Mochicord
         }
 
         /// <summary>Hace el trabajo sin congelar la ventana y muestra cómo salió.</summary>
-        async void Hacer(Func<string> trabajo, string alTerminar, bool viaja = true)
+        async void Hacer(Func<string> trabajo, string alTerminar, string mientras, Action siSaleBien)
         {
             if (ocupado) return;
-            ocupado = true; mueve = viaja; mensaje = "trabajando"; detalle = null;
+            bool viaja = mientras == "trabajando", bien = false;
+            ocupado = true; mueve = viaja; mensaje = mientras; detalle = null;
             Prioridad(ProcessPriorityClass.AboveNormal); // abrir Discord carga la PC; así el viaje no se traba
             Animo();
             Pintar();
@@ -293,6 +341,7 @@ namespace Mochicord
                 hilo.IsBackground = false; // si se cierra la ventana, lo empezado termina bien
                 hilo.Start();
                 mensaje = await tarea.Task ?? alTerminar;
+                bien = true;
             }
             catch (Aviso e) { mensaje = e.Message; }
             catch (Exception e) { mensaje = "error"; detalle = e.Message; }
@@ -301,6 +350,7 @@ namespace Mochicord
             ocupado = false;
             Prioridad(ProcessPriorityClass.Normal);
             Pintar();
+            if (bien) siSaleBien();
         }
 
         static void Prioridad(ProcessPriorityClass clase)
@@ -337,6 +387,27 @@ namespace Mochicord
             finally { mirando = false; }
         }
 
+        /// <summary>El panel de instalar y desinstalar ocupa el lugar de los botones de los dos Discord.</summary>
+        void PintarPanel()
+        {
+            bool cambiar = modo == Modo.Cambiar, terminado = modo == Modo.Terminado;
+            Pieza<Canvas>("Panel").Visibility = cambiar ? Visibility.Collapsed : Visibility.Visible;
+            Pieza<Canvas>("Botones").Visibility = cambiar ? Visibility.Visible : Visibility.Collapsed;
+            if (cambiar) return;
+            string accion = modo == Modo.Desinstalar ? "quitar" : Instalacion.YaEsta ? "actualizar" : "instalar";
+            Pieza<TextBlock>("PanelTitulo").Text = terminado ? "" : Textos.De(accion + "-titulo");
+            // Mientras trabaja, o si algo falló, el texto del panel cuenta qué pasa.
+            bool contar = terminado || mensaje != "info";
+            Pieza<TextBlock>("PanelTexto").Text = contar ? string.Format(Textos.De(mensaje), detalle) : Textos.De(modo == Modo.Desinstalar ? "quitar-texto" : "instalar-texto");
+            var opcion = Pieza<CheckBox>("PanelOpcion");
+            opcion.Content = Textos.De(modo == Modo.Desinstalar ? "quitar-opcion" : "instalar-opcion");
+            opcion.IsEnabled = !ocupado;
+            opcion.Visibility = terminado ? Visibility.Collapsed : Visibility.Visible;
+            Pieza<Button>("PanelSi").Content = Textos.De(terminado ? "cerrar" : modo == Modo.Desinstalar ? "desinstalar" : accion);
+            Pieza<Button>("PanelNo").Content = Textos.De("cancelar");
+            Pieza<Button>("PanelNo").Visibility = modo == Modo.Desinstalar ? Visibility.Visible : Visibility.Collapsed;
+        }
+
         void Pintar()
         {
             Pieza<TextBlock>("Lema").Text = Textos.De("lema");
@@ -349,10 +420,10 @@ namespace Mochicord
                 Pieza<Button>(b).ToolTip = Textos.De(b.ToLowerInvariant());
                 System.Windows.Automation.AutomationProperties.SetName(Pieza<Button>(b), Textos.De(b.ToLowerInvariant()));
             }
-            foreach (string b in new[] { "Accesos", "SinMods", "Quitar" }) Pieza<Button>(b).IsEnabled = !ocupado;
-            Pieza<Button>("Accesos").Content = Textos.De("accesos");
+            foreach (string b in new[] { "SinMods", "Quitar", "PanelSi", "PanelNo" }) Pieza<Button>(b).IsEnabled = !ocupado;
             Pieza<Button>("SinMods").Content = Textos.De("sin-mods");
-            Pieza<Button>("Quitar").Content = Textos.De("quitar");
+            Pieza<Button>("Quitar").Content = Textos.De("desinstalar");
+            PintarPanel();
             var estado = Pieza<TextBlock>("Estado");
             string texto = string.Format(Textos.De(mensaje), detalle);
             if (estado.Text != texto)
@@ -368,9 +439,9 @@ namespace Mochicord
                 Pieza<TextBlock>("Version" + lado).Text = version == null ? Textos.De("no-instalado") : string.Format(Textos.De("version"), version) + (abierto == lado ? Textos.De("abierto") : "");
                 var boton = Pieza<Button>("Abrir" + lado);
                 boton.Content = Textos.De(abierto == null ? "abrir" : abierto == lado ? "reiniciar" : "cambiar");
-                boton.IsEnabled = !ocupado && version != null;
+                boton.IsEnabled = !ocupado && version != null && modo == Modo.Cambiar;
                 Pieza<Button>("Planeta" + lado).IsEnabled = boton.IsEnabled;
-                Pieza<Button>("Planeta" + lado).Opacity = version == null ? 0.45 : 1;
+                Pieza<Button>("Planeta" + lado).Opacity = version == null && modo == Modo.Cambiar ? 0.45 : 1;
             }
             LlevarSlime(ocupado && mueve ? "viaje" : (abierto ?? ultimo ?? visto.Elegido).ToString());
         }
@@ -402,50 +473,34 @@ namespace Mochicord
         }
     }
 
-    static class Accesos
-    {
-        static string[] Rutas_()
-        {
-            return new[]
-            {
-                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "Mochicord.lnk"),
-                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "Mochicord.lnk")
-            };
-        }
-
-        /// <summary>Guarda una copia del programa en su carpeta, para que el acceso siga sirviendo si se borra la descarga.</summary>
-        public static void Crear()
-        {
-            string aqui = Assembly.GetExecutingAssembly().Location;
-            string copia = Path.Combine(Rutas.Datos, "Mochicord.exe");
-            Directory.CreateDirectory(Rutas.Datos);
-            if (!string.Equals(aqui, copia, StringComparison.OrdinalIgnoreCase)) File.Copy(aqui, copia, true);
-            dynamic shell = Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell"));
-            foreach (string ruta in Rutas_())
-            {
-                dynamic acceso = shell.CreateShortcut(ruta);
-                acceso.TargetPath = copia;
-                acceso.WorkingDirectory = Rutas.Datos;
-                acceso.Save();
-            }
-        }
-
-        public static void Borrar()
-        {
-            foreach (string ruta in Rutas_()) if (File.Exists(ruta)) File.Delete(ruta);
-        }
-    }
-
     static class Programa
     {
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr FindWindow(string clase, string titulo);
+        [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr ventana);
+        [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr ventana, int como);
+
         [STAThread]
-        static void Main()
+        static void Main(string[] opciones)
         {
-            bool primero;
-            using (new Mutex(true, "Mochicord-programa", out primero))
+            bool quitar = Array.IndexOf(opciones, "--desinstalar") >= 0, recien = Array.IndexOf(opciones, "--recien") >= 0;
+            using (var unico = new Mutex(false, "Mochicord-programa"))
             {
-                if (!primero) return;
-                new Application().Run(new Ventana().W);
+                bool primero;
+                // Recién instalado: el instalador se está cerrando.
+                try { primero = unico.WaitOne(recien ? 8000 : 0); } catch (AbandonedMutexException) { primero = true; }
+                if (!primero)
+                {
+                    IntPtr abierta = FindWindow(null, "Mochicord");
+                    if (abierta != IntPtr.Zero) { ShowWindow(abierta, 9); SetForegroundWindow(abierta); }
+                    return;
+                }
+                bool instalada = Instalacion.EsEsta;
+                if (instalada) Instalacion.Limpiar();
+                var ventana = new Ventana(quitar ? Modo.Desinstalar : instalada ? Modo.Cambiar : Modo.Instalar, recien ? "instalado" : "info");
+                new Application().Run(ventana.W);
+                unico.ReleaseMutex();
+                if (ventana.Instalado) Process.Start(new ProcessStartInfo(Instalacion.Programa, "--recien") { UseShellExecute = false, WorkingDirectory = Rutas.Datos });
+                if (ventana.Desinstalado) Instalacion.Despedirse();
             }
         }
     }

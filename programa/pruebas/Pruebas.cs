@@ -210,10 +210,65 @@ namespace Mochicord
             Es(File.ReadAllText(D("launcher_settings.toml")), eleccion, "sigue elegido el mismo");
         }
 
+        static object Registrado(string nombre)
+        {
+            using (var clave = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(Instalacion.Registro)) return clave == null ? null : clave.GetValue(nombre);
+        }
+
+        static void InstalarYDesinstalar()
+        {
+            Nuevo(true);
+            Instalacion.Registro = @"Software\Mochicord-prueba-" + Guid.NewGuid().ToString("N");
+            Instalacion.Aqui = Path.Combine(raiz, "Descargas", "Mochicord.exe");
+            Instalacion.Escritorio = Path.Combine(raiz, "Escritorio ñ");
+            Instalacion.MenuInicio = Path.Combine(raiz, "Inicio");
+            string enEscritorio = Path.Combine(Instalacion.Escritorio, "Mochicord.lnk"), enInicio = Path.Combine(Instalacion.MenuInicio, "Mochicord.lnk");
+            Texto(Instalacion.Aqui, "v1");
+            try
+            {
+                Es(Instalacion.YaEsta, false, "todavía no está");
+                Instalacion.Instalar(true);
+                Es(File.ReadAllText(Instalacion.Programa), "v1", "programa copiado");
+                Es(File.Exists(enEscritorio) && File.Exists(enInicio), true, "accesos directos");
+                Es(Registrado("UninstallString"), "\"" + Instalacion.Programa + "\" --desinstalar", "sale en las aplicaciones de Windows");
+                Es(abiertos.Count, 0, "instalar no toca Discord");
+
+                // Actualizar con la ventana anterior todavía abierta.
+                Texto(Instalacion.Aqui, "v2");
+                using (new FileStream(Instalacion.Programa, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete)) Instalacion.Instalar(false);
+                Es(File.ReadAllText(Instalacion.Programa), "v2", "programa actualizado");
+                Es(File.Exists(enEscritorio), false, "sin acceso en el escritorio si no lo quiere");
+
+                Discords.Abrir(Lado.Normal, true);
+                Instalacion.Desinstalar(false);
+                Es(File.ReadAllText(D("app-1.0.10", "resources", "app.asar")), "vencord", "Discord como estaba");
+                Es(File.Exists(Instalacion.Programa) || File.Exists(enInicio) || Directory.Exists(Rutas.Programa), false, "sin programa ni accesos");
+                Es(Registrado("DisplayName"), null, "ya no sale en Windows");
+                Es(File.Exists(Rutas.AjustesNormal) && File.Exists(Rutas.AjustesPhoenix), true, "ajustes guardados");
+
+                Instalacion.Instalar(true);
+                Discords.Abrir(Lado.Phoenix, true);
+                Instalacion.Desinstalar(true);
+                Es(Directory.Exists(Path.Combine(Rutas.Roaming, "Mochicord")), false, "ajustes borrados si lo pide");
+                Es(Directory.GetFileSystemEntries(Rutas.Datos).Length, 0, "carpeta vacía");
+                Es(File.Exists(Path.Combine(Rutas.AjustesVencord, "settings.json")), true, "los de Vencord no se tocan");
+
+                Instalacion.Instalar(true);
+                Instalacion.Aqui = Instalacion.Programa;
+                Es(Instalacion.EsEsta, true, "se reconoce instalada");
+                Instalacion.Desinstalar(true);
+                Es(File.Exists(Instalacion.Programa), true, "abierta no se borra a sí misma");
+                Instalacion.Despedirse();
+                for (int i = 0; i < 100 && Directory.Exists(Rutas.Datos); i++) System.Threading.Thread.Sleep(100);
+                Es(Directory.Exists(Rutas.Datos), false, "se borra al cerrarse");
+            }
+            finally { Microsoft.Win32.Registry.CurrentUser.DeleteSubKeyTree(Instalacion.Registro, false); }
+        }
+
         static int Main()
         {
             Func<string, string, bool, string> anotar = (programa, argumentos, esperar) => { abiertos.Add(Path.GetFileName(programa) + "|" + argumentos + "|" + esperar); return null; };
-            foreach (Action prueba in new Action[] { IdaYVuelta, SinVencord, PluginRecienLlegado, Problemas, NoDejaSinDiscord })
+            foreach (Action prueba in new Action[] { IdaYVuelta, SinVencord, PluginRecienLlegado, Problemas, NoDejaSinDiscord, InstalarYDesinstalar })
             {
                 Discords.Arrancar = anotar;
                 Discords.Carga = Carga;
