@@ -1,3 +1,9 @@
+/*
+ * Mochicord
+ * Copyright (c) 2026 ccrccne
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+
 // One letter without accents, decoration (𝓼𝓸𝓻𝓽𝓮𝓸 → sorteo) or capitals.
 const normalize = (char: string) => char.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 

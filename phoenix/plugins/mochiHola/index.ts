@@ -8,7 +8,6 @@ definePlugin({
     description: "Shows a greeting when Mochicord connects.",
     authors: [{ name: "ccrccne" }],
     tags: ["Utility"],
-    enabledByDefault: true,
 
     gateway: {
         READY() {

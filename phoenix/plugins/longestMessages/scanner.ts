@@ -1,3 +1,9 @@
+/*
+ * Mochicord
+ * Copyright (c) 2026 ccrccne
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+
 // Reads old messages and remembers how far it got in each place, so the next time it only reads what is missing.
 // DMs and groups are read whole. In servers, Discord's search finds what you wrote and what mentions you.
 

@@ -1,3 +1,9 @@
+/*
+ * Mochicord
+ * Copyright (c) 2026 ccrccne
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+
 const translate = equicord.native.translate?.bind(equicord.native);
 
 /** `text` in Mochicord's language, from es.tsv, with each `{}` replaced by the next value. */

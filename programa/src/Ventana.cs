@@ -1,3 +1,4 @@
+// Mochicord. Copyright (C) 2026 ccrccne. SPDX-License-Identifier: GPL-3.0-or-later
 using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
@@ -52,6 +53,8 @@ namespace Mochicord
             { "falta-original", new[] { "Falta un archivo original de Discord, así que no quité nada. Reinstala Discord desde discord.com.", "An original Discord file is missing, so nothing was removed. Reinstall Discord from discord.com." } },
             { "error", new[] { "Algo falló: {0}", "Something went wrong: {0}" } },
             { "sin-mods", new[] { "Abrir sin Mochicord", "Open without Mochicord" } },
+            { "novedad", new[] { "Descargar la versión {0}", "Download version {0}" } },
+            { "autor", new[] { "Mochicord {0}, creado por {1}", "Mochicord {0}, made by {1}" } },
             { "desinstalar", new[] { "Desinstalar", "Uninstall" } },
             { "cancelar", new[] { "Cancelar", "Cancel" } },
             { "quitando", new[] { "Dejando Discord como estaba…", "Putting Discord back the way it was…" } },
@@ -83,6 +86,9 @@ namespace Mochicord
         Modo modo;
         string mensaje = "info", detalle;
         bool ocupado, mueve;
+        string nueva;
+        /// <summary>Las pruebas lo cambian para no usar internet.</summary>
+        public static Func<string> Buscar = Novedad.Buscar;
 
         T Pieza<T>(string nombre) where T : class { return (T)W.FindName(nombre); }
 
@@ -107,6 +113,12 @@ namespace Mochicord
             Pieza<Button>("AbrirPhoenix").Click += delegate { Abrir(Lado.Phoenix, true); };
             Pieza<Button>("SinMods").Click += delegate { Abrir(Discords.Elegido(), false); };
             Pieza<Button>("Idioma").Click += delegate { Textos.Es = !Textos.Es; Pintar(); };
+            Pieza<Button>("Novedad").Click += delegate { Process.Start(new ProcessStartInfo(Novedad.Pagina) { UseShellExecute = true }); };
+            W.Loaded += async delegate
+            {
+                nueva = await Task.Run(() => Buscar());
+                if (nueva != null) Pintar();
+            };
             Pieza<Button>("Quitar").Click += delegate { Pasar(Modo.Desinstalar); };
             Pieza<Button>("PanelNo").Click += delegate { if (abiertoParaQuitar) W.Close(); else Pasar(Modo.Cambiar); };
             Pieza<Button>("PanelSi").Click += delegate { Aceptar(); };
@@ -420,6 +432,9 @@ namespace Mochicord
                 Pieza<Button>(b).ToolTip = Textos.De(b.ToLowerInvariant());
                 System.Windows.Automation.AutomationProperties.SetName(Pieza<Button>(b), Textos.De(b.ToLowerInvariant()));
             }
+            Pieza<Button>("Novedad").Content = string.Format(Textos.De("novedad"), nueva);
+            Pieza<Button>("Novedad").Visibility = nueva == null ? Visibility.Collapsed : Visibility.Visible;
+            Pieza<TextBlock>("Autor").Text = string.Format(Textos.De("autor"), Instalacion.Version, Instalacion.Autor);
             foreach (string b in new[] { "SinMods", "Quitar", "PanelSi", "PanelNo" }) Pieza<Button>(b).IsEnabled = !ocupado;
             Pieza<Button>("SinMods").Content = Textos.De("sin-mods");
             Pieza<Button>("Quitar").Content = Textos.De("desinstalar");
@@ -479,9 +494,29 @@ namespace Mochicord
         [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr ventana);
         [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr ventana, int como);
 
+        /// <summary>Para instalar o quitar desde un comando: 0 si salió bien. El error queda en %TEMP%\mochicord-error.txt.</summary>
+        static int SinVentana(string[] opciones)
+        {
+            Func<string, bool> pide = o => Array.IndexOf(opciones, o) >= 0;
+            try
+            {
+                if (pide("--instalar")) Instalacion.Instalar(false);
+                if (pide("--normal")) Discords.Abrir(Lado.Normal, true);
+                if (pide("--phoenix")) Discords.Abrir(Lado.Phoenix, true);
+                if (pide("--desinstalar")) { Instalacion.Desinstalar(false); Instalacion.Despedirse(); }
+                return 0;
+            }
+            catch (Exception e)
+            {
+                File.WriteAllText(Path.Combine(Path.GetTempPath(), "mochicord-error.txt"), e.ToString());
+                return 1;
+            }
+        }
+
         [STAThread]
         static void Main(string[] opciones)
         {
+            if (Array.IndexOf(opciones, "--silencio") >= 0) { Environment.ExitCode = SinVentana(opciones); return; }
             bool quitar = Array.IndexOf(opciones, "--desinstalar") >= 0, recien = Array.IndexOf(opciones, "--recien") >= 0;
             using (var unico = new Mutex(false, "Mochicord-programa"))
             {

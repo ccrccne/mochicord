@@ -1,3 +1,9 @@
+/*
+ * Mochicord
+ * Copyright (c) 2026 ccrccne
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+
 // Guarda la última versión conocida de cada persona y apunta lo que cambia.
 // No depende de Discord, así que se puede probar por separado.
 

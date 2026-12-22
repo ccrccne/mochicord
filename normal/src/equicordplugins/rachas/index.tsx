@@ -1,3 +1,9 @@
+/*
+ * Mochicord
+ * Copyright (c) 2026 ccrccne
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+
 import * as DataStore from "@api/DataStore";
 import definePlugin from "@utils/types";
 import { Tooltip, useEffect, useReducer, UserStore } from "@webpack/common";

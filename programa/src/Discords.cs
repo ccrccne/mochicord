@@ -1,3 +1,4 @@
+// Mochicord. Copyright (C) 2026 ccrccne. SPDX-License-Identifier: GPL-3.0-or-later
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -72,6 +73,8 @@ namespace Mochicord
 
         static void Elegir(Lado lado)
         {
+            // Sin Phoenix ni archivo no hay nada que elegir: Windows ya abre el normal.
+            if (!File.Exists(ArchivoElegido) && Carpeta(Lado.Phoenix) == null) return;
             string linea = "distribution = \"" + (lado == Lado.Phoenix ? "phoenix" : "app") + "\"";
             string texto = File.Exists(ArchivoElegido) ? File.ReadAllText(ArchivoElegido) : "";
             var busca = new Regex("(?m)^[ \\t]*distribution[ \\t]*=[^\\r\\n]*");

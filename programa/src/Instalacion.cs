@@ -1,3 +1,4 @@
+// Mochicord. Copyright (C) 2026 ccrccne. SPDX-License-Identifier: GPL-3.0-or-later
 using System;
 using System.Diagnostics;
 using System.IO;
@@ -10,6 +11,7 @@ namespace Mochicord
     static class Instalacion
     {
         public const string Version = "1.0.0";
+        public const string Autor = "ccrccne";
 
         // Las pruebas los cambian para no tocar el Windows de verdad.
         public static string Aqui = Assembly.GetExecutingAssembly().Location;
@@ -44,7 +46,7 @@ namespace Mochicord
                 clave.SetValue("DisplayName", "Mochicord");
                 clave.SetValue("DisplayVersion", Version);
                 clave.SetValue("DisplayIcon", Programa);
-                clave.SetValue("Publisher", "ccrccne");
+                clave.SetValue("Publisher", Autor);
                 clave.SetValue("URLInfoAbout", "https://ccrccne.github.io/mochicord/");
                 clave.SetValue("InstallLocation", Rutas.Datos);
                 clave.SetValue("UninstallString", "\"" + Programa + "\" --desinstalar");

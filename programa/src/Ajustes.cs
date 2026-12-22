@@ -1,3 +1,4 @@
+// Mochicord. Copyright (C) 2026 ccrccne. SPDX-License-Identifier: GPL-3.0-or-later
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -34,19 +35,19 @@ namespace Mochicord
             else File.Move(nuevo, ruta);
         }
 
-        /// <summary>La primera vez trae los plugins y temas que ya se usaban en Vencord. Vencord queda igual.</summary>
-        public static bool TraerDeVencord()
+        /// <summary>La primera vez trae los plugins y temas que ya se usaban en Vencord o Equicord, que quedan igual.</summary>
+        public static bool TraerDeOtroMod()
         {
-            string origen = Path.Combine(Rutas.AjustesVencord, "settings.json");
-            if (File.Exists(Rutas.AjustesNormal) || !File.Exists(origen)) return false;
-            var datos = Leer(origen);
+            string mod = Rutas.OtroMod;
+            if (File.Exists(Rutas.AjustesNormal) || mod == null) return false;
+            var datos = Leer(Path.Combine(mod, "settings", "settings.json"));
             if (datos == null) return false;
             datos.Remove("cloud");
             string destino = Path.GetDirectoryName(Rutas.AjustesNormal);
             Directory.CreateDirectory(destino);
-            string css = Path.Combine(Rutas.AjustesVencord, "quickCss.css");
+            string css = Path.Combine(mod, "settings", "quickCss.css");
             if (File.Exists(css)) File.Copy(css, Path.Combine(destino, "quickCss.css"), true);
-            string temas = Path.Combine(Rutas.Roaming, "Vencord", "themes");
+            string temas = Path.Combine(mod, "themes");
             string temasDestino = Path.Combine(Rutas.Roaming, "Mochicord", "themes");
             Directory.CreateDirectory(temasDestino);
             if (Directory.Exists(temas))
@@ -94,7 +95,7 @@ namespace Mochicord
         /// </summary>
         public static int Sincronizar(Dictionary<string, object> compartidos)
         {
-            TraerDeVencord();
+            TraerDeOtroMod();
             var normal = Leer(Rutas.AjustesNormal);
             var phoenix = Leer(Rutas.AjustesPhoenix);
             if (normal == null && phoenix == null) return compartidos.Count;

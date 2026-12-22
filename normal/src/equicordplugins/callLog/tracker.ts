@@ -1,3 +1,9 @@
+/*
+ * Mochicord
+ * Copyright (c) 2026 ccrccne
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+
 // Lógica del registro de llamadas, sin nada de Discord: se puede probar sola.
 
 export interface VS {

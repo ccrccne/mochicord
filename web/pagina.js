@@ -14,7 +14,7 @@ const EN = {
     p3: "Can I remove it?", r3: "Yes. The “Remove Mochicord” button leaves both Discords as they were.",
     p4: "Does it use the plugins I have in Vencord?", r4: "Yes. The first time, it copies your plugins and their settings, and your Vencord is kept safe.",
     p5: "Is it in my language?", r5: "The app is in English and Spanish, and so are the menus in Phoenix.",
-    pie: "Mochicord is free software under the GPL-3.0 license. It is not affiliated with Discord Inc.", codigo: "Source code", reportar: "Report a problem",
+    pie: "© 2026 ccrccne. The code is free, under the GPL-3.0 license. The name and artwork are all rights reserved. Not affiliated with Discord Inc.", codigo: "Source code", reportar: "Report a problem",
 };
 /** How each home-made plugin looks in use, with made-up people. */
 const SAMPLES = {

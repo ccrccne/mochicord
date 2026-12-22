@@ -23,7 +23,7 @@ $carga = Join-Path $salida 'carga'
 if (Test-Path $carga) { Remove-Item -Recurse -Force $carga }
 New-Item -ItemType Directory -Force "$carga\normal", "$carga\phoenix" | Out-Null
 foreach ($n in 'patcher.js', 'preload.js', 'renderer.js', 'renderer.css', 'package.json', 'patcher.js.LEGAL.txt', 'renderer.js.LEGAL.txt') { Copy-Item "$raiz\normal\dist\desktop\$n" "$carga\normal" }
-Copy-Item "$raiz\LICENSE", "$raiz\normal\NOTICE" "$carga\normal"
+Copy-Item "$raiz\LICENSE", "$raiz\AUTHORS.md", "$raiz\normal\NOTICE" "$carga\normal"
 foreach ($n in 'mochicord.dll', 'mochicord-inject.exe', 'LICENSE', 'NOTICE') { Copy-Item (Join-Path $Phoenix $n) "$carga\phoenix" }
 node "$aqui\plugins.mjs" "$carga\plugins.json"
 if ($LASTEXITCODE -ne 0) { throw 'falló la lista de plugins' }

@@ -1,6 +1,6 @@
 /*
- * Vencord, a Discord client mod
- * Copyright (c) 2026 Vendicated and contributors
+ * Mochicord
+ * Copyright (c) 2026 ccrccne
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 

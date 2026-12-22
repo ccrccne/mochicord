@@ -1,3 +1,9 @@
+/*
+ * Mochicord
+ * Copyright (c) 2026 ccrccne
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+
 import { RestAPI } from "@api/RestAPI";
 import { GuildStore } from "@api/Stores";
 import { t } from "@utils/i18n";

@@ -38,7 +38,7 @@ These nine carry the slime badge inside Discord, and the plugin list has a filte
 
 Client mods are against Discord's terms of service. Use it at your own risk. Discord is a trademark of Discord Inc.
 
-License: [GPL-3.0 or later](LICENSE).
+Copyright © 2026 [ccrccne](https://github.com/ccrccne). The code is [GPL-3.0 or later](LICENSE). The Mochicord name and artwork are all rights reserved. See [authorship and license](AUTHORS.md).
 
 ## Español
 
@@ -76,4 +76,4 @@ Estos nueve llevan la insignia del slime dentro de Discord, y la lista de plugin
 
 Los mods van contra las condiciones de uso de Discord. Úsalo bajo tu responsabilidad. Discord es una marca de Discord Inc.
 
-Licencia: [GPL-3.0 o posterior](LICENSE).
+Copyright © 2026 [ccrccne](https://github.com/ccrccne). El código es [GPL-3.0 o posterior](LICENSE). El nombre Mochicord y sus dibujos tienen todos los derechos reservados. Ver [autoría y licencia](AUTHORS.md#autoría-y-licencia).

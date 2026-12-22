@@ -109,6 +109,8 @@ jobs:
               shell: bash
             - run: powershell -NoProfile -ExecutionPolicy Bypass -File programa/compilar.ps1 -Pruebas
             - run: powershell -NoProfile -ExecutionPolicy Bypass -File programa/compilar.ps1 -Phoenix fenix
+            # Una PC limpia, con el Discord que descarga cualquier persona.
+            - run: powershell -NoProfile -ExecutionPolicy Bypass -File programa/pruebas/pc-limpia.ps1
             - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
               with:
                   name: Mochicord

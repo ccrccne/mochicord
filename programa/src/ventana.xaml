@@ -150,9 +150,10 @@
         </StackPanel>
         <TextBlock x:Name="Estado" Canvas.Left="90" Canvas.Top="540" Width="680" Height="42" TextWrapping="Wrap" TextAlignment="Center" AutomationProperties.LiveSetting="Polite"/>
         <StackPanel Canvas.Top="592" Width="858" Orientation="Horizontal"><Grid Width="858"><StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-          <Button x:Name="SinMods" Style="{StaticResource Enlace}"/><Button x:Name="Quitar" Style="{StaticResource Enlace}"/>
+          <Button x:Name="Novedad" Style="{StaticResource Enlace}" Foreground="#FFC98F" Visibility="Collapsed"/><Button x:Name="SinMods" Style="{StaticResource Enlace}"/><Button x:Name="Quitar" Style="{StaticResource Enlace}"/>
         </StackPanel></Grid></StackPanel>
       </Canvas>
+      <TextBlock x:Name="Autor" Canvas.Left="20" Canvas.Top="615" FontSize="11" Foreground="#9C89C4"/>
       <Canvas x:Name="Panel" Visibility="Collapsed">
         <StackPanel Canvas.Left="130" Canvas.Top="438" Width="600">
           <TextBlock x:Name="PanelTitulo" FontSize="26" FontWeight="Bold" TextAlignment="Center"/>

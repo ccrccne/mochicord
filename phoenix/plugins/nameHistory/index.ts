@@ -1,3 +1,9 @@
+/*
+ * Mochicord
+ * Copyright (c) 2026 ccrccne
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+
 import * as DataStore from "@api/DataStore";
 import { GuildStore, MessageStore, RelationshipStore, UserStore } from "@api/Stores";
 import { t } from "@utils/i18n";

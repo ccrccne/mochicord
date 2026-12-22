@@ -1,3 +1,4 @@
+// Mochicord. Copyright (C) 2026 ccrccne. SPDX-License-Identifier: GPL-3.0-or-later
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -44,9 +45,9 @@ namespace Mochicord
             Texto(D("phoenix-2.0.6", "a-medias.tmp"), "");
             if (!conVencord) return;
             Texto(D("app-1.0.10", "resources", "app.asar"), "vencord");
-            Texto(Path.Combine(Rutas.AjustesVencord, "settings.json"),
+            Texto(Path.Combine(Rutas.Roaming, "Vencord", "settings", "settings.json"),
                 "{\"useQuickCss\":true,\"cloud\":{\"authenticated\":true},\"plugins\":{\"Uno\":{\"enabled\":true,\"texto\":\"café 🌟\",\"modo\":7},\"SoloNormal\":{\"enabled\":true}}}");
-            Texto(Path.Combine(Rutas.AjustesVencord, "quickCss.css"), "a{}");
+            Texto(Path.Combine(Rutas.Roaming, "Vencord", "settings", "quickCss.css"), "a{}");
         }
 
         static byte[] Carga()
@@ -89,7 +90,7 @@ namespace Mochicord
         static void IdaYVuelta()
         {
             Nuevo(true);
-            string vencord = File.ReadAllText(Path.Combine(Rutas.AjustesVencord, "settings.json"));
+            string vencord = File.ReadAllText(Path.Combine(Rutas.Roaming, "Vencord", "settings", "settings.json"));
             Es(Discords.VersionDe(Lado.Normal), "1.0.10", "versión normal");
             Es(Discords.VersionDe(Lado.Phoenix), "2.0.5", "una versión a medias no cuenta");
             Es(Discords.Elegido(), Lado.Phoenix, "elegido");
@@ -126,7 +127,7 @@ namespace Mochicord
 
             Discords.Abrir(Lado.Normal, false);
             Es(abiertos[abiertos.Count - 1], "Discord.exe|--vanilla|False", "abrir sin Mochicord");
-            Es(File.ReadAllText(Path.Combine(Rutas.AjustesVencord, "settings.json")), vencord, "Vencord intacto");
+            Es(File.ReadAllText(Path.Combine(Rutas.Roaming, "Vencord", "settings", "settings.json")), vencord, "Vencord intacto");
             abiertos.Clear();
             Discords.Abrir(Lado.Phoenix, false);
             Es(string.Join(",", abiertos), "mochicord-inject.exe|--uninstall|True,Discord.exe||False", "phoenix sin Mochicord");
@@ -210,6 +211,31 @@ namespace Mochicord
             Es(File.ReadAllText(D("launcher_settings.toml")), eleccion, "sigue elegido el mismo");
         }
 
+        static void OtraPersona()
+        {
+            // Solo tiene el Discord normal, sin Phoenix, sin el archivo que elige entre los dos y con Equicord.
+            Nuevo(false);
+            Directory.Delete(D("phoenix-2.0.5"), true); Directory.Delete(D("phoenix-2.0.6"), true);
+            File.Delete(D("launcher_settings.toml")); File.Delete(D("Discord.exe"));
+            string mod = Path.Combine(Rutas.Roaming, "Equicord");
+            Texto(Path.Combine(mod, "settings", "settings.json"), "{\"plugins\":{\"Uno\":{\"enabled\":true}}}");
+            Texto(Path.Combine(mod, "themes", "cielo.css"), "b{}");
+            Es(Discords.VersionDe(Lado.Phoenix), null, "sin Phoenix");
+            Discords.Abrir(Lado.Normal, true);
+            Es(File.Exists(D("launcher_settings.toml")), false, "no crea archivos de Phoenix");
+            Es(((Dictionary<string, object>)Ajustes.Leer(Rutas.AjustesNormal)["plugins"]).ContainsKey("Uno"), true, "plugins de Equicord");
+            Es(File.Exists(Path.Combine(Rutas.Roaming, "Mochicord", "themes", "cielo.css")), true, "temas de Equicord");
+            Discords.Quitar();
+            Es(File.ReadAllText(D("app-1.0.10", "resources", "app.asar")), "original", "Discord como estaba");
+        }
+
+        static void VersionNueva()
+        {
+            Es(Novedad.Leer("{\"tag_name\":\"v1.10.0\"}", "1.9.0"), "1.10.0", "más nueva");
+            Es(Novedad.Leer("{\"tag_name\":\"v1.0.0\"}", "1.0.0"), null, "la misma");
+            Es(Novedad.Leer("{\"message\":\"Not Found\"}", "1.0.0"), null, "sin versiones");
+        }
+
         static object Registrado(string nombre)
         {
             using (var clave = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(Instalacion.Registro)) return clave == null ? null : clave.GetValue(nombre);
@@ -251,7 +277,7 @@ namespace Mochicord
                 Instalacion.Desinstalar(true);
                 Es(Directory.Exists(Path.Combine(Rutas.Roaming, "Mochicord")), false, "ajustes borrados si lo pide");
                 Es(Directory.GetFileSystemEntries(Rutas.Datos).Length, 0, "carpeta vacía");
-                Es(File.Exists(Path.Combine(Rutas.AjustesVencord, "settings.json")), true, "los de Vencord no se tocan");
+                Es(File.Exists(Path.Combine(Rutas.Roaming, "Vencord", "settings", "settings.json")), true, "los de Vencord no se tocan");
 
                 Instalacion.Instalar(true);
                 Instalacion.Aqui = Instalacion.Programa;
@@ -268,7 +294,7 @@ namespace Mochicord
         static int Main()
         {
             Func<string, string, bool, string> anotar = (programa, argumentos, esperar) => { abiertos.Add(Path.GetFileName(programa) + "|" + argumentos + "|" + esperar); return null; };
-            foreach (Action prueba in new Action[] { IdaYVuelta, SinVencord, PluginRecienLlegado, Problemas, NoDejaSinDiscord, InstalarYDesinstalar })
+            foreach (Action prueba in new Action[] { IdaYVuelta, SinVencord, PluginRecienLlegado, Problemas, NoDejaSinDiscord, OtraPersona, VersionNueva, InstalarYDesinstalar })
             {
                 Discords.Arrancar = anotar;
                 Discords.Carga = Carga;

@@ -1,3 +1,9 @@
+/*
+ * Mochicord
+ * Copyright (c) 2026 ccrccne
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+
 import { findOption, generateId } from "@api/Commands";
 import { RestAPI } from "@api/RestAPI";
 import { DraftType, UploadAttachmentStore, UserStore } from "@api/Stores";
