@@ -3263,6 +3263,7 @@ fn scheduled_messages_better_sessions_and_status_while_active_drive_rest_and_tim
             text,
         })
     }));
+    crate::api::state::ingest("READY", r#"{"user":{"id":"100"}}"#);
     settings_model::set("plugins.BetterSessions.backgroundCheck", true);
     rig.builtin("BetterSessions");
     rig.pump();
@@ -4662,11 +4663,11 @@ fn batch4_gateway_rewriters_permissions_polls_pronouns_platforms_and_media() {
     let mut stored: Value = serde_json::from_str(&msg).unwrap();
     stored["id"] = json!("4");
     stored["channel_id"] = json!("1");
-    crate::api::state::ingest("MESSAGE_CREATE", &stored.to_string());
     crate::api::state::ingest(
         "READY",
         r#"{"user":{"id":"100"},"users":[{"id":"200","username":"alex"}]}"#,
     );
+    crate::api::state::ingest("MESSAGE_CREATE", &stored.to_string());
     let shown = || {
         use crate::plugin_api::{extensions, message_accessories as accessories};
         let factories = extensions::visible_for_slot(accessories::DECORATION);
@@ -4684,7 +4685,10 @@ fn batch4_gateway_rewriters_permissions_polls_pronouns_platforms_and_media() {
     rig.pump();
     for node in shown() {
         let node = node.expect("PlatformIndicators drew nothing").to_string();
-        assert!(node.contains("Laptop.svg") && node.contains("MobilePhone.svg"), "{node}");
+        assert!(
+            node.contains("Laptop.svg") && node.contains("MobilePhone.svg"),
+            "{node}"
+        );
     }
 
     for p in [
@@ -6832,8 +6836,7 @@ fn batch6_message_mutator_and_decoder_plugins() {
     assert_eq!(sv["embeds"], json!([]));
 
     // EditUsers rewrites incoming MESSAGE_CREATE author name & member nick
-    rig.ui_action("EditUsers", "userOverridesEditor", "set-user-id", Some("200"));
-    rig.ui_action("EditUsers", "userOverridesEditor", "set-username", Some("CustomBob"));
+    settings_model::put("plugins.EditUsers.users", json!({ "200": { "username": "CustomBob" } }));
     let Some(Verdict::Replace(renamed)) = rig.before(
         "MESSAGE_CREATE",
         r#"{"id":"m-bob","channel_id":"c1","author":{"id":"200","username":"bob","global_name":"Bob"},"member":{"nick":"OldNick"},"content":"hi"}"#,
@@ -6843,6 +6846,7 @@ fn batch6_message_mutator_and_decoder_plugins() {
     let rv: Value = serde_json::from_str(&renamed).unwrap();
     assert_eq!(rv["author"]["global_name"], "CustomBob");
     assert_eq!(rv["member"]["nick"], "CustomBob");
+    settings_model::put("plugins.EditUsers.users", json!({}));
 
     crate::api::state::reset();
 }
