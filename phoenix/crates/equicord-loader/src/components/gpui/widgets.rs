@@ -981,7 +981,7 @@ impl Gpui {
             (Some(_), picked) => {
                 let joined = picked
                     .iter()
-                    .map(|choice| crate::i18n::tr_static(choice.label))
+                    .map(|choice| crate::i18n::tr(choice.label))
                     .collect::<Vec<_>>()
                     .join(", ");
                 self.text(&joined, 14.0, 0.0, TEXT)
