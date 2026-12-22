@@ -11971,3 +11971,36 @@ fn who_reacted_asks_once_and_follows_new_reactions() {
     assert_eq!(asked.lock().unwrap().len(), 1);
     crate::api::state::reset();
 }
+
+#[test]
+fn more_quick_reactions_offers_the_ones_you_use_first() {
+    let mut rig = Rig::new();
+    crate::api::state::reset();
+    crate::api::state::ingest(
+        "READY",
+        &json!({ "user": { "id": "100", "username": "me" }, "guilds": [] }).to_string(),
+    );
+    let recorded = rig.record_rest();
+    rig.builtin("MoreQuickReactions");
+    rig.pump();
+    for user in ["100", "200"] {
+        let name = if user == "100" { "mochi" } else { "other" };
+        let reaction = json!({
+            "channel_id": "1", "message_id": "2", "user_id": user, "emoji": { "id": "55", "name": name },
+        });
+        rig.after("MESSAGE_REACTION_ADD", &reaction.to_string());
+    }
+    rig.pump();
+    let menu = json!({
+        "navId": "message", "navIds": ["message"], "channelId": "1", "messageId": "2",
+        "children": [[{ "id": "reply", "native": true }]],
+    });
+    let Some(Verdict::Replace(rows)) = rig.before("equicord:context-menu-patch", &menu.to_string()) else {
+        panic!("the menu was not changed");
+    };
+    let mochi = rows.find("more-quick-reactions-mochi:55").expect("your own emoji");
+    let starter = rows.find("more-quick-reactions-\u{1f44d}").expect("a starter");
+    assert!(mochi < starter && !rows.contains("other"), "{rows}");
+    assert!(recorded.lock().unwrap().is_empty());
+    crate::api::state::reset();
+}
