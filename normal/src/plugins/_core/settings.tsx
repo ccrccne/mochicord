@@ -5,7 +5,7 @@
  */
 
 import { definePluginSettings } from "@api/Settings";
-import { BackupRestoreIcon, LogIcon, MainSettingsIcon, PaintbrushIcon, PatchHelperIcon, PluginsIcon, UpdaterIcon } from "@components/Icons";
+import { BackupRestoreIcon, LogIcon, MochicordIcon, PaintbrushIcon, PatchHelperIcon, PluginsIcon, UpdaterIcon } from "@components/Icons";
 import {
     BackupAndRestoreTab,
     ChangelogTab,
@@ -188,7 +188,7 @@ export default definePlugin({
                 title: "Mochicord",
                 panelTitle: "Mochicord Settings",
                 Component: VencordTab,
-                Icon: MainSettingsIcon
+                Icon: MochicordIcon
             }),
             buildEntry({
                 key: "equicord_plugins",

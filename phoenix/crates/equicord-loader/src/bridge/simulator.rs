@@ -632,10 +632,11 @@ fn phoenix_mirror_all_55_plugins_coexist_in_full_discord_session() {
     assert_eq!(enriched.data()["embeds"][0]["title"], "Clean DeArrow Title");
     assert_eq!(enriched.data()["sticker_items"].as_array().unwrap().len(), 1);
     assert_eq!(enriched.data()["sticker_items"][0]["id"], "777");
+    // The notice about the blocked sticker sits under the message, whose text stays as it was.
+    assert_eq!(enriched.data()["content"], "check this out");
     assert!(
-        enriched.data()["content"]
-            .as_str()
-            .unwrap()
+        crate::plugin_api::extensions::list(Some("message_accessory"), None)
+            .to_string()
             .contains("Blocked Sticker. ID: 666")
     );
 

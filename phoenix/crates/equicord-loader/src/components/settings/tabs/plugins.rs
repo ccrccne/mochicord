@@ -53,6 +53,7 @@ const SHOW_ALL: &str = "show-all";
 const SHOW_ENABLED: &str = "show-enabled";
 const SHOW_DISABLED: &str = "show-disabled";
 const SHOW_FAVORITES: &str = "show-favorites";
+const SHOW_MOCHICORD: &str = "show-mochicord";
 const SHOW_USERPLUGINS: &str = "show-userplugins";
 const FAVORITES_KEY: &str = "plugins.favorites";
 
@@ -70,7 +71,7 @@ const RESET_MODAL_ASK: Ask = Ask {
     action: reset_modal_plugin,
 };
 
-const STATUSES: [Choice; 5] = [
+const STATUSES: [Choice; 6] = [
     Choice {
         label: "Show All",
         value: SHOW_ALL,
@@ -89,6 +90,11 @@ const STATUSES: [Choice; 5] = [
     Choice {
         label: "Show Favorites",
         value: SHOW_FAVORITES,
+        icon: None,
+    },
+    Choice {
+        label: "Show Mochicord",
+        value: SHOW_MOCHICORD,
         icon: None,
     },
     Choice {
@@ -519,6 +525,11 @@ struct CardMeta {
 static CARD_META_CACHE: RwLock<Option<HashMap<usize, &'static CardMeta>>> = RwLock::new(None);
 static TAG_CHOICES_CACHE: RwLock<(usize, &'static [Choice])> = RwLock::new((0, &[]));
 
+/// Whether the plugin was made for Mochicord.
+fn made_here(plugin: &Plugin) -> bool {
+    !plugin.userplugin && plugin.authors.iter().any(|author| author.name == "ccrccne")
+}
+
 fn build_card_meta(plugin: &'static Plugin) -> &'static CardMeta {
     let acronym: String = plugin
         .name
@@ -529,6 +540,8 @@ fn build_card_meta(plugin: &'static Plugin) -> &'static CardMeta {
     #[cfg(any(windows, target_os = "macos"))]
     let source_badge = if plugin.userplugin {
         artwork::USERPLUGIN_BADGE
+    } else if made_here(plugin) {
+        artwork::MOCHICORD_BADGE
     } else if plugin.modified {
         artwork::MODIFIED_BADGE
     } else if plugin.vencord {
@@ -837,6 +850,7 @@ fn shown(plugin: &Plugin, enabled: bool, search: &str, status: &str, tags: &[&st
         SHOW_ENABLED => enabled,
         SHOW_DISABLED => !enabled,
         SHOW_FAVORITES => is_favorite(plugin.name),
+        SHOW_MOCHICORD => made_here(plugin),
         SHOW_USERPLUGINS => plugin.userplugin,
         _ => true,
     };
@@ -871,6 +885,7 @@ fn shown_fast(
         SHOW_ENABLED => enabled,
         SHOW_DISABLED => !enabled,
         SHOW_FAVORITES => favs.contains(plugin.name),
+        SHOW_MOCHICORD => made_here(plugin),
         SHOW_USERPLUGINS => plugin.userplugin,
         _ => true,
     };
@@ -2322,7 +2337,7 @@ pub fn render(g: &Gpui) -> Div {
     ) {
         filters = g.child(filters, input);
     }
-    let statuses = &STATUSES[..if user > 0 { 5 } else { 4 }];
+    let statuses = &STATUSES[..if user > 0 { 6 } else { 5 }];
     let tags = cached_tags(&plugins);
     let controls = halves(
         g,
@@ -2500,6 +2515,12 @@ mod tests {
         assert!(!shown(&PLUGIN, false, "", SHOW_ENABLED, &[]));
         assert!(shown(&PLUGIN, false, "", SHOW_DISABLED, &[]));
         assert!(!shown(&PLUGIN, true, "", SHOW_DISABLED, &[]));
+        let ours = Plugin {
+            authors: &[crate::plugins::Dev { name: "ccrccne", id: 0 }],
+            ..PLUGIN
+        };
+        assert!(!shown(&PLUGIN, true, "", SHOW_MOCHICORD, &[]));
+        assert!(shown(&ours, false, "", SHOW_MOCHICORD, &[]));
         assert!(!shown(&PLUGIN, true, "", SHOW_USERPLUGINS, &[]));
         assert!(shown(&user, false, "", SHOW_USERPLUGINS, &[]));
         assert!(shown(&PLUGIN, true, "", SHOW_ALL, &["Servers"]));

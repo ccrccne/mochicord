@@ -65,8 +65,14 @@ mod windows {
         fn GdipDeleteGraphics(graphics: *mut c_void) -> i32;
         fn GdipSetInterpolationMode(graphics: *mut c_void, mode: i32) -> i32;
         fn GdipSetPixelOffsetMode(graphics: *mut c_void, mode: i32) -> i32;
-        fn GdipDrawImageRectI(graphics: *mut c_void, image: *mut c_void, x: i32, y: i32, width: i32, height: i32)
-        -> i32;
+        fn GdipDrawImageRectI(
+            graphics: *mut c_void,
+            image: *mut c_void,
+            x: i32,
+            y: i32,
+            width: i32,
+            height: i32,
+        ) -> i32;
         fn GdipInitializePalette(
             palette: *mut Palette,
             kind: i32,

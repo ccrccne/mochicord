@@ -16,6 +16,8 @@ pub const RESTART: &str = "equicord/settings/restart.svg";
 pub const FOLDER: &str = "equicord/settings/folder.svg";
 pub const GITHUB: &str = "equicord/settings/github.svg";
 pub const VENCORD_BADGE: &str = "equicord/settings/vencord-badge.png";
+pub const MOCHICORD: &str = "equicord/settings/mochicord.svg";
+pub const MOCHICORD_BADGE: &str = "equicord/settings/mochicord-badge.png";
 pub const EQUICORD_BADGE: &str = "equicord/settings/equicord-badge.png";
 pub const MODIFIED_BADGE: &str = "equicord/settings/modified-badge.png";
 pub const USERPLUGIN_BADGE: &str = "equicord/settings/userplugin-badge.png";
@@ -24,7 +26,7 @@ pub const PAINTBRUSH: &str = "equicord/settings/paintbrush.svg";
 pub const GAME_CONTROLLER: &str = "equicord/user-area/game-controller.svg";
 pub const GAME_CONTROLLER_SLASH: &str = "equicord/user-area/game-controller-slash.svg";
 // Equicord SpecialCard artwork from sticker 1311070116305436712, wrapped for GPUI.
-static ASSETS: [(&str, &[u8]); 17] = [
+static ASSETS: [(&str, &[u8]); 19] = [
     ("equicord/ghost.svg", include_bytes!("../assets/ghost.svg")),
     (DONATIONS, include_bytes!("../assets/donation-pattern.svg")),
     (CONTRIBUTIONS, include_bytes!("../assets/contribution-pattern.svg")),
@@ -35,6 +37,8 @@ static ASSETS: [(&str, &[u8]); 17] = [
     (FOLDER, include_bytes!("../assets/folder-icon.svg")),
     (GITHUB, include_bytes!("../assets/github-icon.svg")),
     (VENCORD_BADGE, include_bytes!("../assets/vencord-badge.png")),
+    (MOCHICORD, include_bytes!("../assets/mochicord-icon.svg")),
+    (MOCHICORD_BADGE, include_bytes!("../assets/mochicord-badge.png")),
     (EQUICORD_BADGE, include_bytes!("../assets/equicord-badge.png")),
     (MODIFIED_BADGE, include_bytes!("../assets/modified-badge.png")),
     (USERPLUGIN_BADGE, include_bytes!("../assets/userplugin-badge.png")),

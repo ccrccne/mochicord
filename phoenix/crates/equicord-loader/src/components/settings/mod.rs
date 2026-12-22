@@ -9,7 +9,7 @@ use core::sync::atomic::{AtomicBool, AtomicU32, AtomicUsize, Ordering};
 use std::sync::{Mutex, OnceLock};
 use std::thread::ThreadId;
 
-use crate::components::gpui;
+use crate::components::{artwork, gpui};
 use crate::utils::arguments;
 use crate::utils::arm64::{self, Ins};
 use crate::utils::hook::Hook;
@@ -134,7 +134,7 @@ const EQ_ID: &str = "DESKTOP_EQUICORD_SECTION";
 const EQ_NAME: &str = "Mochicord Settings";
 const FIRST_PAGE: u8 = 31;
 const PAGE_LABELS: [(&str, &str, &str); 8] = [
-    ("Mochicord", "DESKTOP_EQUICORD", "icons/Settings.svg"),
+    ("Mochicord", "DESKTOP_EQUICORD", artwork::MOCHICORD),
     ("Plugins", "DESKTOP_EQUICORD_PLUGINS", "icons/PuzzlePiece.svg"),
     ("Themes", "DESKTOP_EQUICORD_THEMES", "icons/PaintPalette.svg"),
     ("Updater", "DESKTOP_EQUICORD_UPDATER", "icons/Download.svg"),

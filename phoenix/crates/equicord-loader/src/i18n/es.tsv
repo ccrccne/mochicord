@@ -638,6 +638,7 @@ Show Disabled	Mostrar desactivados
 Show Enabled	Mostrar activados
 Show Favorites	Mostrar favoritos
 Show Logs	Mostrar registros
+Show Mochicord	Mostrar los de Mochicord
 Show Plugin Menu	Mostrar menú de plugins
 Show UserPlugins	Mostrar plugins propios
 Show a notification for each alert	Mostrar una notificación por cada aviso
@@ -651,6 +652,7 @@ Show less	Ver menos
 Show off songs on your profile	Muestra canciones en tu perfil
 Show tooltips for tone indicators like /srs, /gen, etc. in sent messages.	Explica los indicadores de tono, como /srs o /gen, al pasar el cursor.
 Shows a greeting when Mochicord connects.	Muestra un saludo cuando Mochicord se conecta.
+Shows a star with the days in a row you and a friend have been writing to each other in private.	Muestra una estrellita con los días seguidos que llevas hablando por privado con alguien.
 Shows a streak next to a user when you exchange DMs with them on consecutive days.	Muestra una racha con las personas con las que hablas por privado días seguidos.
 Shows a timestamp on replied-message previews	Muestra la hora en la vista previa de las respuestas
 Shows a user's highest role next to their name in chat messages. Hide/show specific roles in their context menu (right-click).	Muestra el rol más alto junto al nombre en el chat. Elige qué roles mostrar con clic derecho.
@@ -846,6 +848,8 @@ you	tú
 {} h ago	hace {} h
 {} joined a call	{} entró a una llamada
 {} min ago	hace {} min
+{}-day streak. Write to each other today to keep it!	Racha de {} días. ¡Escríbanse hoy para no perderla!
+{}-day streak: you both wrote on each of these days	Racha de {} días: los dos se escribieron todos estos días
 • Plugin Settings & Enabled Plugins\n• Mochicord Client Preferences, QuickCSS & Plugin Data (All Settings)	• Ajustes de plugins y plugins activados\n• Preferencias de Mochicord, QuickCSS y datos de plugins (todos los ajustes)
 ★ Favorited	★ Favorito
 ☆ Pin to Favorites	☆ Añadir a favoritos

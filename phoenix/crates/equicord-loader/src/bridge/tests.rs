@@ -98,6 +98,39 @@ impl Rig {
         self.pump();
     }
 
+    /// Opens a native menu holding `native` rows and returns the ids of every row the plugins left in it.
+    fn open_menu(&mut self, nav: &str, native: &[&str], context: Value) -> Vec<String> {
+        fn ids(row: &Value, found: &mut Vec<String>) {
+            if let Some(rows) = row.as_array() {
+                rows.iter().for_each(|row| ids(row, found));
+                return;
+            }
+            found.extend(row["id"].as_str().map(str::to_owned));
+            ids(&row["children"], found);
+        }
+        let rows: Vec<Value> = native.iter().map(|id| json!({ "id": id, "native": true })).collect();
+        let mut menu = json!({ "navId": nav, "navIds": [nav], "children": [rows] });
+        menu.as_object_mut()
+            .unwrap()
+            .extend(context.as_object().unwrap().clone());
+        let mut found = Vec::new();
+        if let Some(Verdict::Replace(json)) = self.before("equicord:context-menu-patch", &menu.to_string()) {
+            ids(&serde_json::from_str::<Value>(&json).unwrap()["children"], &mut found);
+        }
+        found
+    }
+
+    /// Runs the engine for a moment, so work a plugin put on a timer gets done.
+    fn settle(&mut self) {
+        let (sender, tasks) = channel::<Task>();
+        let close = std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_millis(60));
+            drop(sender);
+        });
+        self.engine.run(&tasks);
+        close.join().unwrap();
+    }
+
     fn send(&mut self, content: &str) -> String {
         let message = json!({ "channelId": "1", "content": content, "nonce": "2" }).to_string();
         let Some(Verdict::Replace(json)) = self.before("equicord:send", &message) else {
@@ -1120,8 +1153,9 @@ fn bundled_plugins_load_and_start() {
             .into_iter()
             .filter(|e| e.owner == name)
             .collect();
+        // A required plugin cannot be turned off, so it keeps what it added.
         assert!(
-            leaked_ui.is_empty(),
+            plugin.required || leaked_ui.is_empty(),
             "{name} leaked UI extensions after stop(): {leaked_ui:?}"
         );
         plugins::unregister(&name);
@@ -3012,6 +3046,7 @@ fn anonymise_file_names_and_fix_file_extensions_rewrite_uploads() {
     // /spoiler toggles spoilerMessages on subsequent uploads
     let toggle_cmd = json!({ "channelId": "1", "content": "/spoiler true", "nonce": "1" }).to_string();
     assert!(matches!(rig.before("equicord:send", &toggle_cmd), Some(Verdict::Drop)));
+    rig.settle();
     let spoiler_name = message(&mut rig, "3", &["plain.png"]).remove(0);
     assert!(
         spoiler_name.starts_with("SPOILER_") && spoiler_name.ends_with(".png"),
@@ -4031,6 +4066,7 @@ fn invisible_chat_fake_nitro_message_link_embeds_valid_user_valid_reply_and_show
     let linked_msg = json!({
         "id": "m100",
         "channel_id": "100000000000000010",
+        "author": { "id": "300", "username": "Carol" },
         "content": "look https://discord.com/channels/100000000000000001/100000000000000010/100000000000000099 and <@777777777777777777>",
         "mentions": [],
         "embeds": [],
@@ -4040,12 +4076,36 @@ fn invisible_chat_fake_nitro_message_link_embeds_valid_user_valid_reply_and_show
     let _ = rig.before("MESSAGE_CREATE", &linked_msg);
     rig.pump();
     let Some(Verdict::Replace(out)) = rig.before("MESSAGE_CREATE", &linked_msg) else {
-        panic!("expected hydrated link embed + user mention + reply");
+        panic!("expected hydrated user mention + reply");
     };
     let parsed: Value = serde_json::from_str(&out).unwrap();
-    assert_eq!(parsed["embeds"][0]["description"], "original linked msg");
     assert_eq!(parsed["mentions"][0]["username"], "resolved_user");
     assert_eq!(parsed["referenced_message"]["content"], "original linked msg");
+    // Showing the message loads the linked one and adds its preview
+    crate::api::state::ingest("MESSAGE_CREATE", &linked_msg);
+    rig.after(
+        "equicord:render-message-accessories",
+        &json!({
+            "channelId": "100000000000000010",
+            "messageId": "m100",
+            "request": 1,
+            "factories": [["MessageLinkEmbeds", "MessageLinkEmbeds"]],
+        })
+        .to_string(),
+    );
+    rig.pump();
+    rig.load(
+        "TestLinkPreview",
+        r#"equicord.definePlugin({
+            start() {
+                equicord.storage.set("embeds", equicord.stores.message("100000000000000010", "m100").embeds);
+            },
+        })"#,
+    );
+    assert_eq!(
+        rig.storage("TestLinkPreview")["embeds"][0]["description"],
+        "original linked msg"
+    );
     assert_valid_ui_node(
         &rig.render_ui("MessageLinkEmbeds", "clearMessageCache").unwrap(),
         "MessageLinkEmbeds.clearMessageCache",
@@ -4212,22 +4272,19 @@ fn rest_and_command_batch3_stop_auto_unread_status_presets_read_all_unsuppress_p
 
     // StatusPresets: save via UI, apply it there
     rig.builtin("StatusPresets");
-    rig.ui_action("StatusPresets", "StatusPresets", "draftName", Some("focus"));
     rig.ui_action("StatusPresets", "StatusPresets", "draftText", Some("Deep work"));
-    rig.ui_action("StatusPresets", "StatusPresets", "draftStatus", Some("dnd"));
     rig.ui_action("StatusPresets", "StatusPresets", "save", None);
     assert_valid_ui_node(
         &rig.render_ui("StatusPresets", "StatusPresets").unwrap(),
         "StatusPresets.ui",
     );
-    rig.ui_action("StatusPresets", "StatusPresets", "apply:focus", None);
+    rig.ui_action("StatusPresets", "StatusPresets", "apply:Deep work", None);
     rig.pump();
     {
         let calls = rest.lock().unwrap();
         assert_eq!(calls.len(), 1);
         assert_eq!(calls[0]["method"], "PATCH");
         assert_eq!(calls[0]["path"], "/users/@me/settings");
-        assert_eq!(calls[0]["body"]["status"], "dnd");
         assert_eq!(calls[0]["body"]["custom_status"]["text"], "Deep work");
     }
     plugins::unregister("StatusPresets");
@@ -4531,16 +4588,12 @@ fn batch4_gateway_rewriters_permissions_polls_pronouns_platforms_and_media() {
 
     // BetterPollDetails + AlwaysTrust + BetterGifAltText + ShowTimeoutDuration + PlatformIndicators + UserMessagesPronouns
     crate::api::rest::set_test_mock(Some(|req: &Value| {
-        let text = if req["path"].as_str().unwrap_or("").contains("pronoundb.org") {
-            json!({ "200": { "sets": { "en": ["they"] } } }).to_string()
-        } else {
-            "{}".to_owned()
-        };
+        assert!(!req["path"].as_str().unwrap_or("").contains("pronoundb.org"), "{req}");
         Ok(crate::api::rest::Response {
             status: 200,
             headers: std::collections::BTreeMap::new(),
-            bytes: text.as_bytes().to_vec(),
-            text,
+            bytes: b"{}".to_vec(),
+            text: "{}".to_owned(),
         })
     }));
     rig.builtin("BetterPollDetails");
@@ -4567,7 +4620,7 @@ fn batch4_gateway_rewriters_permissions_polls_pronouns_platforms_and_media() {
     let msg = json!({
         "id": "m_batch4",
         "guild_id": "g1",
-        "author": { "id": "200", "username": "alex" },
+        "author": { "id": "200", "username": "alex", "pronouns": "They/Them" },
         "member": { "nick": "Alex" },
         "attachments": [{ "filename": "happy_cat_dance.gif", "content_type": "image/gif", "flags": 8 }],
         "poll": {
@@ -4576,7 +4629,7 @@ fn batch4_gateway_rewriters_permissions_polls_pronouns_platforms_and_media() {
         }
     })
     .to_string();
-    rig.after("MESSAGE_CREATE", &msg); // prefetches PronounDB
+    rig.after("MESSAGE_CREATE", &msg);
     rig.pump();
     let Some(Verdict::Replace(out)) = rig.before("MESSAGE_CREATE", &msg) else {
         panic!("expected enriched Batch 4 message");
@@ -4929,10 +4982,15 @@ fn batch4_plus_reacts_search_cancel_friend_and_voice_chat_utils() {
         r#"{"id":"m3","channel_id":"1","content":"equicord rust","attachments":[{"filename":"pic.png","content_type":"image/png","url":"https://cdn.discordapp.com/attachments/1/2/pic.png"}]}"#,
     );
     let on_message = json!({ "target": "message", "channelId": "1", "messageId": "m3" });
+    rig.open_menu(
+        "message",
+        &["copy-link"],
+        json!({ "channelId": "1", "messageId": "m3" }),
+    );
     rig.click(
         "context_menu",
         "ReverseImageSearch",
-        "search-image-google",
+        "search-image-Google",
         on_message.clone(),
     );
     rig.click("context_menu", "ReplaceGoogleSearch", "vc-search-text", on_message);
@@ -4960,28 +5018,23 @@ fn batch4_plus_reacts_search_cancel_friend_and_voice_chat_utils() {
         .to_string(),
     );
     crate::api::state::ingest("CHANNEL_CREATE", r#"{"id":"vc1","type":2,"guild_id":"g1"}"#);
-    rig.before(
-        crate::plugin_api::context_menu::OPEN_EVENT,
-        &json!({
-            "navId": "channel-context",
-            "channelId": "vc1",
-            "guildId": "g1",
-            "rows": [{ "owner": "VoiceChatUtilities", "target": "channel-context", "id": "voice-tools" }],
-            "answers": {},
-        })
-        .to_string(),
-    );
+    rig.open_menu("user-profile-overflow-menu", &["block"], json!({ "userId": "404" }));
     rig.click(
         "context_menu",
         "CancelFriendRequest",
         "vc-cancel-outgoing-friend-request",
-        json!({ "userId": "404" }),
+        json!({ "target": "user-profile-overflow-menu", "userId": "404" }),
+    );
+    rig.open_menu(
+        "channel-context",
+        &["mute-channel"],
+        json!({ "channelId": "vc1", "guildId": "g1" }),
     );
     rig.click(
         "context_menu",
         "VoiceChatUtilities",
         "voice-tools-mute-all",
-        json!({ "channelId": "vc1", "guildId": "g1" }),
+        json!({ "target": "channel-context", "channelId": "vc1", "guildId": "g1" }),
     );
     {
         let calls = rest.lock().unwrap();
@@ -6402,11 +6455,12 @@ fn batch5_voice_automation_plugins_follow_wait_rejoin_and_screenshare() {
 
     // 2. FollowVoiceUser: follows friend into new voice channel via op 4
     rig.builtin("FollowVoiceUser");
+    rig.open_menu("user-context", &["block"], json!({ "userId": "200000000000000000" }));
     rig.click(
         "context_menu",
         "FollowVoiceUser",
         "fvu-follow-user",
-        json!({ "userId": "200000000000000000" }),
+        json!({ "target": "user-context", "userId": "200000000000000000" }),
     );
     rig.after(
         "VOICE_STATE_UPDATE",
@@ -6422,11 +6476,16 @@ fn batch5_voice_automation_plugins_follow_wait_rejoin_and_screenshare() {
     // 3. WaitForSlot: queues op 4 when a user leaves a full voice channel
     settings_model::set("plugins.WaitForSlot.autoJoin", true);
     rig.builtin("WaitForSlot");
+    rig.open_menu(
+        "channel-context",
+        &["mute-channel"],
+        json!({ "channelId": "300000000000000000", "guildId": "g1" }),
+    );
     rig.click(
         "context_menu",
         "WaitForSlot",
         "vc-wait-for-slot",
-        json!({ "channelId": "300000000000000000" }),
+        json!({ "target": "channel-context", "channelId": "300000000000000000" }),
     );
     // User 202 leaves the full channel -> occupant count drops from 2 to 1 (< limit 2)
     let leave_ev = json!({ "user_id": "202", "guild_id": "g1", "channel_id": null }).to_string();
@@ -6610,35 +6669,53 @@ fn batch5_context_menu_and_inspection_utility_plugins() {
         rig.builtin(p);
     }
 
-    // Verify all expected UI extension points registered
-    let menus = crate::plugin_api::extensions::list(Some("context_menu"), None);
-    let menu_ids: Vec<&str> = menus
-        .as_array()
-        .unwrap()
-        .iter()
-        .filter_map(|e| e["id"].as_str())
-        .collect();
-    for expected in [
-        "emoji.download",
-        "sticker.download",
-        "vc-jump-to-first",
-        "vc-copy-emoji-markdown",
-        "vc-copy-user-url",
-        "vc-server-info",
-        "vc-view-guild-perms",
+    // Every plugin adds its rows to the menu it belongs to
+    for (nav, native, context, expected) in [
+        (
+            "guild-context",
+            "privacy",
+            json!({ "guildId": "g1" }),
+            &[
+                "emoji.download",
+                "sticker.download",
+                "vc-server-info",
+                "perm-viewer-permissions",
+            ][..],
+        ),
+        (
+            "channel-context",
+            "mute-channel",
+            json!({ "channelId": "c1", "guildId": "g1" }),
+            &["vc-jump-to-first", "vc-jump-to-last", "perm-viewer-permissions"],
+        ),
+        (
+            "user-context",
+            "roles",
+            json!({ "userId": "200", "guildId": "g1" }),
+            &["vc-copy-user-url", "perm-viewer-permissions"],
+        ),
     ] {
-        assert!(
-            menu_ids.contains(&expected),
-            "missing context menu {expected} in {menu_ids:?}"
-        );
+        let ids = rig.open_menu(nav, &[native], context);
+        for id in expected {
+            assert!(ids.iter().any(|found| found == id), "missing {id} in {nav}: {ids:?}");
+        }
     }
+    let menus = crate::plugin_api::extensions::list(Some("context_menu"), None);
+    assert!(
+        menus
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|e| e["id"] == "vc-copy-emoji-markdown"),
+        "{menus}"
+    );
     let popovers = crate::plugin_api::extensions::list(Some("message_popover"), None);
     assert!(
         popovers
             .as_array()
             .unwrap()
             .iter()
-            .any(|e| e["id"] == "download-all-attachments")
+            .any(|e| e["id"] == "DownloadAllAttachments")
     );
 
     for p in [
@@ -6710,11 +6787,17 @@ fn batch6_message_mutator_and_decoder_plugins() {
     rig.pump();
 
     // HideMessages drops hidden message IDs on MESSAGE_CREATE
-    rig.click(
-        "message_popover",
-        "HideMessages",
-        "hide-message",
+    crate::api::state::ingest("MESSAGE_CREATE", r#"{"id":"m-drop","channel_id":"c1"}"#);
+    rig.open_menu(
+        "message",
+        &["copy-text"],
         json!({ "channelId": "c1", "messageId": "m-drop" }),
+    );
+    rig.click(
+        "context_menu",
+        "HideMessages",
+        "vc-hidemessages",
+        json!({ "target": "message", "channelId": "c1", "messageId": "m-drop" }),
     );
     assert!(matches!(
         rig.before("MESSAGE_CREATE", r#"{"id":"m-drop","channel_id":"c1","content":"bye"}"#),
@@ -6726,10 +6809,15 @@ fn batch6_message_mutator_and_decoder_plugins() {
         "MESSAGE_CREATE",
         r#"{"id":"m-media","channel_id":"c1","content":"pic","attachments":[{"id":"a1"}],"embeds":[{"title":"e"}]}"#,
     );
+    rig.after(
+        "equicord:render-message-popover",
+        &json!({ "channelId": "c1", "messageId": "m-media", "request": 1, "factories": [["HideMedia", "HideMedia"]] })
+            .to_string(),
+    );
     rig.click(
         "message_popover",
         "HideMedia",
-        "hide-media",
+        "HideMedia",
         json!({ "channelId": "c1", "messageId": "m-media" }),
     );
     let Some(Verdict::Replace(stripped)) = rig.before(

@@ -16,8 +16,15 @@ import { React, showToast } from "@webpack/common";
 
 import { PluginMeta } from "~plugins";
 
+import equicordBadge from "file://insignias/equicord.png?base64";
+import mochicordBadge from "file://insignias/mochicord.png?base64";
+import modifiedBadge from "file://insignias/modified.png?base64";
+import userpluginBadge from "file://insignias/userplugin.png?base64";
+import vencordBadge from "file://insignias/vencord.png?base64";
+import { isMochicordPlugin } from "./mochicord";
 import { openPluginModal } from "./PluginModal";
 
+const png = (base64: string) => `data:image/png;base64,${base64}`;
 const logger = new Logger("PluginCard");
 const cl = classNameFactory("vc-plugins-");
 interface PluginCardProps extends React.HTMLProps<HTMLDivElement> {
@@ -93,26 +100,32 @@ export function PluginCard({ plugin, disabled, onRestartNeeded, onMouseEnter, on
 
     const pluginInfo = [
         {
+            condition: isMochicordPlugin(plugin),
+            src: png(mochicordBadge),
+            alt: "Mochicord",
+            title: "Mochicord Plugin"
+        },
+        {
             condition: isModifiedPlugin,
-            src: "https://equicord.org/assets/icons/modified.png",
+            src: png(modifiedBadge),
             alt: "Modified",
             title: "Modified Vencord Plugin"
         },
         {
             condition: isEquicordPlugin,
-            src: "https://equicord.org/assets/favicon.png",
+            src: png(equicordBadge),
             alt: "Equicord",
             title: "Equicord Plugin"
         },
         {
             condition: isVencordPlugin,
-            src: "https://equicord.org/assets/icons/vencord.png",
+            src: png(vencordBadge),
             alt: "Vencord",
             title: "Vencord Plugin"
         },
         {
             condition: isUserPlugin,
-            src: "https://equicord.org/assets/icons/userplugin.png",
+            src: png(userpluginBadge),
             alt: "User",
             title: "User Plugin"
         }
