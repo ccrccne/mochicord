@@ -187,7 +187,7 @@ namespace Mochicord
             error = null;
             try { Discords.Abrir(Lado.Normal, true); } catch (Aviso e) { error = e.Message; }
             Es(error, "no-abre", "Discord no abre");
-            foreach (string clave in new[] { "no-abre", "sin-phoenix", "sin-normal", "no-cierra", "falta-original", "sin-copiar", "incompleto", "no-quita" }) Es(Textos.Existe(clave), true, "texto " + clave);
+            foreach (string clave in new[] { "no-abre", "sin-phoenix", "sin-normal", "no-cierra", "falta-original", "sin-copiar", "incompleto", "no-quita", "sin-discord", "arm", "antivirus", "reparar", "reparar-ayuda", "reparando", "reparado" }) Es(Textos.Existe(clave), true, "texto " + clave);
         }
 
         static void NoDejaSinDiscord()
@@ -209,6 +209,58 @@ namespace Mochicord
             Es(error, "InvalidDataException", "archivos dañados");
             Es(string.Join(",", abiertos), "Discord.exe||False", "vuelve a abrir el que estaba");
             Es(File.ReadAllText(D("launcher_settings.toml")), eleccion, "sigue elegido el mismo");
+        }
+
+        static void Reparacion()
+        {
+            // Phoenix elegido, con archivos de Mochicord borrados y los ajustes dañados.
+            Nuevo(true);
+            Discords.Abrir(Lado.Phoenix, true);
+            CambiarPhoenix("Uno.texto", "mío"); CambiarPhoenix("Uno.texto", "otro");
+            Texto(Rutas.AjustesPhoenix, "{roto");
+            Texto(Path.Combine(Rutas.Programa, "normal", "patcher.js"), "dañado");
+            abiertos.Clear();
+            Es(Discords.Reparar(), null, "repara Phoenix");
+            Es(string.Join(",", abiertos), "mochicord-inject.exe|--uninstall|True,mochicord-inject.exe|--install|True,Discord.exe||False", "lo quita, lo pone y lo abre");
+            Es(File.ReadAllText(Path.Combine(Rutas.Programa, "normal", "patcher.js")), "js", "archivo dañado repuesto");
+            Es(P("Uno.enabled"), true, "plugins conservados"); Es(P("Uno.texto"), "mío", "última copia buena");
+            Es(File.ReadAllText(Rutas.AjustesPhoenix + ".danado"), "{roto", "guarda el dañado");
+
+            // Normal, con el cargador a medias.
+            Discords.Abrir(Lado.Normal, true);
+            string app = D("app-1.0.10", "resources", "app.asar");
+            File.Delete(Path.Combine(app, "index.js"));
+            Es(Discords.Reparar(), null, "repara el normal");
+            Es(File.Exists(Path.Combine(app, "index.js")), true, "cargador nuevo");
+            Es(File.ReadAllText(D("app-1.0.10", "resources", "_app.asar")), "original", "original intacto");
+            Es(Discords.Reparar(), null, "reparar dos veces");
+            Discords.Quitar();
+            Es(File.ReadAllText(app), "vencord", "después de reparar, se quita bien");
+
+            // Sin otro mod: el original también vuelve.
+            Nuevo(false);
+            Discords.Abrir(Lado.Normal, true); Discords.Reparar(); Discords.Quitar();
+            Es(File.ReadAllText(D("app-1.0.10", "resources", "app.asar")), "original", "original de vuelta");
+
+            // Phoenix elegido pero ya no está.
+            Directory.Delete(D("phoenix-2.0.5"), true); Discords.Reparar();
+            Es(abiertos[abiertos.Count - 1], "Discord.exe||False", "repara el que queda");
+            Directory.Delete(Rutas.Discord, true);
+            string error = null;
+            try { Discords.Reparar(); } catch (Aviso e) { error = e.Message; }
+            Es(error, "sin-discord", "sin ningún Discord");
+        }
+
+        static void OtroProcesador()
+        {
+            Nuevo(false);
+            var exe = new byte[256]; exe[0] = (byte)'M'; exe[1] = (byte)'Z'; exe[0x3C] = 0x80; exe[0x84] = 0x64; exe[0x85] = 0xAA;
+            File.WriteAllBytes(D("phoenix-2.0.5", "Discord.exe"), exe);
+            string error = null;
+            try { Discords.Abrir(Lado.Phoenix, true); } catch (Aviso e) { error = e.Message; }
+            Es(error, "arm", "Phoenix para ARM"); Es(abiertos.Count, 0, "no cierra ni abre nada");
+            exe[0x85] = 0x86; File.WriteAllBytes(D("phoenix-2.0.5", "Discord.exe"), exe);
+            Es(Discords.Abrir(Lado.Phoenix, true), null, "Phoenix para Intel y AMD");
         }
 
         static void OtraPersona()
@@ -294,7 +346,7 @@ namespace Mochicord
         static int Main()
         {
             Func<string, string, bool, string> anotar = (programa, argumentos, esperar) => { abiertos.Add(Path.GetFileName(programa) + "|" + argumentos + "|" + esperar); return null; };
-            foreach (Action prueba in new Action[] { IdaYVuelta, SinVencord, PluginRecienLlegado, Problemas, NoDejaSinDiscord, OtraPersona, VersionNueva, InstalarYDesinstalar })
+            foreach (Action prueba in new Action[] { IdaYVuelta, SinVencord, PluginRecienLlegado, Problemas, NoDejaSinDiscord, Reparacion, OtroProcesador, OtraPersona, VersionNueva, InstalarYDesinstalar })
             {
                 Discords.Arrancar = anotar;
                 Discords.Carga = Carga;

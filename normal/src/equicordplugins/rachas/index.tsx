@@ -8,6 +8,8 @@ import * as DataStore from "@api/DataStore";
 import definePlugin from "@utils/types";
 import { Tooltip, useEffect, useReducer, UserStore } from "@webpack/common";
 
+import { pick } from "../../mochicord/i18n";
+
 const STORE_KEY = "Rachas_v1";
 const KEEP_DAYS = 400;
 
@@ -21,8 +23,10 @@ const listeners = new Set<() => void>();
 const emit = () => listeners.forEach(f => f());
 
 function save() {
-    clearTimeout(saveTimer);
-    saveTimer = setTimeout(() => DataStore.set(STORE_KEY, data), 2000);
+    saveTimer ??= setTimeout(() => {
+        saveTimer = undefined;
+        DataStore.set(STORE_KEY, data);
+    }, 5000);
 }
 
 // Día en la hora local, ej. "2026-10-23"
@@ -83,8 +87,8 @@ function Racha({ channelId }: { channelId: string; }) {
     if (count < 2) return null; // un solo día todavía no es racha
 
     const tip = pending
-        ? `Racha de ${count} días. ¡Escríbanse hoy para no perderla!`
-        : `Racha de ${count} días: los dos se escribieron todos estos días`;
+        ? pick(`Racha de ${count} días. ¡Escríbanse hoy para no perderla!`, `${count}-day streak. Write to each other today to keep it!`)
+        : pick(`Racha de ${count} días: los dos se escribieron todos estos días`, `${count}-day streak: you both wrote on every one of these days`);
 
     return (
         <Tooltip text={tip}>
@@ -144,6 +148,7 @@ export default definePlugin({
 
     stop() {
         clearTimeout(saveTimer);
+        saveTimer = undefined;
         DataStore.set(STORE_KEY, data);
     }
 });

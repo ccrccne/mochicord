@@ -49,8 +49,15 @@ namespace Mochicord
             { "incompleto", new[] { "A este Mochicord.exe le faltan archivos. Descárgalo de nuevo.", "This Mochicord.exe is missing files. Download it again." } },
             { "no-quita", new[] { "No se pudo quitar Mochicord de Discord Phoenix. Cierra Discord y vuelve a intentarlo.", "Mochicord could not be removed from Discord Phoenix. Close Discord and try again." } },
             { "no-cierra", new[] { "Discord no se cerró. Ciérralo desde el ícono junto al reloj y vuelve a intentarlo.", "Discord did not close. Quit it from the icon next to the clock and try again." } },
-            { "no-abre", new[] { "Discord no se abrió con Mochicord. Prueba \"Abrir sin Mochicord\".", "Discord did not open with Mochicord. Try \"Open without Mochicord\"." } },
+            { "no-abre", new[] { "Discord no se abrió con Mochicord. Prueba \"Reparar\" o \"Abrir sin Mochicord\".", "Discord did not open with Mochicord. Try \"Repair\" or \"Open without Mochicord\"." } },
             { "falta-original", new[] { "Falta un archivo original de Discord, así que no quité nada. Reinstala Discord desde discord.com.", "An original Discord file is missing, so nothing was removed. Reinstall Discord from discord.com." } },
+            { "sin-discord", new[] { "No encontré Discord en esta PC. Instálalo desde discord.com y vuelve a intentarlo.", "Discord was not found on this PC. Install it from discord.com and try again." } },
+            { "arm", new[] { "Mochicord para Phoenix necesita un procesador Intel o AMD. En esta PC puedes usar el Discord normal.", "Mochicord for Phoenix needs an Intel or AMD processor. On this PC you can use regular Discord." } },
+            { "antivirus", new[] { "Tu antivirus bloqueó una parte de Mochicord. Mira su historial y, si la restauras, pulsa Reparar.", "Your antivirus blocked a part of Mochicord. Check its history and, if you restore it, press Repair." } },
+            { "reparar", new[] { "Reparar", "Repair" } },
+            { "reparar-ayuda", new[] { "Si algo falla: cierra Discord, vuelve a poner los archivos de Mochicord y lo abre. Tus plugins se conservan.", "If something fails: closes Discord, puts the Mochicord files back and opens it. Your plugins are kept." } },
+            { "reparando", new[] { "Reparando Mochicord… tarda unos segundos.", "Repairing Mochicord… this takes a few seconds." } },
+            { "reparado", new[] { "¡Reparado! Discord se está abriendo con tus plugins.", "Repaired! Discord is opening with your plugins." } },
             { "error", new[] { "Algo falló: {0}", "Something went wrong: {0}" } },
             { "sin-mods", new[] { "Abrir sin Mochicord", "Open without Mochicord" } },
             { "novedad", new[] { "Descargar la versión {0}", "Download version {0}" } },
@@ -106,12 +113,14 @@ namespace Mochicord
             Pieza<Button>("PlanetaNormal").Click += delegate { Abrir(Lado.Normal, true); };
             Pieza<Button>("PlanetaPhoenix").Click += delegate { Abrir(Lado.Phoenix, true); };
             Pieza<Image>("Parpadeo").Source = Imagen(ensamblado, "slime-parpadeo.png");
+            Ajustar(Area());
             Decorar();
             PrepararFondo();
             W.StateChanged += delegate { Animo(); };
             Pieza<Button>("AbrirNormal").Click += delegate { Abrir(Lado.Normal, true); };
             Pieza<Button>("AbrirPhoenix").Click += delegate { Abrir(Lado.Phoenix, true); };
             Pieza<Button>("SinMods").Click += delegate { Abrir(Discords.Elegido(), false); };
+            Pieza<Button>("Reparar").Click += delegate { Reparar(); };
             Pieza<Button>("Idioma").Click += delegate { Textos.Es = !Textos.Es; Pintar(); };
             Pieza<Button>("Novedad").Click += delegate { Process.Start(new ProcessStartInfo(Novedad.Pagina) { UseShellExecute = true }); };
             W.Loaded += async delegate
@@ -144,6 +153,25 @@ namespace Mochicord
                 cierre.Tick += delegate { cierre.Stop(); if (!ocupado && mensaje == "listo" && modo == Modo.Cambiar) W.Close(); };
                 cierre.Start();
             });
+        }
+
+        void Reparar()
+        {
+            if (modo != Modo.Cambiar) return;
+            Hacer(() => { if (Instalacion.EsEsta) Instalacion.Registrar(); return Discords.Reparar(); }, "reparado", "reparando", delegate { });
+        }
+
+        /// <summary>El espacio libre de la pantalla. Las pruebas lo cambian.</summary>
+        public static Func<Size> Area = () => SystemParameters.WorkArea.Size;
+
+        /// <summary>En pantallas chicas, o con el texto de Windows agrandado, la ventana entera se encoge para caber.</summary>
+        void Ajustar(Size area)
+        {
+            double escala = Math.Min(1, Math.Min((area.Width - 16) / W.Width, (area.Height - 16) / W.Height));
+            if (escala >= 1 || escala <= 0) return;
+            ((FrameworkElement)W.Content).LayoutTransform = new ScaleTransform(escala, escala);
+            W.Width *= escala;
+            W.Height *= escala;
         }
 
         void Pasar(Modo nuevo)
@@ -230,7 +258,8 @@ namespace Mochicord
         void Fondo(IAnimatable pieza, DependencyProperty que, AnimationTimeline animacion)
         {
             Timeline.SetDesiredFrameRate(animacion, 24);
-            if (!Animar) return;
+            // Sin tarjeta gráfica todo lo dibuja el procesador: ahí solo se anima el viaje.
+            if (!Animar || RenderCapability.Tier >> 16 == 0) return;
             var marcha = animacion.CreateClock();
             pieza.ApplyAnimationClock(que, marcha);
             ambiente.Add(marcha);
@@ -339,7 +368,7 @@ namespace Mochicord
         async void Hacer(Func<string> trabajo, string alTerminar, string mientras, Action siSaleBien)
         {
             if (ocupado) return;
-            bool viaja = mientras == "trabajando", bien = false;
+            bool viaja = mientras == "trabajando" || mientras == "reparando", bien = false;
             ocupado = true; mueve = viaja; mensaje = mientras; detalle = null;
             Prioridad(ProcessPriorityClass.AboveNormal); // abrir Discord carga la PC; así el viaje no se traba
             Animo();
@@ -435,8 +464,10 @@ namespace Mochicord
             Pieza<Button>("Novedad").Content = string.Format(Textos.De("novedad"), nueva);
             Pieza<Button>("Novedad").Visibility = nueva == null ? Visibility.Collapsed : Visibility.Visible;
             Pieza<TextBlock>("Autor").Text = string.Format(Textos.De("autor"), Instalacion.Version, Instalacion.Autor);
-            foreach (string b in new[] { "SinMods", "Quitar", "PanelSi", "PanelNo" }) Pieza<Button>(b).IsEnabled = !ocupado;
+            foreach (string b in new[] { "SinMods", "Reparar", "Quitar", "PanelSi", "PanelNo" }) Pieza<Button>(b).IsEnabled = !ocupado;
             Pieza<Button>("SinMods").Content = Textos.De("sin-mods");
+            Pieza<Button>("Reparar").Content = Textos.De("reparar");
+            Pieza<Button>("Reparar").ToolTip = Textos.De("reparar-ayuda");
             Pieza<Button>("Quitar").Content = Textos.De("desinstalar");
             PintarPanel();
             var estado = Pieza<TextBlock>("Estado");
@@ -503,6 +534,7 @@ namespace Mochicord
                 if (pide("--instalar")) Instalacion.Instalar(false);
                 if (pide("--normal")) Discords.Abrir(Lado.Normal, true);
                 if (pide("--phoenix")) Discords.Abrir(Lado.Phoenix, true);
+                if (pide("--reparar")) Discords.Reparar();
                 if (pide("--desinstalar")) { Instalacion.Desinstalar(false); Instalacion.Despedirse(); }
                 return 0;
             }

@@ -81,7 +81,7 @@ function saveSoon() {
     saveTimer ??= setTimeout(() => {
         saveTimer = undefined;
         void save();
-    }, 1500);
+    }, 3000);
 }
 
 function check(message: Record<string, any>, edited: boolean) {

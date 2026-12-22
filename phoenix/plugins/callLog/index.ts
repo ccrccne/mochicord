@@ -18,6 +18,8 @@ import definePlugin from "@utils/types";
 import { duration, type Ev, key, summarize, Tracker, type VS, type Who } from "./tracker";
 
 const STORE_KEY = "CallLog_v1";
+// Kept apart because it changes every minute, and the whole log can weigh several MB.
+const ALIVE_KEY = "CallLog_alive";
 const PAGE = 60;
 const DAY = 86_400_000;
 const VOICE = 2;
@@ -106,7 +108,7 @@ function begin() {
     clearInterval(aliveTimer);
     aliveTimer = setInterval(() => {
         lastAlive = Date.now();
-        changed();
+        void DataStore.set(ALIVE_KEY, lastAlive);
     }, 60_000);
 }
 
@@ -482,7 +484,7 @@ definePlugin({
         tracker.open = saved?.open ?? {};
         guilds = saved?.guilds ?? null;
         notify = saved?.notify ?? false;
-        lastAlive = saved?.lastAlive ?? null;
+        lastAlive = Math.max(saved?.lastAlive ?? 0, await DataStore.get<number>(ALIVE_KEY) ?? 0) || null;
         unseen = saved?.unseen ?? 0;
         tracker.prune(Date.now());
         loaded = true;

@@ -11,6 +11,8 @@ import { openUserProfile } from "@utils/discord";
 import definePlugin from "@utils/types";
 import { ChannelStore, GuildMemberStore, SelectedChannelStore, useEffect, useReducer, UserStore, useStateFromStores, VoiceStateStore } from "@webpack/common";
 
+import { pick } from "../../mochicord/i18n";
+
 const MAX_ENTRIES = 300;
 const QUICK_VISIT_MS = 15_000;
 
@@ -81,7 +83,7 @@ const SidebarLog = ErrorBoundary.wrap(({ channel }: { channel: { id: string; }; 
     return (
         <div className="vc-voicelog-side" onClick={e => e.stopPropagation()}>
             <div className="vc-voicelog-side-summary">
-                Historial · {list.length - left} entraron · {left} salieron
+                {pick("Historial", "History")} · {list.length - left} {pick("entraron", "joined")} · {left} {pick("salieron", "left")}
             </div>
             <div className="vc-voicelog-side-list">
                 {list.length === 0 && <div className="vc-voicelog-side-empty">Nadie ha entrado aún</div>}
@@ -96,7 +98,7 @@ const SidebarLog = ErrorBoundary.wrap(({ channel }: { channel: { id: string; }; 
                             <img className="vc-voicelog-side-avatar" src={e.avatar} alt="" />
                             <span className="vc-voicelog-side-name">{e.name}</span>
                             <span className="vc-voicelog-side-time">
-                                {short(e.join)} → {e.leave === null ? "ahora" : short(e.leave)}
+                                {short(e.join)} → {e.leave === null ? pick("ahora", "now") : short(e.leave)}
                             </span>
                         </div>
                     );

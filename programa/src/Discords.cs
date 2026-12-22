@@ -84,13 +84,26 @@ namespace Mochicord
 
         // --- Qué está abierto ---
 
+        /// <summary>Hay un Discord abierto como administrador: Windows no deja verlo ni cerrarlo.</summary>
+        static bool deAdministrador;
+
+        static bool NoSePuedeMirar(Process p)
+        {
+            // Los de otra cuenta de Windows abierta a la vez no molestan.
+            try { using (var yo = Process.GetCurrentProcess()) return !p.HasExited && p.SessionId == yo.SessionId; }
+            catch (System.ComponentModel.Win32Exception) { return true; }
+            catch (Exception) { return false; }
+        }
+
         static List<Process> Abiertos()
         {
+            deAdministrador = false;
             string raiz = Rutas.Discord + Path.DirectorySeparatorChar;
             var lista = new List<Process>();
             foreach (var p in Process.GetProcessesByName("Discord"))
             {
                 try { if (p.MainModule.FileName.StartsWith(raiz, StringComparison.OrdinalIgnoreCase)) lista.Add(p); }
+                catch (System.ComponentModel.Win32Exception) { if (NoSePuedeMirar(p)) deAdministrador = true; }
                 catch (Exception) { }
             }
             return lista;
@@ -109,6 +122,7 @@ namespace Mochicord
         public static void Cerrar()
         {
             var abiertos = Abiertos();
+            if (deAdministrador) throw new Aviso("no-cierra");
             if (abiertos.Count == 0) return;
             foreach (var p in abiertos) try { p.CloseMainWindow(); } catch (Exception) { }
             // Al cerrar la ventana Discord se queda junto al reloj, así que después se termina del todo.
@@ -218,21 +232,67 @@ namespace Mochicord
         // --- Lo que hacen los botones ---
 
         /// <summary>Abre un Discord con Mochicord. Devuelve un aviso si los plugins no se pudieron copiar.</summary>
-        public static string Abrir(Lado lado, bool conMochicord)
+        public static string Abrir(Lado lado, bool conMochicord) { return Hacer(lado, conMochicord, false); }
+
+        /// <summary>Vuelve a poner todos los archivos de Mochicord, arregla los ajustes dañados y abre el Discord que se estaba usando.</summary>
+        public static string Reparar()
+        {
+            Lado lado = Elegido();
+            if (Carpeta(lado) == null) lado = lado == Lado.Normal ? Lado.Phoenix : Lado.Normal;
+            if (Carpeta(lado) == null) throw new Aviso("sin-discord");
+            return Hacer(lado, true, true);
+        }
+
+        /// <summary>Phoenix solo se puede modificar en procesadores Intel y AMD de 64 bits.</summary>
+        static bool EsArm(string programa)
+        {
+            using (var archivo = new BinaryReader(File.Open(programa, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete)))
+            {
+                var flujo = archivo.BaseStream;
+                if (flujo.Length < 0x40 || archivo.ReadUInt16() != 0x5A4D) return false;
+                flujo.Position = 0x3C;
+                uint cabecera = archivo.ReadUInt32();
+                if (cabecera + 6 > flujo.Length) return false;
+                flujo.Position = cabecera + 4;
+                return archivo.ReadUInt16() == 0xAA64;
+            }
+        }
+
+        static string Hacer(Lado lado, bool conMochicord, bool reparar)
         {
             string carpeta = Carpeta(lado);
             if (carpeta == null) throw new Aviso(lado == Lado.Phoenix ? "sin-phoenix" : "sin-normal");
+            if (lado == Lado.Phoenix && conMochicord && EsArm(Path.Combine(carpeta, "Discord.exe"))) throw new Aviso("arm");
             byte[] carga = Carga(); // antes de cerrar nada: si falta algo, Discord sigue abierto
             Lado? antes = Abierto();
             Lado elegido = Elegido();
             Cerrar();
-            try { return Cambiar(lado, conMochicord, carpeta, carga); }
+            try
+            {
+                if (reparar) Limpiar(lado, carpeta, carga);
+                return Cambiar(lado, conMochicord, carpeta, carga);
+            }
             catch (Exception)
             {
                 // No dejar a la persona sin Discord: vuelve a abrirse el que tenía.
                 if (antes != null) try { Elegir(elegido); Arrancar(Path.Combine(Rutas.Discord, "Discord.exe"), "", false); } catch (Exception) { }
                 throw;
             }
+        }
+
+        static void Limpiar(Lado lado, string carpeta, byte[] carga)
+        {
+            Borrar(Path.Combine(Rutas.Programa, "sello.txt")); // sin él, se vuelven a escribir todos los archivos
+            Preparar(carga);
+            foreach (string ajustes in new[] { Rutas.AjustesNormal, Rutas.AjustesPhoenix }) Ajustes.Sanar(ajustes);
+            if (lado == Lado.Normal)
+            {
+                // Un cargador a medias no arranca nada; el Discord original está al lado.
+                string r = Path.Combine(carpeta, "resources"), app = Path.Combine(r, "app.asar"), marca = Path.Combine(app, "index.js");
+                bool roto = Directory.Exists(app) && (!File.Exists(marca) || new FileInfo(marca).Length == 0 || !File.Exists(Path.Combine(app, "package.json")));
+                if ((roto || EsNuestro(r)) && File.Exists(Path.Combine(r, "_app.asar"))) Directory.Delete(app, true);
+            }
+            else if (File.Exists(Instalador)) Arrancar(Instalador, "--uninstall", true); // si no estaba puesto no pasa nada: ahora se pone de nuevo
         }
 
         static string Cambiar(Lado lado, bool conMochicord, string carpeta, byte[] carga)
@@ -253,6 +313,7 @@ namespace Mochicord
             }
             else
             {
+                if (!File.Exists(Instalador)) throw new Aviso("antivirus");
                 // Queda puesto en Phoenix: sirve con el ícono de siempre y después de sus actualizaciones.
                 if (Arrancar(Instalador, conMochicord ? "--install" : "--uninstall", true) != null) throw new Aviso("no-abre");
                 error = Arrancar(File.Exists(lanzador) ? lanzador : Path.Combine(carpeta, "Discord.exe"), "", false);
@@ -283,7 +344,15 @@ namespace Mochicord
                 RedirectStandardError = esperar,
                 RedirectStandardInput = esperar
             };
-            using (var p = Process.Start(inicio))
+            Process abierto;
+            try { abierto = Process.Start(inicio); }
+            catch (System.ComponentModel.Win32Exception e)
+            {
+                // 225 y 226: Windows dice que el antivirus lo bloqueó.
+                if (e.NativeErrorCode == 225 || e.NativeErrorCode == 226) throw new Aviso("antivirus");
+                throw;
+            }
+            using (var p = abierto)
             {
                 if (!esperar) return null;
                 // "n" conserva el ícono y el nombre de Discord. Si ya terminó, no hacía falta.

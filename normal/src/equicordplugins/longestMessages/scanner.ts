@@ -12,6 +12,7 @@
 
 import { ChannelStore, GuildStore, RestAPI, UserStore } from "@webpack/common";
 
+import { pick } from "../../mochicord/i18n";
 import { cmpId } from "./store";
 
 export interface SourceState { newest?: string; oldest?: string; complete?: boolean; failed?: boolean; }
@@ -79,14 +80,14 @@ export function buildSources(scope: string, mine: boolean, toMe: boolean): Sourc
         const name = c.name || (c.recipients ?? []).map((r: string) => {
             const u = UserStore.getUser(r);
             return u?.globalName ?? u?.username ?? r;
-        }).join(", ") || "Mensaje directo";
-        out.push({ key: "c:" + id, name: (c.recipients?.length > 1 ? "Grupo · " : "MD · ") + name, history: true, url: `/channels/${id}/messages` });
+        }).join(", ") || pick("Mensaje directo", "Direct message");
+        out.push({ key: "c:" + id, name: (c.recipients?.length > 1 ? pick("Grupo · ", "Group · ") : pick("MD · ", "DM · ")) + name, history: true, url: `/channels/${id}/messages` });
     };
     const addGuild = (id: string) => {
         const g = GuildStore.getGuild(id);
         if (!g || !me) return;
         if (mine) out.push({ key: `g:${id}:mine`, name: g.name, history: false, url: `/guilds/${id}/messages/search`, query: { author_id: me } });
-        if (toMe) out.push({ key: `g:${id}:toMe`, name: g.name + " (menciones)", history: false, url: `/guilds/${id}/messages/search`, query: { mentions: me } });
+        if (toMe) out.push({ key: `g:${id}:toMe`, name: g.name + pick(" (menciones)", " (mentions)"), history: false, url: `/guilds/${id}/messages/search`, query: { mentions: me } });
     };
 
     const dms = () => (ChannelStore.getSortedPrivateChannels?.() ?? []).map((c: any) => c.id as string);

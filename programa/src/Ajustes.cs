@@ -35,6 +35,18 @@ namespace Mochicord
             else File.Move(nuevo, ruta);
         }
 
+        /// <summary>Si el archivo está dañado, lo aparta y recupera la última copia buena. Devuelve si hizo falta.</summary>
+        public static bool Sanar(string ruta)
+        {
+            try { Leer(ruta); return false; } catch (Exception) { }
+            string danado = ruta + ".danado";
+            if (File.Exists(danado)) File.Delete(danado);
+            File.Move(ruta, danado);
+            string respaldo = ruta + ".respaldo";
+            try { if (Leer(respaldo) != null) File.Copy(respaldo, ruta); } catch (Exception) { }
+            return true;
+        }
+
         /// <summary>La primera vez trae los plugins y temas que ya se usaban en Vencord o Equicord, que quedan igual.</summary>
         public static bool TraerDeOtroMod()
         {

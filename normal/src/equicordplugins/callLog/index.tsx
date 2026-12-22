@@ -16,9 +16,12 @@ import {
     useEffect, useReducer, useState, UserStore, VoiceStateStore
 } from "@webpack/common";
 
+import { pick, tr } from "../../mochicord/i18n";
 import { duration, Ev, key, summarize, Tracker, VS, Who } from "./tracker";
 
 const STORE_KEY = "CallLog_v1";
+// Va aparte porque cambia cada minuto y el registro entero puede pesar varios MB.
+const ALIVE_KEY = "CallLog_alive";
 const TAB_ID = "VC_CALL_LOG";
 
 const tracker = new Tracker();
@@ -35,10 +38,13 @@ const listeners = new Set<() => void>();
 const emit = () => listeners.forEach(f => f());
 
 function save(now = false) {
-    clearTimeout(saveTimer);
-    const write = () => DataStore.set(STORE_KEY, { events: tracker.events, open: tracker.open, guilds, notify, lastAlive, unseen });
+    const write = () => {
+        clearTimeout(saveTimer);
+        saveTimer = undefined;
+        DataStore.set(STORE_KEY, { events: tracker.events, open: tracker.open, guilds, notify, lastAlive, unseen });
+    };
     if (now) write();
-    else saveTimer = setTimeout(write, 1500);
+    else saveTimer ??= setTimeout(write, 5000);
 }
 
 function useLog() {
@@ -56,7 +62,7 @@ const myId = () => UserStore.getCurrentUser()?.id;
 function who(g: string, u: string): Who {
     const user = UserStore.getUser(u) as any;
     return {
-        n: GuildMemberStore.getNick(g, u) ?? user?.globalName ?? user?.username ?? "Alguien",
+        n: GuildMemberStore.getNick(g, u) ?? user?.globalName ?? user?.username ?? pick("Alguien", "Someone"),
         a: user?.getAvatarURL?.(g, 64) ?? "https://cdn.discordapp.com/embed/avatars/0.png"
     };
 }
@@ -119,7 +125,7 @@ function setGuilds(next: string[]) {
 }
 
 function channelName(c?: string) {
-    return c ? ChannelStore.getChannel(c)?.name ?? "canal borrado" : "?";
+    return c ? ChannelStore.getChannel(c)?.name ?? pick("canal borrado", "deleted channel") : "?";
 }
 
 function soundInfo(soundId: string) {
@@ -151,15 +157,15 @@ const FLAG_TEXT: Record<string, string> = {
     "sdeaf-": "🛡️ un moderador le quitó el ensordecido",
 };
 
-const hour = (t: number) => new Date(t).toLocaleTimeString("es", { hour: "2-digit", minute: "2-digit" });
-const hourSec = (t: number) => new Date(t).toLocaleTimeString("es", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+const hour = (t: number) => new Date(t).toLocaleTimeString(pick("es", "en"), { hour: "2-digit", minute: "2-digit" });
+const hourSec = (t: number) => new Date(t).toLocaleTimeString(pick("es", "en"), { hour: "2-digit", minute: "2-digit", second: "2-digit" });
 
 function dayLabel(t: number) {
     const d = new Date(t), today = new Date();
     const yesterday = new Date(); yesterday.setDate(today.getDate() - 1);
-    if (d.toDateString() === today.toDateString()) return "Hoy";
-    if (d.toDateString() === yesterday.toDateString()) return "Ayer";
-    return d.toLocaleDateString("es", { weekday: "long", day: "numeric", month: "long" });
+    if (d.toDateString() === today.toDateString()) return pick("Hoy", "Today");
+    if (d.toDateString() === yesterday.toDateString()) return pick("Ayer", "Yesterday");
+    return d.toLocaleDateString(pick("es", "en"), { weekday: "long", day: "numeric", month: "long" });
 }
 
 function notifyJoin(e: Ev) {
@@ -169,7 +175,7 @@ function notifyJoin(e: Ev) {
     if (e.k !== "join" && e.k !== "move") return;
     const where = e.k === "move" ? e.c2 : e.c;
     showNotification({
-        title: `${e.n} entró a una llamada`,
+        title: `${e.n} ${pick("entró a una llamada", "joined a call")}`,
         body: `🔊 ${channelName(where)} · ${GuildStore.getGuild(e.g)?.name ?? ""}`,
         icon: e.a,
         onClick: () => openTab()
@@ -187,7 +193,7 @@ function Avatar({ e }: { e: { u?: string; a?: string; }; }) {
 
 function Name({ e }: { e: { u?: string; n?: string; }; }) {
     return <span className="vc-calllog-name" onClick={() => e.u && openUserProfile(e.u).catch(() => { })}>
-        {e.n ?? "Alguien"}{e.u === myId() ? " (tú)" : ""}
+        {e.n ?? pick("Alguien", "Someone")}{e.u === myId() ? pick(" (tú)", " (you)") : ""}
     </span>;
 }
 
@@ -202,28 +208,28 @@ function play(id: string) {
 function EventText({ e }: { e: Ev; }) {
     switch (e.k) {
         case "join":
-            return <>entró a <Ch c={e.c} /></>;
+            return <>{pick("entró a ", "joined ")}<Ch c={e.c} /></>;
         case "present":
-            return <>ya estaba en <Ch c={e.c} /> al abrir Discord</>;
+            return <>{pick("ya estaba en ", "was already in ")}<Ch c={e.c} />{pick(" al abrir Discord", " when Discord opened")}</>;
         case "leave":
-            return <>salió de <Ch c={e.c} />
-                {e.dur != null && <span className="vc-calllog-dur"> · estuvo {e.approx ? "~" : ""}{duration(e.dur)}
+            return <>{pick("salió de ", "left ")}<Ch c={e.c} />
+                {e.dur != null && <span className="vc-calllog-dur">{pick(" · estuvo ", " · stayed ")}{e.approx ? "~" : ""}{duration(e.dur)}
                     {e.from != null && ` (${hour(e.from)} – ${hour(e.t)})`}</span>}
                 {e.dur != null && e.dur < 15_000 && !e.approx && <span className="vc-calllog-quick">visita rápida</span>}
             </>;
         case "move":
-            return <>se cambió de <Ch c={e.c} /> a <Ch c={e.c2} />
-                {e.dur != null && <span className="vc-calllog-dur"> · estuvo {e.approx ? "~" : ""}{duration(e.dur)} en el primero</span>}</>;
+            return <>{pick("se cambió de ", "moved from ")}<Ch c={e.c} />{pick(" a ", " to ")}<Ch c={e.c2} />
+                {e.dur != null && <span className="vc-calllog-dur">{pick(" · estuvo ", " · stayed ")}{e.approx ? "~" : ""}{duration(e.dur)}{pick(" en el primero", " in the first one")}</span>}</>;
         case "flags":
-            return <>{e.flags!.map(f => FLAG_TEXT[f] ?? f).join(" · ")} en <Ch c={e.c} /></>;
+            return <>{e.flags!.map(f => tr(FLAG_TEXT[f] ?? f)).join(" · ")}{pick(" en ", " in ")}<Ch c={e.c} /></>;
         case "sound":
-            return <>usó el sonido <b>{e.s!.emoji ? `${e.s!.emoji} ` : ""}{e.s!.name}</b> en <Ch c={e.c} />
-                <span className="vc-calllog-dur"> · volumen {Math.round(e.s!.vol * 100)} %</span>
+            return <>{pick("usó el sonido ", "used the sound ")}<b>{e.s!.emoji ? `${e.s!.emoji} ` : ""}{e.s!.name}</b>{pick(" en ", " in ")}<Ch c={e.c} />
+                <span className="vc-calllog-dur">{pick(" · volumen ", " · volume ")}{Math.round(e.s!.vol * 100)} %</span>
                 <button className="vc-calllog-play" onClick={() => play(e.s!.id)}>▶ escuchar</button></>;
         case "emoji":
-            return <>reaccionó con {e.e!.id
+            return <>{pick("reaccionó con ", "reacted with ")}{e.e!.id
                 ? <img className="vc-calllog-emoji" src={`https://cdn.discordapp.com/emojis/${e.e!.id}.webp?size=32`} alt={e.e!.name} />
-                : e.e!.name} en <Ch c={e.c} /></>;
+                : e.e!.name}{pick(" en ", " in ")}<Ch c={e.c} /></>;
         default:
             return null;
     }
@@ -234,8 +240,8 @@ const ICON: Record<string, string> = { join: "🟢", present: "🟢", leave: "�
 function Row({ e }: { e: Ev; }) {
     if (e.k === "gap") {
         return <div className="vc-calllog-gap">
-            💤 Discord estuvo cerrado de {dayLabel(e.from!) === dayLabel(e.t) ? hour(e.from!) : `${dayLabel(e.from!).toLowerCase()} ${hour(e.from!)}`} a {hour(e.t)}.
-            Lo que pasó en ese rato no se pudo anotar.
+            {pick("💤 Discord estuvo cerrado de ", "💤 Discord was closed from ")}{dayLabel(e.from!) === dayLabel(e.t) ? hour(e.from!) : `${dayLabel(e.from!).toLowerCase()} ${hour(e.from!)}`}{pick(" a ", " to ")}{hour(e.t)}.{" "}
+            {pick("Lo que pasó en ese rato no se pudo anotar.", "What happened then could not be noted.")}
         </div>;
     }
     return (
@@ -243,7 +249,7 @@ function Row({ e }: { e: Ev; }) {
             <span className="vc-calllog-icon">{ICON[e.k]}</span>
             <Avatar e={e} />
             <div className="vc-calllog-text"><Name e={e} /> <EventText e={e} /></div>
-            <span className="vc-calllog-time" title={new Date(e.t).toLocaleString("es")}>{e.approx && e.k !== "leave" ? "~" : ""}{hourSec(e.t)}</span>
+            <span className="vc-calllog-time" title={new Date(e.t).toLocaleString(pick("es", "en"))}>{e.approx && e.k !== "leave" ? "~" : ""}{hourSec(e.t)}</span>
         </div>
     );
 }
@@ -267,7 +273,7 @@ function LiveNow() {
                         const o = tracker.open[k];
                         return <div key={k} className="vc-calllog-live-person">
                             <Avatar e={{ u: s.u, a: s.who.a }} /><Name e={{ u: s.u, n: s.who.n }} />
-                            {o && <span className="vc-calllog-dur">desde {hour(o.t)} · {o.approx ? "~" : ""}{duration(Date.now() - o.t)}</span>}
+                            {o && <span className="vc-calllog-dur">{pick("desde ", "since ")}{hour(o.t)} · {o.approx ? "~" : ""}{duration(Date.now() - o.t)}</span>}
                             {s.vs.selfStream && <span title="Transmitiendo">🖥️</span>}
                             {s.vs.selfVideo && <span title="Cámara">📷</span>}
                             {(s.vs.selfMute || s.vs.mute) && <span title="Silenciado">🎙️</span>}
@@ -365,8 +371,8 @@ function CallTab() {
                             <Avatar e={p} /><Name e={p} />
                             {p.inCall && <span className="vc-calllog-incall">en llamada</span>}
                             <span className="vc-calllog-dur">
-                                {p.approx ? "~" : ""}{duration(p.ms)} · {p.visits} {p.visits === 1 ? "vez" : "veces"}
-                                {p.sounds > 0 && ` · ${p.sounds} ${p.sounds === 1 ? "sonido" : "sonidos"}`}
+                                {p.approx ? "~" : ""}{duration(p.ms)} · {p.visits} {p.visits === 1 ? pick("vez", "time") : pick("veces", "times")}
+                                {p.sounds > 0 && ` · ${p.sounds} ${p.sounds === 1 ? pick("sonido", "sound") : pick("sonidos", "sounds")}`}
                             </span>
                         </div>
                     ))}
@@ -374,7 +380,7 @@ function CallTab() {
             )}
 
             <div className="vc-calllog-list">
-                {shown.length === 0 && <div className="vc-calllog-empty">No hay nada anotado {range === "all" ? "todavía" : "en estos días"}.</div>}
+                {shown.length === 0 && <div className="vc-calllog-empty">{range === "all" ? pick("No hay nada anotado todavía.", "Nothing noted yet.") : pick("No hay nada anotado en estos días.", "Nothing noted on these days.")}</div>}
                 {shown.map((e, i) => {
                     const d = dayLabel(e.t);
                     const header = d !== lastDay;
@@ -388,7 +394,7 @@ function CallTab() {
 
             {tracker.events.length > 0 && (
                 <button className="vc-calllog-clear" onClick={() => {
-                    if (!confirm("¿Borrar todo el registro de llamadas?")) return;
+                    if (!confirm(pick("¿Borrar todo el registro de llamadas?", "Delete the whole call log?"))) return;
                     tracker.events = [];
                     sync();
                 }}>Vaciar registro</button>
@@ -418,7 +424,7 @@ function begin() {
     sync();
     // cada minuto anota que Discord sigue abierto, para saber cuánto tiempo estuvo cerrado
     clearInterval(aliveTimer);
-    aliveTimer = setInterval(() => { lastAlive = Date.now(); save(); }, 60_000);
+    aliveTimer = setInterval(() => { lastAlive = Date.now(); DataStore.set(ALIVE_KEY, lastAlive); }, 60_000);
 }
 
 function added(evs: Ev[]) {
@@ -443,7 +449,7 @@ export default definePlugin({
             replacement: [
                 {
                     match: /className:(\i\.\i)\}(?=,\{id:\i\.\i\.ADD_FRIEND,show:!0)/,
-                    replace: `$&,{id:"${TAB_ID}",show:!0,content:$self.renderTabLabel(),ariaLabel:"Llamadas",announceName:"Llamadas",className:$1}`
+                    replace: `$&,{id:"${TAB_ID}",show:!0,content:$self.renderTabLabel(),ariaLabel:$self.tabName(),announceName:$self.tabName(),className:$1}`
                 },
                 {
                     match: /(\i)===\i\.\i\.ADD_FRIEND\?(?=\(0,\i\.jsx\)\(\i,\{\}\):\(0,\i\.jsx\)\(\i,\{titleId:)/,
@@ -453,6 +459,7 @@ export default definePlugin({
         }
     ],
 
+    tabName: () => pick("Llamadas", "Calls"),
     renderTab: () => <ErrorBoundary><CallTab /></ErrorBoundary>,
     renderTabLabel: () => <ErrorBoundary noop><TabLabel /></ErrorBoundary>,
 
@@ -501,7 +508,7 @@ export default definePlugin({
         tracker.open = saved?.open ?? {};
         guilds = saved?.guilds ?? null;
         notify = saved?.notify ?? false;
-        lastAlive = saved?.lastAlive ?? null;
+        lastAlive = Math.max(saved?.lastAlive ?? 0, (await DataStore.get<number>(ALIVE_KEY)) ?? 0) || null;
         unseen = saved?.unseen ?? 0;
         tracker.prune(Date.now());
         loaded = true;
@@ -517,7 +524,6 @@ export default definePlugin({
         ready = false;
         loaded = false;
         clearInterval(aliveTimer);
-        clearTimeout(saveTimer);
         lastAlive = Date.now();
         save(true);
         states.clear();

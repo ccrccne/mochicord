@@ -13,16 +13,20 @@ import definePlugin from "@utils/types";
 import { RenderModalProps, User } from "@vencord/discord-types";
 import { GuildMemberStore, GuildStore, Menu, Modal, openModal, UserStore } from "@webpack/common";
 
+import { pick } from "../../mochicord/i18n";
 import { Change, createTracker, fromRaw } from "./tracker";
 
 const STORE_KEY = "NameHistory_v1";
+const SAVE_EVERY = 15_000;
 
 let loaded = false;
 let saveTimer: ReturnType<typeof setTimeout> | undefined;
 
 const tracker = createTracker(() => {
-    clearTimeout(saveTimer);
-    saveTimer = setTimeout(() => DataStore.set(STORE_KEY, tracker.getData()), 3000);
+    saveTimer ??= setTimeout(() => {
+        saveTimer = undefined;
+        DataStore.set(STORE_KEY, tracker.getData());
+    }, SAVE_EVERY);
 });
 
 const seeRaw = (user: any) => {
@@ -78,7 +82,7 @@ function ChangeRow({ userId, c }: { userId: string; c: Change; }) {
         <div className="vc-namehist-row">
             <div className="vc-namehist-kind">
                 {KIND_LABEL[c.kind]}
-                {c.kind === "nick" && <span className="vc-namehist-guild"> en {guild?.name ?? "un servidor que ya no tienes"}</span>}
+                {c.kind === "nick" && <span className="vc-namehist-guild">{pick(" en ", " in ")}{guild?.name ?? pick("un servidor que ya no tienes", "a server you left")}</span>}
             </div>
             <div className="vc-namehist-change">
                 {c.kind === "avatar"
@@ -119,7 +123,7 @@ function HistoryModal({ user, modalProps }: { user: User; modalProps: RenderModa
                 {changes.length === 0 && (
                     <div className="vc-namehist-empty">
                         {r
-                            ? `Todavía no ha cambiado nada desde que lo empecé a vigilar (${fmt(r.f)}).`
+                            ? pick(`Todavía no ha cambiado nada desde que lo empecé a vigilar (${fmt(r.f)}).`, `Nothing has changed since it was first seen (${fmt(r.f)}).`)
                             : "Todavía no tengo datos de esta persona. Se guardarán desde ahora."}
                     </div>
                 )}
@@ -139,7 +143,7 @@ const userContext: NavContextMenuPatchCallback = (children, { user }: { user?: U
     children.push(
         <Menu.MenuItem
             id="vc-name-history"
-            label={count ? `Historial de nombres (${count})` : "Historial de nombres"}
+            label={pick("Historial de nombres", "Name history") + (count ? ` (${count})` : "")}
             action={() => openHistory(user)}
         />
     );
@@ -210,6 +214,7 @@ export default definePlugin({
     stop() {
         loaded = false;
         clearTimeout(saveTimer);
+        saveTimer = undefined;
         DataStore.set(STORE_KEY, tracker.getData());
     }
 });

@@ -16,6 +16,7 @@ import {
     useEffect, useMemo, useReducer, useState, UserStore
 } from "@webpack/common";
 
+import { pick } from "../../mochicord/i18n";
 import { buildSources, Progress, scan, Signal, Source, SourceState } from "./scanner";
 import { Entry, Kind, lengthOf, LongIndex, Order, plain } from "./store";
 
@@ -41,9 +42,12 @@ const listeners = new Set<() => void>();
 const emit = () => { version++; listeners.forEach(f => f()); };
 
 function save(now = false) {
-    clearTimeout(saveTimer);
-    const write = () => DataStore.set(STORE_KEY, { entries: index.toJSON(), states });
-    if (now) write(); else saveTimer = setTimeout(write, 2000);
+    const write = () => {
+        clearTimeout(saveTimer);
+        saveTimer = undefined;
+        DataStore.set(STORE_KEY, { entries: index.toJSON(), states });
+    };
+    if (now) write(); else saveTimer ??= setTimeout(write, 10_000);
 }
 
 function useVersion() {
@@ -81,7 +85,7 @@ function addMessage(m: any, guildId: string | null) {
         channelId: m.channel_id,
         guildId,
         authorId: m.author.id,
-        authorName: m.member?.nick ?? m.author.global_name ?? m.author.globalName ?? m.author.username ?? "Desconocido",
+        authorName: m.member?.nick ?? m.author.global_name ?? m.author.globalName ?? m.author.username ?? pick("Desconocido", "Unknown"),
         avatar: m.author.avatar ?? null,
         content: m.content,
         len,
@@ -103,11 +107,11 @@ function placeOf(e: { channelId: string; guildId: string | null; }) {
     const c = ChannelStore.getChannel(e.channelId);
     if (!e.guildId) {
         if (!c) return "Mensaje directo";
-        if (c.name) return `Grupo · ${c.name}`;
-        const names = (c.recipients ?? []).map((r: string) => userName(r) ?? "alguien");
-        return names.length > 1 ? `Grupo · ${names.join(", ")}` : `MD con ${names[0] ?? "alguien"}`;
+        if (c.name) return `${pick("Grupo", "Group")} · ${c.name}`;
+        const names = (c.recipients ?? []).map((r: string) => userName(r) ?? pick("alguien", "someone"));
+        return names.length > 1 ? `${pick("Grupo", "Group")} · ${names.join(", ")}` : `${pick("MD con", "DM with")} ${names[0] ?? pick("alguien", "someone")}`;
     }
-    return `${GuildStore.getGuild(e.guildId)?.name ?? "Servidor"} › #${c?.name ?? "canal"}`;
+    return `${GuildStore.getGuild(e.guildId)?.name ?? pick("Servidor", "Server")} › #${c?.name ?? pick("canal", "channel")}`;
 }
 
 const avatarUrl = (e: Entry) => e.avatar
@@ -117,7 +121,7 @@ const avatarUrl = (e: Entry) => e.avatar
 const jump = (e: Entry) => NavigationRouter.transitionTo(`/channels/${e.guildId ?? "@me"}/${e.channelId}/${e.id}`);
 
 const fmtDate = (t: number) => new Date(t).toLocaleString([], { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
-const num = (n: number) => n.toLocaleString("es");
+const num = (n: number) => n.toLocaleString(pick("es", "en"));
 
 // ---------- Filtros (se guardan aunque cambies de pestaña) ----------
 
@@ -206,7 +210,7 @@ function Row({ e, rank }: { e: Entry; rank: number; }) {
     const long = e.content.length > 400 || e.content.split("\n").length > 6;
     const blocked = RelationshipStore.isBlocked(e.authorId);
     const ignored = RelationshipStore.isIgnored?.(e.authorId);
-    const name = e.kind === "mine" ? "Tú" : (e.guildId ? e.authorName : (userName(e.authorId) ?? e.authorName));
+    const name = e.kind === "mine" ? pick("Tú", "You") : (e.guildId ? e.authorName : (userName(e.authorId) ?? e.authorName));
 
     return (
         <div className="vc-longest-row" onClick={() => jump(e)} title="Ir al mensaje">
@@ -284,14 +288,14 @@ function ScanBox() {
             {running && p && (
                 <div className="vc-longest-status">
                     {!p.finished
-                        ? <>Leyendo {p.done + 1} de {p.total} · {p.place} · {num(p.read)} mensajes leídos, {num(running.added)} guardados</>
-                        : <>{p.stopped ? "Parado" : "Listo"}: {num(p.read)} mensajes leídos, {num(running.added)} guardados.</>}
+                        ? <>{pick("Leyendo", "Reading")} {p.done + 1} {pick("de", "of")} {p.total} · {p.place} · {num(p.read)} {pick("mensajes leídos", "messages read")}, {num(running.added)} {pick("guardados", "kept")}</>
+                        : <>{p.stopped ? pick("Parado", "Stopped") : pick("Listo", "Done")}: {num(p.read)} {pick("mensajes leídos", "messages read")}, {num(running.added)} {pick("guardados", "kept")}.</>}
                 </div>
             )}
 
             <div className="vc-longest-muted">
-                Guardados: {num(index.query({ kind: "mine", order: "desc" }).length)} tuyos · {num(index.query({ kind: "toMe", order: "desc" }).length)} para ti
-                {keys.length > 0 && <> · {complete} de {keys.length} sitios leídos hasta el principio</>}
+                {pick("Guardados", "Kept")}: {num(index.query({ kind: "mine", order: "desc" }).length)} {pick("tuyos", "yours")} · {num(index.query({ kind: "toMe", order: "desc" }).length)} {pick("para ti", "to you")}
+                {keys.length > 0 && <> · {complete} {pick("de", "of")} {keys.length} {pick("sitios leídos hasta el principio", "places read to the beginning")}</>}
                 {!busy && index.entries.size > 0 && (
                     <button className="vc-longest-link" onClick={() => {
                         if (!sure) { setSure(true); return; }
@@ -345,7 +349,7 @@ function LongestTab() {
         const busy = !!running && !running.progress?.finished;
         if (busy) return out;
         if ((f.place.startsWith("c:") || f.place.startsWith("g:")) && !isRead(f.place)) {
-            const name = f.place.startsWith("g:") ? GuildStore.getGuild(f.place.slice(2))?.name ?? "este servidor" : placeOf({ channelId: f.place.slice(2), guildId: null });
+            const name = f.place.startsWith("g:") ? GuildStore.getGuild(f.place.slice(2))?.name ?? pick("este servidor", "this server") : placeOf({ channelId: f.place.slice(2), guildId: null });
             out.push({ scope: f.place, label: name });
         }
         const q = plain(f.person.trim());
@@ -377,7 +381,7 @@ function LongestTab() {
             <div className="vc-longest-filters">
                 {personLabel
                     ? <span className="vc-longest-chip">
-                        Persona: {personLabel}
+                        {pick("Persona", "Person")}: {personLabel}
                         <button aria-label="Quitar persona" onClick={() => set({ personId: null })}>×</button>
                     </span>
                     : <input
@@ -391,14 +395,14 @@ function LongestTab() {
                     <option value="dms">MD y grupos</option>
                     <option value="guilds">Servidores</option>
                     {places.dms.length > 0 && <optgroup label="MD o grupo">
-                        {places.dms.map(c => <option key={c.id} value={"c:" + c.id}>{c.name}{isRead("c:" + c.id) ? "" : " · sin leer"}</option>)}
+                        {places.dms.map(c => <option key={c.id} value={"c:" + c.id}>{c.name}{isRead("c:" + c.id) ? "" : pick(" · sin leer", " · not read")}</option>)}
                     </optgroup>}
                     {places.guilds.length > 0 && <optgroup label="Servidor">
-                        {places.guilds.map(g => <option key={g.id} value={"g:" + g.id}>{g.name}{isRead("g:" + g.id) ? "" : " · sin leer"}</option>)}
+                        {places.guilds.map(g => <option key={g.id} value={"g:" + g.id}>{g.name}{isRead("g:" + g.id) ? "" : pick(" · sin leer", " · not read")}</option>)}
                     </optgroup>}
                     {f.place !== "all" && f.place !== "dms" && f.place !== "guilds"
                         && !places.guilds.some(g => "g:" + g.id === f.place) && !places.dms.some(c => "c:" + c.id === f.place)
-                        && <option value={f.place}>{f.place.startsWith("g:") ? GuildStore.getGuild(f.place.slice(2))?.name ?? "Servidor" : placeOf({ channelId: f.place.slice(2), guildId: null })}</option>}
+                        && <option value={f.place}>{f.place.startsWith("g:") ? GuildStore.getGuild(f.place.slice(2))?.name ?? pick("Servidor", "Server") : placeOf({ channelId: f.place.slice(2), guildId: null })}</option>}
                 </select>
                 <input
                     className="vc-longest-input"
@@ -430,7 +434,7 @@ function LongestTab() {
                     <span>Sin leer todavía:</span>
                     {toRead.map(o => (
                         <button key={o.scope} className="vc-longest-btn vc-longest-small" onClick={() => startScan(o.scope, true, true)}>
-                            Leer {o.label}
+                            {pick("Leer", "Read")} {o.label}
                         </button>
                     ))}
                 </div>
@@ -440,7 +444,7 @@ function LongestTab() {
                 <div className="vc-longest-muted">{num(results.length)} mensajes</div>
                 {results.slice(0, shown).map((e, i) => <Row key={e.id} e={e} rank={f.order === "asc" ? results.length - i : i + 1} />)}
                 {results.length > shown && (
-                    <button className="vc-longest-more" onClick={() => setShown(shown + PAGE)}>Mostrar {Math.min(PAGE, results.length - shown)} más</button>
+                    <button className="vc-longest-more" onClick={() => setShown(shown + PAGE)}>{pick("Mostrar", "Show")} {Math.min(PAGE, results.length - shown)} {pick("más", "more")}</button>
                 )}
                 {results.length === 0 && (
                     <div className="vc-longest-empty">
@@ -504,7 +508,7 @@ export default definePlugin({
             replacement: [
                 {
                     match: /className:(\i\.\i)\}(?=,\{id:\i\.\i\.ADD_FRIEND,show:!0)/,
-                    replace: `$&,{id:"${TAB_ID}",show:!0,content:"Largos",ariaLabel:"Mensajes más largos",announceName:"Mensajes más largos",className:$1}`
+                    replace: `$&,{id:"${TAB_ID}",show:!0,content:$self.tabName(),ariaLabel:$self.tabName(),announceName:$self.tabName(),className:$1}`
                 },
                 {
                     match: /(\i)===\i\.\i\.ADD_FRIEND\?(?=\(0,\i\.jsx\)\(\i,\{\}\):\(0,\i\.jsx\)\(\i,\{titleId:)/,
@@ -520,6 +524,7 @@ export default definePlugin({
         "gdm-context": groupMenu
     },
 
+    tabName: () => pick("Largos", "Longest"),
     renderTab: () => <ErrorBoundary><LongestTab /></ErrorBoundary>,
 
     flux: {

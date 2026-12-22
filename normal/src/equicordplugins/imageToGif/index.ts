@@ -10,6 +10,8 @@ import { CommandArgument, CommandContext } from "@vencord/discord-types";
 import { DraftType, UploadAttachmentStore, UploadHandler, UploadManager, UserUtils } from "@webpack/common";
 import { applyPalette, GIFEncoder, quantize } from "gifenc";
 
+import { pick, tr } from "../../mochicord/i18n";
+
 const DEFAULT_SIZE = 512;
 const MAX_SIZE = 2048;
 const PALETTE_SAMPLE = 256;
@@ -104,26 +106,26 @@ export default definePlugin({
         {
             inputType: ApplicationCommandInputType.BUILT_IN,
             name: "imagenagif",
-            description: "Convierte una imagen en GIF. Usa solo una de las opciones de imagen",
+            get description() { return pick("Convierte una imagen en GIF. Usa solo una de las opciones de imagen", "Turns an image into a GIF. Use only one of the image options"); },
             options: [
                 {
                     name: "imagen",
-                    description: "Imagen que quieres convertir",
+                    get description() { return pick("Imagen que quieres convertir", "Image to convert"); },
                     type: ApplicationCommandOptionType.ATTACHMENT
                 },
                 {
                     name: "enlace",
-                    description: "Enlace directo a una imagen",
+                    get description() { return pick("Enlace directo a una imagen", "Direct link to an image"); },
                     type: ApplicationCommandOptionType.STRING
                 },
                 {
                     name: "usuario",
-                    description: "Usa la foto de perfil de este usuario",
+                    get description() { return pick("Usa la foto de perfil de este usuario", "Uses this user's profile picture"); },
                     type: ApplicationCommandOptionType.USER
                 },
                 {
                     name: "tamaño",
-                    description: `Lado más largo en píxeles (por defecto ${DEFAULT_SIZE}, máximo ${MAX_SIZE})`,
+                    get description() { return pick(`Lado más largo en píxeles (por defecto ${DEFAULT_SIZE}, máximo ${MAX_SIZE})`, `Longest side in pixels (${DEFAULT_SIZE} by default, ${MAX_SIZE} at most)`); },
                     type: ApplicationCommandOptionType.INTEGER
                 }
             ],
@@ -146,7 +148,7 @@ export default definePlugin({
                 } catch (err) {
                     console.error("[ImageToGif]", err);
                     UploadManager.clearAll(channelId, DraftType.SlashCommand);
-                    sendBotMessage(channelId, { content: typeof err === "string" ? err : "No se pudo convertir la imagen." });
+                    sendBotMessage(channelId, { content: tr(typeof err === "string" ? err : "No se pudo convertir la imagen.") });
                 }
             }
         }

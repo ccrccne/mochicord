@@ -16,6 +16,8 @@ import {
     RelationshipStore, Tooltip, useEffect, useMemo, useRef, useState, UserStore
 } from "@webpack/common";
 
+import { pick } from "../../mochicord/i18n";
+
 const MAX_RESULTS = 60;
 const SERVER_SEARCH_DELAY = 350;
 
@@ -225,15 +227,15 @@ function Row({ person, friend, active, onClose, onHover }: { person: Person; fri
                 </div>
                 <div className="vc-psearch-sub">
                     @{user.username}
-                    {nicks.length > 0 && <> · apodos: {nicks.slice(0, 3).join(", ")}</>}
-                    {before.length > 0 && <> · antes: {before.slice(0, 3).join(", ")}</>}
+                    {nicks.length > 0 && <>{pick(" · apodos: ", " · nicknames: ")}{nicks.slice(0, 3).join(", ")}</>}
+                    {before.length > 0 && <>{pick(" · antes: ", " · before: ")}{before.slice(0, 3).join(", ")}</>}
                 </div>
                 <GuildIcons person={person} />
             </div>
             <div className="vc-psearch-actions" onClick={e => e.stopPropagation()}>
                 <button onClick={() => openUserProfile(person.id).catch(() => { })}>Perfil</button>
                 <button onClick={() => { onClose(); ChannelActionCreators.openPrivateChannel(person.id); }}>Mensaje</button>
-                <button onClick={() => copyWithToast(person.id, "ID copiado")}>ID</button>
+                <button onClick={() => copyWithToast(person.id, pick("ID copiado", "ID copied"))}>ID</button>
             </div>
         </div>
     );
@@ -270,7 +272,7 @@ function SearchModal({ modalProps }: { modalProps: RenderModalProps; }) {
             {...modalProps}
             size="md"
             title="Buscar personas"
-            subtitle={`En tus ${Object.keys(GuildStore.getGuilds()).length} servidores, tus amigos y bloqueados`}
+            subtitle={pick(`En tus ${Object.keys(GuildStore.getGuilds()).length} servidores, tus amigos y bloqueados`, `In your ${Object.keys(GuildStore.getGuilds()).length} servers, friends and blocked people`)}
             input={
                 <input
                     className="vc-psearch-input"

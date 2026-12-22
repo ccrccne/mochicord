@@ -39,8 +39,14 @@ namespace Mochicord
             try { File.Move(nuevo, Programa); }
             catch (Exception) { if (File.Exists(Viejo)) File.Move(Viejo, Programa); throw; }
             Limpiar();
-            Acceso(EnInicio);
+            Registrar();
             if (enEscritorio) Acceso(EnEscritorio); else Borrar(EnEscritorio);
+        }
+
+        /// <summary>Lo que hace que salga en el menú Inicio y en las aplicaciones de Windows. "Reparar" lo vuelve a poner.</summary>
+        public static void Registrar()
+        {
+            Acceso(EnInicio);
             using (var clave = Registry.CurrentUser.CreateSubKey(Registro))
             {
                 clave.SetValue("DisplayName", "Mochicord");

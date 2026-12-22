@@ -68,7 +68,7 @@ function save() {
 }
 
 function saveSoon() {
-    saveTimer ??= setTimeout(() => void save(), 5000);
+    saveTimer ??= setTimeout(() => void save(), 10_000);
 }
 
 /** Keeps a message that you wrote or that was written to you. True when the list changed. */

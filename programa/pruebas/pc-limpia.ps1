@@ -30,6 +30,11 @@ Assert-That ((Get-ItemProperty $registro).Publisher -eq 'ccrccne') 'sale en las 
 Invoke-Mochicord "$datos\Mochicord.exe" @('--normal')
 Assert-That (Wait-Until { Test-Path "$env:APPDATA\Mochicord\settings" } 90) 'Discord abre con Mochicord'
 Assert-That (Wait-Until { Get-Process Discord -ErrorAction SilentlyContinue } 5) 'Discord sigue abierto'
+Remove-Item "$datos\programa\normal\renderer.js" -ErrorAction SilentlyContinue
+Get-ChildItem "$env:LOCALAPPDATA\Discord\app-*\resources\app.asar\index.js" | Remove-Item
+Invoke-Mochicord "$datos\Mochicord.exe" @('--reparar')
+Assert-That ((Test-Path "$datos\programa\normal\renderer.js") -and (Test-Path "$env:LOCALAPPDATA\Discord\app-*\resources\app.asar\index.js")) 'Reparar repone lo que falta'
+Assert-That (Wait-Until { Get-Process Discord -ErrorAction SilentlyContinue } 20) 'Discord abre reparado'
 Invoke-Mochicord "$datos\Mochicord.exe" @('--desinstalar')
 Assert-That (-not (Test-Path $registro)) 'ya no sale en Windows'
 Assert-That ((Get-FileHash (& $asar).FullName).Hash -eq $antes) 'Discord quedó idéntico'

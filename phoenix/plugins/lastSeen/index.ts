@@ -27,7 +27,7 @@ function saveSoon() {
     saveTimer ??= setTimeout(() => {
         saveTimer = undefined;
         if (loaded) void save();
-    }, 2000);
+    }, 15_000);
 }
 
 function platformOf(client: Record<string, string> | undefined): string {
@@ -104,6 +104,9 @@ definePlugin({
     async start() {
         const saved = await DataStore.get<Record<string, Seen>>(STORE_KEY);
         seen = { ...saved, ...seen };
+        // Whoever has not been seen for half a year is dropped, so the list does not grow forever.
+        const limit = Date.now() - 180 * 24 * 3600_000;
+        for (const id of Object.keys(seen)) if (seen[id].t < limit) delete seen[id];
         loaded = true;
         refreshMemberListDecorators();
     },

@@ -16,6 +16,7 @@ import {
     useEffect, useReducer, useRef, useState, UserStore
 } from "@webpack/common";
 
+import { pick } from "../../mochicord/i18n";
 import { findWords, Hit, parseWords } from "./match";
 import { Found, Progress, searchEverywhere } from "./search";
 
@@ -69,8 +70,10 @@ const listeners = new Set<() => void>();
 const emit = () => listeners.forEach(f => f());
 
 function save() {
-    clearTimeout(saveTimer);
-    saveTimer = setTimeout(() => DataStore.set(STORE_KEY, { alerts, unseen }), 1500);
+    saveTimer ??= setTimeout(() => {
+        saveTimer = undefined;
+        DataStore.set(STORE_KEY, { alerts, unseen });
+    }, 3000);
 }
 
 function useAlerts() {
@@ -87,11 +90,11 @@ const words = () => parseWords(settings.store.words);
 function placeOf(channelId: string, guildId: string | null) {
     const channel = ChannelStore.getChannel(channelId);
     if (!guildId) {
-        if (!channel) return "Mensaje directo";
-        return channel.name ? `Grupo · ${channel.name}` : "Mensaje directo";
+        if (!channel) return pick("Mensaje directo", "Direct message");
+        return channel.name ? `${pick("Grupo", "Group")} · ${channel.name}` : pick("Mensaje directo", "Direct message");
     }
     const guild = GuildStore.getGuild(guildId);
-    return `${guild?.name ?? "Servidor"} › #${channel?.name ?? "canal"}`;
+    return `${guild?.name ?? pick("Servidor", "Server")} › #${channel?.name ?? pick("canal", "channel")}`;
 }
 
 function jump(m: { id: string; channelId: string; guildId: string | null; }) {
@@ -105,7 +108,7 @@ function avatarOf(author: any) {
 }
 
 const nameOf = (author: any, member?: any) =>
-    member?.nick ?? author?.global_name ?? author?.globalName ?? author?.username ?? "Desconocido";
+    member?.nick ?? author?.global_name ?? author?.globalName ?? author?.username ?? pick("Desconocido", "Unknown");
 
 function check(message: any, guildId: string | null, edited: boolean) {
     const author = message?.author;
@@ -139,7 +142,7 @@ function check(message: any, guildId: string | null, edited: boolean) {
 
     const lookingAtIt = SelectedChannelStore.getChannelId() === alert.channelId && document.hasFocus();
     if (settings.store.popup && !lookingAtIt) {
-        const blocked = RelationshipStore.isBlocked(author.id) ? " (bloqueado)" : "";
+        const blocked = RelationshipStore.isBlocked(author.id) ? pick(" (bloqueado)", " (blocked)") : "";
         const found = [...new Set(hits.map(h => h.word))].join(", ");
         showNotification({
             title: `«${found}» · ${alert.authorName}${blocked}`,
@@ -216,7 +219,7 @@ function WordEditor({ onPick }: { onPick(w: string): void; }) {
                 {list.map(w => (
                     <span key={w} className="vc-wordalerts-chip">
                         <span className="vc-wordalerts-chip-text" title="Buscar en mensajes anteriores" onClick={() => onPick(w)}>{w}</span>
-                        <button aria-label={`Quitar ${w}`} onClick={() => update(list.filter(x => x !== w))}>×</button>
+                        <button aria-label={`${pick("Quitar", "Remove")} ${w}`} onClick={() => update(list.filter(x => x !== w))}>×</button>
                     </span>
                 ))}
             </div>
@@ -313,9 +316,9 @@ function PastSearch({ picked }: { picked: { q: string; n: number; } | null; }) {
             {lastSearch && (
                 <div className="vc-wordalerts-status">
                     {!p?.finished
-                        ? <>Buscando «{lastSearch.query}»… {p ? `${p.done} de ${p.total}` : ""}{p?.place ? ` · ${p.place}` : ""}
+                        ? <>{pick("Buscando", "Searching")} «{lastSearch.query}»… {p ? `${p.done} ${pick("de", "of")} ${p.total}` : ""}{p?.place ? ` · ${p.place}` : ""}
                             <button className="vc-wordalerts-link" onClick={() => { lastSearch!.signal.cancelled = true; lastSearch!.progress = { ...p!, finished: true }; force(); }}>Parar</button></>
-                        : <>{results.length} mensajes con «{lastSearch.query}»{p.more > 0 ? ` (y ${p.more} más antiguos que no se cargaron)` : ""}</>}
+                        : <>{results.length} {pick("mensajes con", "messages with")} «{lastSearch.query}»{p.more > 0 ? pick(` (y ${p.more} más antiguos que no se cargaron)`, ` (and ${p.more} older ones that were not loaded)`) : ""}</>}
                 </div>
             )}
 
@@ -346,7 +349,7 @@ function AlertsTab() {
 
             <div className="vc-wordalerts-views">
                 <button className={view === "alerts" ? "vc-wordalerts-view-on" : ""} onClick={() => setView("alerts")}>
-                    Avisos{list.length ? ` (${list.length})` : ""}
+                    {pick("Avisos", "Alerts")}{list.length ? ` (${list.length})` : ""}
                 </button>
                 <button className={view === "search" ? "vc-wordalerts-view-on" : ""} onClick={() => setView("search")}>
                     Buscar en mensajes anteriores
@@ -381,7 +384,7 @@ export default definePlugin({
             replacement: [
                 {
                     match: /className:(\i\.\i)\}(?=,\{id:\i\.\i\.ADD_FRIEND,show:!0)/,
-                    replace: `$&,{id:"${TAB_ID}",show:!0,content:$self.renderTabLabel(),ariaLabel:"Alertas",announceName:"Alertas",className:$1}`
+                    replace: `$&,{id:"${TAB_ID}",show:!0,content:$self.renderTabLabel(),ariaLabel:$self.tabName(),announceName:$self.tabName(),className:$1}`
                 },
                 {
                     match: /(\i)===\i\.\i\.ADD_FRIEND\?(?=\(0,\i\.jsx\)\(\i,\{\}\):\(0,\i\.jsx\)\(\i,\{titleId:)/,
@@ -391,6 +394,7 @@ export default definePlugin({
         }
     ],
 
+    tabName: () => pick("Alertas", "Alerts"),
     renderTab: () => <ErrorBoundary><AlertsTab /></ErrorBoundary>,
     renderTabLabel: () => <ErrorBoundary noop><TabLabel /></ErrorBoundary>,
 
@@ -415,6 +419,7 @@ export default definePlugin({
     stop() {
         if (lastSearch) lastSearch.signal.cancelled = true;
         clearTimeout(saveTimer);
+        saveTimer = undefined;
         DataStore.set(STORE_KEY, { alerts, unseen });
     }
 });

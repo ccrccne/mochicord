@@ -7,6 +7,7 @@
 import { PlainSettings } from "@api/Settings";
 import { LocaleStore } from "@webpack/common";
 import shared from "file://../../../phoenix/crates/equicord-loader/src/i18n/es.tsv";
+import ownPlugins from "file://./en.tsv";
 import own from "file://./es.tsv";
 
 export const enum Language { Discord = "auto", Spanish = "es", English = "en" }
@@ -42,6 +43,11 @@ function getTables() {
         // Single words such as "Error" or "Chat" mean something in both languages.
         if (/\s/.test(spanish) || /[^\x20-\x7e]/.test(spanish)) add(tables.en, spanish, english);
     }
+    // Texts that only our own plugins have. They are written in Spanish, so single words are safe here.
+    for (const line of ownPlugins.split(/\r?\n/)) {
+        const [spanish, english] = line.split("\t");
+        if (english) add(tables.en, spanish, english);
+    }
     return tables;
 }
 
@@ -55,6 +61,9 @@ export function isSpanish(): boolean {
         return navigator.language.startsWith("es");
     }
 }
+
+/** For texts with something in the middle, which the tables cannot match safely. */
+export const pick = (spanish: string, english: string) => isSpanish() ? spanish : english;
 
 const MAX_CACHED = 3000;
 const caches = { es: new Map<string, string>(), en: new Map<string, string>() };
