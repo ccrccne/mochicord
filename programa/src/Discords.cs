@@ -248,13 +248,17 @@ namespace Mochicord
                     ? Arrancar(File.Exists(lanzador) ? lanzador : Path.Combine(carpeta, "Discord.exe"), "", false)
                     : Arrancar(Path.Combine(carpeta, "Discord.exe"), "--vanilla", false);
             }
-            else if (conMochicord)
-                error = Arrancar(Path.Combine(Rutas.Programa, "phoenix", "mochicord-inject.exe"), "", true);
             else
+            {
+                // Queda puesto en Phoenix: sirve con el ícono de siempre y después de sus actualizaciones.
+                if (Arrancar(Instalador, conMochicord ? "--install" : "--uninstall", true) != null) throw new Aviso("no-abre");
                 error = Arrancar(File.Exists(lanzador) ? lanzador : Path.Combine(carpeta, "Discord.exe"), "", false);
+            }
             if (error != null) throw new Aviso("no-abre");
             return aviso;
         }
+
+        static string Instalador { get { return Path.Combine(Rutas.Programa, "phoenix", "mochicord-inject.exe"); } }
 
         /// <summary>Deja Discord como estaba. Los ajustes de los plugins se conservan.</summary>
         public static void Quitar()
@@ -262,6 +266,7 @@ namespace Mochicord
             Cerrar();
             if (Directory.Exists(Rutas.Discord))
                 foreach (string carpeta in Directory.GetDirectories(Rutas.Discord, "app-*")) Devolver(carpeta);
+            if (Carpeta(Lado.Phoenix) != null && File.Exists(Instalador) && Arrancar(Instalador, "--uninstall", true) != null) throw new Aviso("no-quita");
             Borrar(Rutas.Programa);
         }
 
@@ -272,11 +277,14 @@ namespace Mochicord
                 UseShellExecute = false,
                 WorkingDirectory = Path.GetDirectoryName(programa),
                 CreateNoWindow = esperar,
-                RedirectStandardError = esperar
+                RedirectStandardError = esperar,
+                RedirectStandardInput = esperar
             };
             using (var p = Process.Start(inicio))
             {
                 if (!esperar) return null;
+                p.StandardInput.WriteLine("n"); // conservar el ícono y el nombre de Discord
+                p.StandardInput.Close();
                 string error = p.StandardError.ReadToEnd();
                 p.WaitForExit();
                 return p.ExitCode == 0 ? null : error;

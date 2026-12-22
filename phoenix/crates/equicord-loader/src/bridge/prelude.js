@@ -1700,6 +1700,13 @@
                     host.saveBytes(id, String(defaultName), bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes));
                 });
             },
+            toGif(bytes, maxSide = 512) {
+                return new Promise((resolve, reject) => {
+                    const id = host.requestId();
+                    requests.set(id, { resolve, reject, file: "gif" });
+                    host.toGif(id, bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes), Number(maxSide));
+                });
+            },
             zipSync(files, { level = 6 } = {}) {
                 const entries = Object.entries(files);
                 return host.zip(entries.map(([name]) => name), entries.map(([, bytes]) => bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes)), Number(level));
@@ -3444,6 +3451,7 @@
             if (file) {
                 if (error !== undefined) return reject(new Error(error));
                 if (file === "pick") return resolve(parsed.cancelled ? null : (text ?? null));
+                if (file === "gif") return resolve(base64ToBytes(parsed.bytesBase64));
                 if (file === "pickFiles") {
                     return resolve(parsed.cancelled ? null : parsed.files.map(({ name, bytesBase64 }) => ({ name, bytes: base64ToBytes(bytesBase64) })));
                 }

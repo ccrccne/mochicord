@@ -2,6 +2,7 @@ pub mod arguments;
 pub mod arm64;
 pub mod flow;
 pub mod fnv;
+pub mod gif;
 pub mod hook;
 pub mod image;
 pub mod intern;

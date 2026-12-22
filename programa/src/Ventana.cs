@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Runtime.InteropServices;
+using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using Path = System.IO.Path;
@@ -39,11 +41,12 @@ namespace Mochicord
             { "trabajando", new[] { "Llevando tus plugins… tarda unos segundos.", "Carrying your plugins… this takes a few seconds." } },
             { "minimizar", new[] { "Minimizar", "Minimize" } },
             { "cerrar", new[] { "Cerrar", "Close" } },
-            { "listo", new[] { "¡Listo! Discord se está abriendo.", "Done! Discord is opening." } },
+            { "listo", new[] { "¡Listo! Discord se está abriendo. Ya puedes cerrar esta ventana.", "Done! Discord is opening. You can close this window now." } },
             { "sin-copiar", new[] { "Discord se está abriendo, pero no pude copiar los plugins de un lado al otro. Los de cada Discord siguen como estaban.", "Discord is opening, but the plugins could not be copied across. Each Discord keeps the ones it had." } },
             { "sin-phoenix", new[] { "No encontré Phoenix. Actívalo desde los ajustes de Discord y vuelve a intentarlo.", "Phoenix was not found. Turn it on in Discord's settings and try again." } },
             { "sin-normal", new[] { "No encontré el Discord normal. Vuelve a él desde los ajustes de Phoenix, o instálalo desde discord.com.", "Regular Discord was not found. Switch back from Phoenix's settings, or install it from discord.com." } },
             { "incompleto", new[] { "A este Mochicord.exe le faltan archivos. Descárgalo de nuevo.", "This Mochicord.exe is missing files. Download it again." } },
+            { "no-quita", new[] { "No se pudo quitar Mochicord de Discord Phoenix. Cierra Discord y vuelve a intentarlo.", "Mochicord could not be removed from Discord Phoenix. Close Discord and try again." } },
             { "no-cierra", new[] { "Discord no se cerró. Ciérralo desde el ícono junto al reloj y vuelve a intentarlo.", "Discord did not close. Quit it from the icon next to the clock and try again." } },
             { "no-abre", new[] { "Discord no se abrió con Mochicord. Prueba \"Abrir sin Mochicord\".", "Discord did not open with Mochicord. Try \"Open without Mochicord\"." } },
             { "falta-original", new[] { "Falta un archivo original de Discord, así que no quité nada. Reinstala Discord desde discord.com.", "An original Discord file is missing, so nothing was removed. Reinstall Discord from discord.com." } },
@@ -82,8 +85,6 @@ namespace Mochicord
             Pieza<Image>("Parpadeo").Source = Imagen(ensamblado, "slime-parpadeo.png");
             Decorar();
             PrepararFondo();
-            W.Activated += delegate { Animo(); };
-            W.Deactivated += delegate { Animo(); };
             W.StateChanged += delegate { Animo(); };
             Pieza<Button>("AbrirNormal").Click += delegate { Abrir(Lado.Normal, true); };
             Pieza<Button>("AbrirPhoenix").Click += delegate { Abrir(Lado.Phoenix, true); };
@@ -95,9 +96,11 @@ namespace Mochicord
                 if (MessageBox.Show(W, Textos.De("quitar-pregunta"), "Mochicord", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes)
                     Hacer(() => { Discords.Quitar(); Accesos.Borrar(); return null; }, "quitado", false);
             };
-            var reloj = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
-            reloj.Tick += delegate { Animo(); if (!ocupado && W.IsActive) Pintar(); };
+            W.Activated += delegate { Animo(); if (!ocupado) Actualizar(); };
+            var reloj = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
+            reloj.Tick += delegate { Animo(); if (!ocupado && W.IsActive) Actualizar(); };
             reloj.Start();
+            visto = Vista.Mirar();
             Pintar();
         }
 
@@ -161,16 +164,17 @@ namespace Mochicord
             return animacion;
         }
 
-        // Movimiento suave de fondo. Solo corre con la ventana en uso, durante un cambio y unos segundos después.
-        readonly List<KeyValuePair<Action, Action>> ambiente = new List<KeyValuePair<Action, Action>>();
-        bool vivo;
-        DateTime despierto = DateTime.MinValue;
+        // Movimiento suave de fondo. Se pausa donde va, sin saltos, si la ventana está minimizada o hay un juego a pantalla completa.
+        readonly List<AnimationClock> ambiente = new List<AnimationClock>();
+        bool vivo = true;
 
         void Fondo(IAnimatable pieza, DependencyProperty que, AnimationTimeline animacion)
         {
             Timeline.SetDesiredFrameRate(animacion, 24);
-            animacion.Freeze();
-            ambiente.Add(new KeyValuePair<Action, Action>(() => pieza.BeginAnimation(que, animacion), () => pieza.BeginAnimation(que, null)));
+            if (!Animar) return;
+            var marcha = animacion.CreateClock();
+            pieza.ApplyAnimationClock(que, marcha);
+            ambiente.Add(marcha);
         }
 
         /// <summary>Valores en el tiempo: segundo, valor, segundo, valor…</summary>
@@ -210,10 +214,10 @@ namespace Mochicord
 
         void Animo()
         {
-            bool si = Animar && W.WindowState != WindowState.Minimized && (W.IsActive || ocupado || DateTime.UtcNow < despierto);
+            bool si = W.WindowState != WindowState.Minimized && (ocupado || !Pantalla.HayJuego());
             if (si == vivo) return;
             vivo = si;
-            foreach (var parte in ambiente) (si ? parte.Key : parte.Value)();
+            foreach (var marcha in ambiente) if (si) marcha.Controller.Resume(); else marcha.Controller.Pause();
         }
 
         void Mover(string pieza, DependencyProperty que, AnimationTimeline animacion)
@@ -277,6 +281,7 @@ namespace Mochicord
         {
             if (ocupado) return;
             ocupado = true; mueve = viaja; mensaje = "trabajando"; detalle = null;
+            Prioridad(ProcessPriorityClass.AboveNormal); // abrir Discord carga la PC; así el viaje no se traba
             Animo();
             Pintar();
             var minimo = Task.Delay(viaja && Animar ? 1900 : 0); // que el viaje se alcance a ver
@@ -292,9 +297,44 @@ namespace Mochicord
             catch (Aviso e) { mensaje = e.Message; }
             catch (Exception e) { mensaje = "error"; detalle = e.Message; }
             await minimo;
+            visto = await Task.Run(() => Vista.Mirar());
             ocupado = false;
-            despierto = DateTime.UtcNow.AddSeconds(6);
+            Prioridad(ProcessPriorityClass.Normal);
             Pintar();
+        }
+
+        static void Prioridad(ProcessPriorityClass clase)
+        {
+            try { using (var yo = Process.GetCurrentProcess()) yo.PriorityClass = clase; } catch (Exception) { }
+        }
+
+        /// <summary>Lo que se sabe de Discord. Mirarlo toma tiempo, así que se hace fuera del hilo que dibuja.</summary>
+        class Vista
+        {
+            public Lado? Abierto;
+            public Lado Elegido;
+            public string Normal, Phoenix;
+
+            public static Vista Mirar()
+            {
+                return new Vista { Abierto = Discords.Abierto(), Elegido = Discords.Elegido(), Normal = Discords.VersionDe(Lado.Normal), Phoenix = Discords.VersionDe(Lado.Phoenix) };
+            }
+        }
+
+        Vista visto;
+        bool mirando;
+
+        async void Actualizar()
+        {
+            if (mirando) return;
+            mirando = true;
+            try
+            {
+                var nuevo = await Task.Run(() => Vista.Mirar());
+                if (!ocupado) { visto = nuevo; Pintar(); }
+            }
+            catch (Exception) { }
+            finally { mirando = false; }
         }
 
         void Pintar()
@@ -321,10 +361,10 @@ namespace Mochicord
                 if (Animar) estado.BeginAnimation(UIElement.OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromSeconds(0.35)));
             }
 
-            Lado? abierto = Discords.Abierto();
+            Lado? abierto = visto.Abierto;
             foreach (Lado lado in new[] { Lado.Normal, Lado.Phoenix })
             {
-                string version = Discords.VersionDe(lado);
+                string version = lado == Lado.Normal ? visto.Normal : visto.Phoenix;
                 Pieza<TextBlock>("Version" + lado).Text = version == null ? Textos.De("no-instalado") : string.Format(Textos.De("version"), version) + (abierto == lado ? Textos.De("abierto") : "");
                 var boton = Pieza<Button>("Abrir" + lado);
                 boton.Content = Textos.De(abierto == null ? "abrir" : abierto == lado ? "reiniciar" : "cambiar");
@@ -332,7 +372,33 @@ namespace Mochicord
                 Pieza<Button>("Planeta" + lado).IsEnabled = boton.IsEnabled;
                 Pieza<Button>("Planeta" + lado).Opacity = version == null ? 0.45 : 1;
             }
-            LlevarSlime(ocupado && mueve ? "viaje" : (abierto ?? ultimo ?? Discords.Elegido()).ToString());
+            LlevarSlime(ocupado && mueve ? "viaje" : (abierto ?? ultimo ?? visto.Elegido).ToString());
+        }
+    }
+
+    static class Pantalla
+    {
+        [StructLayout(LayoutKind.Sequential)] struct Rect { public int L, T, R, B; }
+        [StructLayout(LayoutKind.Sequential)] struct Monitor { public int Tamano; public Rect Todo, Trabajo; public int Marcas; }
+        [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+        [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr ventana, out Rect rect);
+        [DllImport("user32.dll")] static extern int GetWindowLong(IntPtr ventana, int que);
+        [DllImport("user32.dll")] static extern IntPtr MonitorFromWindow(IntPtr ventana, int modo);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern bool GetMonitorInfo(IntPtr monitor, ref Monitor datos);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr ventana, System.Text.StringBuilder nombre, int largo);
+
+        /// <summary>Lo que está en uso ocupa toda la pantalla y no tiene barra de título (y no es el escritorio).</summary>
+        public static bool HayJuego()
+        {
+            IntPtr v = GetForegroundWindow();
+            Rect r;
+            var m = new Monitor { Tamano = Marshal.SizeOf(typeof(Monitor)) };
+            if (v == IntPtr.Zero || !GetWindowRect(v, out r) || !GetMonitorInfo(MonitorFromWindow(v, 2), ref m)) return false;
+            if ((GetWindowLong(v, -16) & 0x00C00000) == 0x00C00000) return false;
+            if (r.L > m.Todo.L || r.T > m.Todo.T || r.R < m.Todo.R || r.B < m.Todo.B) return false;
+            var clase = new System.Text.StringBuilder(64);
+            GetClassName(v, clase, 64);
+            return clase.ToString() != "Progman" && clase.ToString() != "WorkerW";
         }
     }
 

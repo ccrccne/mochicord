@@ -1642,6 +1642,8 @@ declare const equicord: {
         saveJson(defaultName: string, content: string): Promise<boolean>;
         /** False when cancelled. */
         saveBytes(defaultName: string, bytes: Uint8Array): Promise<boolean>;
+        /** A GIF of a PNG, JPEG, BMP or GIF picture, made smaller when a side is longer than maxSide, 512 by default. Windows only. */
+        toGif(bytes: Uint8Array, maxSide?: number): Promise<Uint8Array>;
         /** level 0 stores, 1 to 9 deflate, defaults to 6. */
         zipSync(files: Record<string, Uint8Array>, options?: { level?: number }): Uint8Array;
     };

@@ -123,6 +123,7 @@ namespace Mochicord
                     string nombre = compartido.Key + "." + clave.Key;
                     object a = Valido(Dato(propio, clave.Key), clave.Value);
                     object b = Valido(Dato(phoenix, "plugins." + nombre), clave.Value);
+                    bool soloNormal = b == null, soloPhoenix = a == null;
                     if (clave.Key == "enabled")
                     {
                         a = a ?? ficha["normal"];
@@ -132,6 +133,8 @@ namespace Mochicord
                     object final;
                     if (a == null || b == null) final = a ?? b;
                     else if (Iguales(a, b)) final = a;
+                    // Un plugin que acaba de llegar a uno de los dos no tiene ajustes ahí: manda el que ya lo usaba.
+                    else if (previo == null && soloNormal != soloPhoenix) final = soloNormal ? a : b;
                     else if (previo != null && Iguales(a, previo)) final = b;
                     else if (previo != null && Iguales(b, previo)) final = a;
                     else final = ganaNormal ? a : b;

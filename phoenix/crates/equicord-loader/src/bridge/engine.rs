@@ -725,6 +725,29 @@ fn host<'js>(ctx: &Ctx<'js>, shared: &Rc<Shared>, name: &str) -> rquickjs::Resul
             },
         )?,
     )?;
+    let owner = name.to_owned();
+    host.set(
+        "toGif",
+        Function::new(
+            ctx.clone(),
+            move |id: u32, bytes: rquickjs::TypedArray<'js, u8>, max_side: u32| {
+                let plugin = owner.clone();
+                // SAFETY: the bytes are copied out before any JS runs again.
+                let bytes = unsafe { bytes.as_bytes() }.unwrap_or_default().to_vec();
+                std::thread::spawn(move || {
+                    let payload = match crate::utils::gif::to_gif(&bytes, max_side) {
+                        Ok(gif) => json!({ "file": true, "bytesBase64": crate::api::local_net::base64_encode(&gif) }),
+                        Err(error) => json!({ "file": true, "error": error }),
+                    };
+                    super::send(Task::Settled {
+                        plugin,
+                        id,
+                        json: payload.to_string(),
+                    });
+                });
+            },
+        )?,
+    )?;
     host.set(
         "zip",
         Function::new(

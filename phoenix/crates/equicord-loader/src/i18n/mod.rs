@@ -39,9 +39,10 @@ fn table() -> &'static Table {
         for (english, spanish) in include_str!("es.tsv").lines().filter_map(|line| line.split_once('\t')) {
             let (english, spanish) = (unescape(english), unescape(spanish));
             table.exact.insert(english, spanish);
-            // A short start such as "By " would also match what people write.
+            // A short start such as "By ", or one in lowercase such as "left ", would also match what people write.
             if let (Some((before, after)), Some((start, end))) = (english.split_once("{}"), spanish.split_once("{}"))
                 && before.len() > 3
+                && !before.starts_with(char::is_lowercase)
             {
                 table.templates.push([before, after, start, end]);
             }
@@ -134,6 +135,14 @@ pub fn tr(text: &str) -> Cow<'_, str> {
     spanish_for(text).unwrap_or(Cow::Borrowed(text))
 }
 
+/// `tr` for texts that a person may have written, where a word such as "now" stays as it is.
+pub fn tr_shown(text: &str) -> Cow<'_, str> {
+    if text.starts_with(char::is_lowercase) && !text.contains(char::is_whitespace) {
+        return Cow::Borrowed(text);
+    }
+    tr(text)
+}
+
 /// `tr` for whole texts that Phoenix keeps by pointer.
 pub fn tr_static(text: &'static str) -> &'static str {
     if !spanish() {
@@ -181,7 +190,7 @@ mod tests {
 
     #[test]
     fn what_people_write_is_left_alone() {
-        for text in ["", "  ", "hello there", "By the way", "\u{2026}"] {
+        for text in ["", "  ", "hello there", "By the way", "left the house", "\u{2026}"] {
             assert_eq!(spanish_for(text), None, "{text:?}");
         }
     }

@@ -51,7 +51,7 @@ impl SharedString {
     /// `owned`, in the language chosen for Mochicord.
     #[must_use]
     pub fn label(text: &str) -> SharedString {
-        SharedString::owned(&crate::i18n::tr(text))
+        SharedString::owned(&crate::i18n::tr_shown(text))
     }
 
     /// `owned`, or `None` when text too long to keep inline finds no memory in Phoenix's allocator.

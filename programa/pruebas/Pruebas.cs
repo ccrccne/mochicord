@@ -95,7 +95,7 @@ namespace Mochicord
             Es(Discords.Elegido(), Lado.Phoenix, "elegido");
 
             Es(Discords.Abrir(Lado.Phoenix, true), null, "abrir phoenix");
-            Es(abiertos[0], "mochicord-inject.exe||True", "phoenix se abre con Mochicord");
+            Es(string.Join(",", abiertos), "mochicord-inject.exe|--install|True,Discord.exe||False", "phoenix queda con Mochicord y se abre");
             Es(P("Uno.enabled"), true, "plugin de Vencord en Phoenix");
             Es(P("Uno.texto"), "café 🌟", "ajuste con acentos y emoji");
             Es(P("Uno.modo"), null, "opción que no existe allá");
@@ -106,7 +106,7 @@ namespace Mochicord
 
             CambiarPhoenix("Uno.enabled", false); CambiarPhoenix("Uno.modo", 2); CambiarPhoenix("Dos.enabled", true); CambiarPhoenix("Uno.num", 1.5);
             Discords.Abrir(Lado.Normal, true);
-            Es(abiertos[1], "Discord.exe||False", "normal se abre con su lanzador");
+            Es(abiertos[2], "Discord.exe||False", "normal se abre con su lanzador");
             Es(File.ReadAllText(D("launcher_settings.toml")), "phoenix_retry = \"requested\"\ndistribution = \"app\"\n", "elección guardada");
             Es(N("Uno", "enabled"), false, "apagado en Phoenix, apagado en normal");
             Es(N("Uno", "modo"), 2, "opción cambiada"); Es(N("Dos", "enabled"), true, "encendido en Phoenix");
@@ -127,7 +127,12 @@ namespace Mochicord
             Discords.Abrir(Lado.Normal, false);
             Es(abiertos[abiertos.Count - 1], "Discord.exe|--vanilla|False", "abrir sin Mochicord");
             Es(File.ReadAllText(Path.Combine(Rutas.AjustesVencord, "settings.json")), vencord, "Vencord intacto");
+            abiertos.Clear();
+            Discords.Abrir(Lado.Phoenix, false);
+            Es(string.Join(",", abiertos), "mochicord-inject.exe|--uninstall|True,Discord.exe||False", "phoenix sin Mochicord");
+            abiertos.Clear();
             Discords.Quitar();
+            Es(string.Join(",", abiertos), "mochicord-inject.exe|--uninstall|True", "quitar también de Phoenix");
             Es(File.ReadAllText(D("app-1.0.10", "resources", "app.asar")), "vencord", "al quitar vuelve Vencord");
             Es(File.ReadAllText(D("app-1.0.10", "resources", "_app.asar")), "original", "original tras quitar");
             Es(File.Exists(Rutas.AjustesNormal), true, "ajustes guardados al quitar");
@@ -148,6 +153,24 @@ namespace Mochicord
             Es(File.Exists(D("app-1.0.11", "resources", "_app.asar")), false, "sin restos");
         }
 
+        /// <summary>Un plugin que ella ya usaba en el normal acaba de llegar a Phoenix.</summary>
+        static void PluginRecienLlegado()
+        {
+            Nuevo(true);
+            Discords.Abrir(Lado.Phoenix, true);
+            foreach (string ruta in new[] { Rutas.AjustesPhoenix, Path.Combine(Rutas.Datos, "sincronizado.json") })
+            {
+                var d = Ajustes.Leer(ruta);
+                foreach (string clave in new List<string>(d.Keys)) if (clave.Contains("Uno.")) d.Remove(clave);
+                Ajustes.Escribir(ruta, d);
+            }
+            File.SetLastWriteTimeUtc(Rutas.AjustesNormal, DateTime.UtcNow.AddHours(-1));
+            Discords.Abrir(Lado.Normal, true);
+            Es(N("Uno", "enabled"), true, "un plugin nuevo en Phoenix no se apaga en el normal");
+            Es(P("Uno.enabled"), true, "y llega encendido a Phoenix");
+            Es(P("Uno.texto"), "café 🌟", "con sus ajustes");
+        }
+
         static void Problemas()
         {
             Nuevo(true);
@@ -163,7 +186,7 @@ namespace Mochicord
             error = null;
             try { Discords.Abrir(Lado.Normal, true); } catch (Aviso e) { error = e.Message; }
             Es(error, "no-abre", "Discord no abre");
-            foreach (string clave in new[] { "no-abre", "sin-phoenix", "sin-normal", "no-cierra", "falta-original", "sin-copiar", "incompleto" }) Es(Textos.Existe(clave), true, "texto " + clave);
+            foreach (string clave in new[] { "no-abre", "sin-phoenix", "sin-normal", "no-cierra", "falta-original", "sin-copiar", "incompleto", "no-quita" }) Es(Textos.Existe(clave), true, "texto " + clave);
         }
 
         static void NoDejaSinDiscord()
@@ -190,7 +213,7 @@ namespace Mochicord
         static int Main()
         {
             Func<string, string, bool, string> anotar = (programa, argumentos, esperar) => { abiertos.Add(Path.GetFileName(programa) + "|" + argumentos + "|" + esperar); return null; };
-            foreach (Action prueba in new Action[] { IdaYVuelta, SinVencord, Problemas, NoDejaSinDiscord })
+            foreach (Action prueba in new Action[] { IdaYVuelta, SinVencord, PluginRecienLlegado, Problemas, NoDejaSinDiscord })
             {
                 Discords.Arrancar = anotar;
                 Discords.Carga = Carga;
