@@ -6996,6 +6996,27 @@ fn batch5_presence_and_rpc_plugins_intercept_and_send_outbound_frames() {
     let _ = crate::api::gateway::drain_queued_sends();
     rig.disable("CustomIdle");
 
+    // With the native part, Phoenix itself stays idle: the plugin asks, and the button lets it go.
+    static EXITS: AtomicUsize = AtomicUsize::new(0);
+    plugins::natives::register("exitIdle", |_| {
+        EXITS.fetch_add(1, Ordering::Relaxed);
+        Ok(Value::Null)
+    });
+    rig.builtin("CustomIdle");
+    assert!(!matches!(
+        rig.before("equicord:out:PRESENCE_UPDATE", &back_online),
+        Some(Verdict::Replace(sent)) if serde_json::from_str::<Value>(&sent).unwrap()["d"]["status"] == "idle"
+    ));
+    rig.after("equicord:back-from-idle", "null");
+    let notice = crate::plugin_api::notices::current().expect("CustomIdle asks when input comes back");
+    rig.after("equicord:back-from-idle", "null");
+    assert_eq!(crate::plugin_api::notices::list().as_array().unwrap().len(), 1);
+    assert_eq!(EXITS.load(Ordering::Relaxed), 0);
+    rig.after("equicord:notice-action", &json!({ "id": notice["id"] }).to_string());
+    assert_eq!(EXITS.load(Ordering::Relaxed), 1);
+    assert!(crate::plugin_api::notices::current().is_none());
+    rig.disable("CustomIdle");
+
     // 4. GameActivityToggle: registers user_area extension and turns off the showCurrentGame user setting
     let rest = rig.record_rest();
     crate::plugin_api::user_settings::ingest("READY", &json!({ "user_settings_proto": "WgoKCAoGb25saW5l" }));

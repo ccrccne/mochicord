@@ -2176,6 +2176,7 @@ macro_rules! render_detour {
             // SAFETY: the matching trampoline is set before this entry is patched.
             let original: Render = unsafe { core::mem::transmute(MESSAGE_ROW_TRAMP.load(Ordering::Acquire)) };
             let override_guard = DeletedOverrideGuard(eq_message_row_pre(row_self));
+            let _drawn = header::DrawnRow::enter(extract_row_ids(row_self));
             let (ret, native_placed) = native_accessories::during_row(row_self, || original(out, row_self, $($arg),+));
             drop(override_guard);
             eq_message_row_post(out, row_self, native_placed);

@@ -4,6 +4,7 @@ import { definePluginSettings } from "@api/Settings";
 import { PresenceStore } from "@api/Stores";
 import { Devs } from "@utils/constants";
 import { t } from "@utils/i18n";
+import { exitIdle } from "@utils/native";
 import definePlugin, { OptionType } from "@utils/types";
 
 const settings = definePluginSettings({
@@ -57,7 +58,19 @@ function sendStatus(status: "online" | "idle", since: number | null): void {
 
 function confirmBackOnline(): void {
     reset();
-    sendStatus("online", null);
+    if (exitIdle) exitIdle();
+    else sendStatus("online", null);
+}
+
+function askBackOnline(): void {
+    const message = t(BACK_ONLINE_MESSAGE);
+    if (getCurrentNotice()?.message === message || listNotices().some(n => n.message === message)) return;
+    remainNoticeId = showNotice({
+        message,
+        buttonText: t("Exit idle"),
+        color: "DEFAULT",
+        callback: confirmBackOnline,
+    });
 }
 
 definePlugin({
@@ -71,9 +84,19 @@ definePlugin({
     start: reset,
     stop: reset,
 
+    gateway: {
+        // Input came while Phoenix is idle, and it stays idle until exitIdle.
+        "equicord:back-from-idle"() {
+            // Nobody sees these as idle, so there is nothing to ask.
+            if (["invisible", "offline", "dnd"].includes(PresenceStore.getStatus()?.status)) exitIdle?.();
+            else askBackOnline();
+        },
+    },
+
     gatewaySendBefore: {
+        // For a Phoenix that decides alone when it is idle: only what others see changes.
         PRESENCE_UPDATE(d: Record<string, any>) {
-            if (!d || typeof d !== "object") return;
+            if (exitIdle || !d || typeof d !== "object") return;
 
             // Discord going idle by itself says since when. afk alone only means that phone notifications start,
             // and an idle status without a time was chosen by hand.
@@ -106,17 +129,7 @@ definePlugin({
             d.status = "idle";
             d.afk = true;
             d.since = idleSince;
-            const alreadyQueued =
-                getCurrentNotice()?.message === t(BACK_ONLINE_MESSAGE) ||
-                listNotices().some(n => n.message === t(BACK_ONLINE_MESSAGE));
-            if (!remainNoticeId && !alreadyQueued) {
-                remainNoticeId = showNotice({
-                    message: t(BACK_ONLINE_MESSAGE),
-                    buttonText: t("Exit idle"),
-                    color: "DEFAULT",
-                    callback: () => confirmBackOnline(),
-                });
-            }
+            if (!remainNoticeId) askBackOnline();
             return d;
         },
     },

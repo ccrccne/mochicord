@@ -797,6 +797,8 @@ declare namespace Equicord {
     /** Rust functions registered with plugins::natives. Missing when the patch behind one failed. */
     interface Natives {
         setSilentTyping?(enabled: boolean, checkChannel?: boolean): void;
+        /** Lets the next input end the idle state CustomIdle keeps. Missing when Phoenix decides it alone. */
+        exitIdle?(): void;
         /** Opens a channel in Phoenix's window, at a message when one is given. Leave guildId out for DMs. */
         openChannel?(channelId: string, guildId?: string | null, messageId?: string | null): boolean;
         /** Whether the anonymise button is on for each upload the composer shows, in the order the message sends them. */

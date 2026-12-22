@@ -17,6 +17,8 @@ pub mod clickable_roles;
 pub mod color_sighted;
 #[cfg(windows)]
 pub mod ctrl_q;
+#[cfg(all(windows, target_arch = "x86_64"))]
+pub mod custom_idle;
 pub mod declared;
 #[cfg(all(windows, target_arch = "x86_64"))]
 pub mod declutter;

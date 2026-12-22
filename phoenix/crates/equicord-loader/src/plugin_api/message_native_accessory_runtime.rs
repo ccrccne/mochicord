@@ -370,6 +370,12 @@ pub(crate) fn decorations_box(decorations: HeaderDecorations, fill: impl FnOnce(
     Some(view.append_to(node, targets))
 }
 
+/// An owned Leyline box with nothing in it.
+pub(crate) fn empty_box() -> Option<usize> {
+    // SAFETY: the native constructor creates an owned Leyline box.
+    TARGETS.get().map(|targets| unsafe { (targets.empty_box)() })
+}
+
 extern "C-unwind" fn collect(registry: *mut c_void, capture: *const u8) {
     // SAFETY: installed only for a two-argument native dispatcher.
     let original: extern "C-unwind" fn(*mut c_void, *const u8) =

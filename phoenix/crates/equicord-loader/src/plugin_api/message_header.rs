@@ -1,3 +1,4 @@
+use std::cell::Cell;
 use std::ops::ControlFlow;
 use std::sync::OnceLock;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -10,7 +11,7 @@ use crate::utils::image::{Image, Slots, Survivors, choose};
 use crate::utils::ops::{Op, Target};
 use crate::utils::sys::is_plausible_ptr;
 
-use super::native_accessories::runtime::decorations_box;
+use super::native_accessories::runtime::{decorations_box, empty_box};
 use super::{HEADER_DECORATIONS, RowKind, header_decorations, rendered_channel};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -236,12 +237,124 @@ fn line_target(image: &Image, named: usize, templates: &[usize]) -> Option<LineT
     }
 }
 
+/// The message whose row is drawn now, and whether its decorations are in the line already.
+#[derive(Clone, Copy, Default)]
+struct Drawn {
+    message: u64,
+    channel: u64,
+    placed: bool,
+}
+
+thread_local! {
+    static DRAWN: Cell<Drawn> = const { Cell::new(Drawn { message: 0, channel: 0, placed: false }) };
+}
+
+/// Notes the message a row draws until it is dropped.
+pub(super) struct DrawnRow(Drawn);
+
+impl DrawnRow {
+    pub(super) fn enter((message, channel): (u64, u64)) -> Self {
+        Self(DRAWN.with(|drawn| {
+            drawn.replace(Drawn {
+                message,
+                channel,
+                placed: false,
+            })
+        }))
+    }
+}
+
+impl Drop for DrawnRow {
+    fn drop(&mut self) {
+        DRAWN.with(|drawn| drawn.set(self.0));
+    }
+}
+
+type Time = extern "C-unwind" fn(usize, usize) -> usize;
+static TIME: AtomicUsize = AtomicUsize::new(0);
+
+/// Finds the function that draws the time of a message. Everything that builds a header line draws the name and the
+/// time right after it, so it is the first function called after the name in all of them.
+pub fn locate_time(image: &Image, line: &LineTarget) -> Result<usize, String> {
+    let names = crate::patches::locate::functions_referencing(image, b"\x05name-");
+    let mut builders: Vec<(usize, usize)> = image
+        .callers(line.named)
+        .into_iter()
+        .filter_map(|at| image.function_bounds(at))
+        .collect();
+    builders.sort_unstable();
+    builders.dedup();
+    let mut times = Vec::new();
+    for &(from, to) in &builders {
+        let calls = image.calls_in(from, to);
+        let after: Vec<usize> = calls
+            .windows(2)
+            .filter(|pair| names.contains(&pair[0].1))
+            .map(|pair| pair[1].1)
+            .collect();
+        let [time] = after[..] else {
+            return Err(format!("message name drawn {} times in a header", after.len()));
+        };
+        times.push(time);
+    }
+    times.dedup();
+    match times[..] {
+        [time] if builders.len() > 1 => Ok(time),
+        _ => Err(format!(
+            "message time not unique ({} matches in {} headers)",
+            times.len(),
+            builders.len()
+        )),
+    }
+}
+
+extern "C-unwind" fn message_time(header: usize, compact: usize) -> usize {
+    // SAFETY: the trampoline is stored before the entry is patched.
+    let original: Time = unsafe { std::mem::transmute(TIME.load(Ordering::Acquire)) };
+    let time = original(header, compact);
+    let drawn = DRAWN.with(Cell::get);
+    if drawn.message == 0
+        || drawn.placed
+        || !gpui::is_ready()
+        || !extensions::has_visible_slot(RowKind::Decoration.slot())
+    {
+        return time;
+    }
+    let Some(target) = TARGET.get() else {
+        return time;
+    };
+    let styled = |node: usize| {
+        target.styles.iter().fold(node, |node, &style| {
+            // SAFETY: the locator read these one-argument box styles from the assembler.
+            unsafe { std::mem::transmute::<usize, Style>(style)(node) }
+        })
+    };
+    let Some(decorations) = header_decorations(drawn.channel, drawn.message, false)
+        .and_then(|decorations| decorations_box(decorations, styled))
+    else {
+        return time;
+    };
+    DRAWN.with(|row| row.set(Drawn { placed: true, ..drawn }));
+    if time == 0 {
+        return decorations;
+    }
+    let Some(row) = empty_box() else {
+        return time;
+    };
+    // SAFETY: the native append takes ownership of both boxes and returns the first one.
+    unsafe {
+        let append: Append = std::mem::transmute(target.append);
+        append(append(styled(row), decorations), time)
+    }
+}
+
 extern "C-unwind" fn name_line(context: usize, line: usize, a: usize, b: usize, c: usize) -> usize {
     // SAFETY: the trampoline is stored before the entry is patched.
     let original: Named = unsafe { std::mem::transmute(NAMED.load(Ordering::Acquire)) };
     let mut line = line;
     if let (Some(target), Some(at)) = (TARGET.get(), LINE.get())
         && line != 0
+        && !DRAWN.with(Cell::get).placed
         && gpui::is_ready()
         && extensions::has_visible_slot(RowKind::Decoration.slot())
     {
@@ -332,6 +445,17 @@ pub(super) fn install(image: &Image) -> Result<(), String> {
     std::mem::forget(hook);
     match line {
         Ok(line) => {
+            let time = locate_time(image, &line).and_then(|time| {
+                forwards(image, time, 2).map_err(|refusal| refusal.describe("message time"))?;
+                // SAFETY: it takes these two arguments, checked above, and returns a box or null.
+                unsafe { Hook::install(time, message_time as *const () as usize, &TIME) }
+            });
+            match time {
+                Ok(hook) => std::mem::forget(hook),
+                Err(err) => crate::log(&format!(
+                    "message time not hooked, decorations go under the name: {err}"
+                )),
+            }
             let _ = LINE.set(line);
             // SAFETY: it takes these five arguments, checked above, and returns the line.
             match unsafe { Hook::install(line.named, name_line as *const () as usize, &NAMED) } {
@@ -366,6 +490,10 @@ fn locates_the_message_header_slots() {
             assert_eq!(line.owner, 8);
             crate::utils::arguments::forwards(&image, line.named, 5)
                 .unwrap_or_else(|refusal| panic!("{fixture}: {}", refusal.describe("message header line")));
+            let time = locate_time(&image, &line).unwrap_or_else(|error| panic!("{fixture}: {error}"));
+            crate::utils::arguments::forwards(&image, time, 2)
+                .unwrap_or_else(|refusal| panic!("{fixture}: {}", refusal.describe("message time")));
+            println!("message time at {:#x}", time - image.base);
         }
         let mut pins = Pins::open(&image, "message_header");
         pins.pin("assembler", Address(found.assembler - image.base));

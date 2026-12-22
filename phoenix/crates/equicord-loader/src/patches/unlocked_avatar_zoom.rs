@@ -5,7 +5,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 #[cfg(target_arch = "x86_64")]
 use iced_x86::{Decoder, DecoderOptions};
-use iced_x86::{Instruction, Mnemonic};
+use iced_x86::{Instruction, Mnemonic, OpKind};
 
 use super::locate::{FMOV_S0_1_0, follow_tail_branches, read_u32, x86_body};
 use crate::api::settings_model;
@@ -17,11 +17,76 @@ use crate::utils::image::{Image, Slots};
 static ZOOM_CLAMP_SITES: Mutex<Vec<usize>> = Mutex::new(Vec::new());
 #[cfg(target_arch = "x86_64")]
 static ZOOM_CELL: AtomicUsize = AtomicUsize::new(0);
+// The 2.0 inside the slider's own code, where Phoenix writes its range as one constant.
+#[cfg(target_arch = "x86_64")]
+static ZOOM_IMMEDIATE: AtomicUsize = AtomicUsize::new(0);
 
 #[derive(Debug, Clone)]
 pub struct UnlockedAvatarZoomTargets {
     pub slider_max_site: usize,
     pub set_zoom_max_site: usize,
+    /// Whether the slider site is the 2.0 itself instead of a load of it.
+    pub slider_immediate: bool,
+}
+
+/// Finds the zoom range in builds that make the slider from the crop view, by the label it reads out.
+fn locate_labelled_slider(image: &Image) -> Result<UnlockedAvatarZoomTargets, String> {
+    // 1.0 and 2.0, the least and the most the slider allows.
+    const RANGE: u64 = 0x4000_0000_3f80_0000;
+    let loads = |ins: &Instruction, value: f32| {
+        ins.mnemonic() == Mnemonic::Movss
+            && ins.is_ip_rel_memory_operand()
+            && image.read(ins.ip_rel_memory_address() as usize, 4) == Some(&value.to_le_bytes()[..])
+    };
+    let mut sliders = Vec::new();
+    for function in super::locate::functions_referencing(image, b"IMAGE_UPLOAD_SCALE_A11Y") {
+        let Some((_, code)) = x86_body(image, function) else {
+            continue;
+        };
+        for ins in code
+            .iter()
+            .filter(|ins| ins.op_count() == 2 && ins.op1_kind() == OpKind::Immediate64 && ins.immediate64() == RANGE)
+        {
+            // The constant is the last 8 bytes of the instruction, and 2.0 its upper half.
+            sliders.push((function, ins.next_ip() as usize - 4));
+        }
+    }
+    let [(slider, slider_max_site)] = sliders[..] else {
+        return Err(format!("zoom slider range not unique ({} matches)", sliders.len()));
+    };
+    let mut setters = Vec::new();
+    for caller in image.callers(slider) {
+        let Some((from, to)) = image.function_bounds(caller) else {
+            continue;
+        };
+        for (_, callee) in image.calls_in(from, to) {
+            let Some(((start, end), code)) = x86_body(image, callee) else {
+                continue;
+            };
+            if start != callee || end - start > 0x200 {
+                continue;
+            }
+            for (i, _) in code.iter().enumerate().filter(|(_, ins)| loads(ins, 1.0)) {
+                setters.extend(
+                    code[i + 1..]
+                        .iter()
+                        .take(3)
+                        .filter(|next| loads(next, 2.0))
+                        .map(|next| next.ip() as usize),
+                );
+            }
+        }
+    }
+    setters.sort_unstable();
+    setters.dedup();
+    let [set_zoom_max_site] = setters[..] else {
+        return Err(format!("zoom setter not unique ({} matches)", setters.len()));
+    };
+    Ok(UnlockedAvatarZoomTargets {
+        slider_max_site,
+        set_zoom_max_site,
+        slider_immediate: true,
+    })
 }
 
 const FMOV_S1_1_0: u32 = 0x1e2e_1001;
@@ -56,6 +121,11 @@ fn encode_fmov_s1_zoom(mult: usize) -> u32 {
 }
 
 pub fn locate_unlocked_avatar_zoom(image: &Image) -> Result<UnlockedAvatarZoomTargets, String> {
+    if !image.arm64
+        && let Ok(found) = locate_labelled_slider(image)
+    {
+        return Ok(found);
+    }
     let mut crop_fns: Vec<usize> = image
         .functions_at_column(b"discord-desktop-profile/src/nav/settings/image_crop.rs", 25)
         .into_iter()
@@ -165,6 +235,7 @@ pub fn locate_unlocked_avatar_zoom(image: &Image) -> Result<UnlockedAvatarZoomTa
         return Ok(UnlockedAvatarZoomTargets {
             slider_max_site,
             set_zoom_max_site,
+            slider_immediate: false,
         });
     }
 
@@ -263,6 +334,7 @@ pub fn locate_unlocked_avatar_zoom(image: &Image) -> Result<UnlockedAvatarZoomTa
     Ok(UnlockedAvatarZoomTargets {
         slider_max_site,
         set_zoom_max_site,
+        slider_immediate: false,
     })
 }
 
@@ -294,6 +366,11 @@ fn apply_avatar_zoom() {
     if cell != 0 {
         // SAFETY: the cell is our own allocation, only read by the redirected `movss` loads.
         unsafe { (cell as *mut f32).write_volatile(avatar_zoom_multiplier() as f32) };
+    }
+    let immediate = ZOOM_IMMEDIATE.load(Ordering::Acquire);
+    if immediate != 0 {
+        // SAFETY: the locator decoded this constant inside the image, and only its value changes.
+        let _ = unsafe { crate::utils::sys::write_code(immediate, &(avatar_zoom_multiplier() as f32).to_le_bytes()) };
     }
 }
 
@@ -330,7 +407,8 @@ pub fn install(image: &Image) -> String {
         }
         // SAFETY: a fresh allocation of at least 4 bytes.
         unsafe { (cell as *mut f32).write(2.0) };
-        for site in [targets.slider_max_site, targets.set_zoom_max_site] {
+        let slider = (!targets.slider_immediate).then_some(targets.slider_max_site);
+        for site in slider.into_iter().chain([targets.set_zoom_max_site]) {
             // SAFETY: `site` is a `movss` load the locator decoded inside the image.
             let code = unsafe { std::slice::from_raw_parts(site as *const u8, 15) };
             let mut decoder = Decoder::with_ip(64, code, site as u64, DecoderOptions::NONE);
@@ -344,6 +422,9 @@ pub fn install(image: &Image) -> String {
             }
         }
         ZOOM_CELL.store(cell, Ordering::Release);
+        if targets.slider_immediate {
+            ZOOM_IMMEDIATE.store(targets.slider_max_site, Ordering::Release);
+        }
         Ok(targets)
     });
     match zoom {
@@ -375,7 +456,18 @@ mod tests {
             };
             let at = |address: usize| Address(address - image.base);
             let mut pins = Pins::open(&image, "unlocked_avatar_zoom");
-            let zoom = locate_unlocked_avatar_zoom(&image).ok();
+            let zoom = locate_unlocked_avatar_zoom(&image);
+            if let Ok(found) = &zoom {
+                println!(
+                    "zoom slider {:#x} setter {:#x}",
+                    found.slider_max_site - image.base,
+                    found.set_zoom_max_site - image.base
+                );
+                if found.slider_immediate {
+                    assert_eq!(image.read(found.slider_max_site, 4), Some(&2.0f32.to_le_bytes()[..]));
+                }
+            }
+            let zoom = zoom.ok();
             pins.pin("slider_max", zoom.clone().map(|t| at(t.slider_max_site)));
             pins.pin("set_zoom_max", zoom.map(|t| at(t.set_zoom_max_site)));
         }

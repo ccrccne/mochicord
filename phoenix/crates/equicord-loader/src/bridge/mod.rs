@@ -405,6 +405,48 @@ fn after_taken() {
 }
 
 static STALLED: AtomicBool = AtomicBool::new(false);
+// How long READY waits for plugins that are still loading. Everything Discord knows at the start comes in it once.
+const LOADING_LIMIT: Duration = Duration::from_secs(6);
+static LOADING: AtomicBool = AtomicBool::new(false);
+
+/// Tells the end of the first load, also when the JS thread stops before it.
+struct Loading;
+
+impl Loading {
+    fn begin() -> Self {
+        LOADING.store(true, Ordering::Release);
+        Self
+    }
+}
+
+impl Drop for Loading {
+    fn drop(&mut self) {
+        LOADING.store(false, Ordering::Release);
+    }
+}
+
+/// Whether plugins can be asked about this event. While they load, only READY waits for them.
+fn loaded_for(event: &str, limit: Duration) -> bool {
+    if !LOADING.load(Ordering::Acquire) {
+        return true;
+    }
+    if event != "READY" {
+        return false;
+    }
+    let since = Instant::now();
+    while LOADING.load(Ordering::Acquire) {
+        if since.elapsed() >= limit {
+            log("gateway: plugins were still loading, READY goes through unchanged");
+            return false;
+        }
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    log(&format!(
+        "gateway: READY waited {} ms for plugins to load",
+        since.elapsed().as_millis()
+    ));
+    true
+}
 
 fn task_done() {
     if STALLED.swap(false, Ordering::Relaxed) {
@@ -439,6 +481,9 @@ pub(crate) fn dispatch_input_notification(event: &str) {
 }
 
 fn ask(event: &str, data: &str) -> Verdict {
+    if !loaded_for(event, LOADING_LIMIT) {
+        return Verdict::Pass;
+    }
     if STALLED.load(Ordering::Relaxed) {
         return Verdict::Pass;
     }
@@ -813,6 +858,7 @@ pub fn start() {
     settings_model::on_change(|key| {
         send_priority(Task::Setting(key.to_owned()));
     });
+    let loading = Loading::begin();
     let spawned = std::thread::Builder::new()
         .name("equicord-js".to_owned())
         .stack_size(2 << 20)
@@ -856,6 +902,7 @@ pub fn start() {
                 plugins::all().len(),
                 engine.active_count()
             ));
+            drop(loading);
             if cfg!(feature = "dev") {
                 watch();
             }
@@ -863,6 +910,25 @@ pub fn start() {
         });
     if let Err(err) = spawned {
         log(&format!("plugins: the JS thread could not start: {err}"));
+    }
+}
+
+#[cfg(test)]
+mod loading_tests {
+    use super::*;
+
+    #[test]
+    fn ready_waits_for_plugins_that_load_and_other_events_do_not() {
+        let loading = Loading::begin();
+        assert!(!loaded_for("MESSAGE_CREATE", LOADING_LIMIT));
+        assert!(!loaded_for("READY", Duration::from_millis(20)));
+        let load = std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_millis(80));
+            drop(loading);
+        });
+        assert!(loaded_for("READY", Duration::from_secs(20)));
+        load.join().unwrap();
+        assert!(loaded_for("MESSAGE_CREATE", LOADING_LIMIT));
     }
 }
 
