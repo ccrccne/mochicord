@@ -65,11 +65,11 @@ namespace Mochicord
         {
             var ensamblado = Assembly.GetExecutingAssembly();
             using (var s = ensamblado.GetManifestResourceStream("ventana.xaml")) W = (Window)XamlReader.Load(s);
-            using (var s = ensamblado.GetManifestResourceStream("mochi.png"))
+            using (var s = ensamblado.GetManifestResourceStream("icono.png"))
             {
                 var imagen = new BitmapImage();
                 imagen.BeginInit(); imagen.CacheOption = BitmapCacheOption.OnLoad; imagen.StreamSource = s; imagen.EndInit();
-                Pieza<Image>("Mochi").Source = imagen;
+                Pieza<Image>("Icono").Source = imagen;
                 W.Icon = imagen;
             }
             Pieza<Button>("AbrirNormal").Click += delegate { Abrir(Lado.Normal, true); };

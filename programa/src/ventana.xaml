@@ -31,7 +31,7 @@
     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
     <DockPanel>
       <Button x:Name="Idioma" DockPanel.Dock="Right" VerticalAlignment="Top" Style="{StaticResource Enlace}"/>
-      <Image x:Name="Mochi" Width="96" Height="96"/>
+      <Image x:Name="Icono" Width="96" Height="96"/>
       <StackPanel Margin="18,0,0,0" VerticalAlignment="Center">
         <TextBlock Text="Mochicord" FontSize="30" FontWeight="Bold"/>
         <TextBlock x:Name="Lema" FontSize="15" TextWrapping="Wrap"/>

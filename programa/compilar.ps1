@@ -33,6 +33,6 @@ if (Test-Path $zip) { Remove-Item $zip }
 $z = [IO.Compression.ZipFile]::Open($zip, 'Create')
 Get-ChildItem $carga -Recurse -File | ForEach-Object { [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile($z, $_.FullName, $_.FullName.Substring($carga.Length + 1).Replace('\', '/')) }
 $z.Dispose()
-& "$f\csc.exe" $opciones /target:winexe /main:Mochicord.Programa "/win32icon:$aqui\mochi.ico" "/resource:$zip,carga.zip" "/resource:$aqui\src\ventana.xaml,ventana.xaml" "/resource:$aqui\mochi.png,mochi.png" "/out:$salida\Mochicord.exe" $fuentes
+& "$f\csc.exe" $opciones /target:winexe /main:Mochicord.Programa "/win32icon:$aqui\icono.ico" "/resource:$zip,carga.zip" "/resource:$aqui\src\ventana.xaml,ventana.xaml" "/resource:$aqui\icono.png,icono.png" "/out:$salida\Mochicord.exe" $fuentes
 if ($LASTEXITCODE -ne 0) { throw 'no compiló' }
 "Listo: $salida\Mochicord.exe"
