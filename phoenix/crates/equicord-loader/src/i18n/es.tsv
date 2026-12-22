@@ -272,7 +272,7 @@ Display any permutation of custom nicknames, friend nicknames, server nicknames,
 Display the file name of images & GIFs as a tooltip when hovering over them	Muestra el nombre de imágenes y GIF al pasar el cursor
 Displays a user's public GitHub repositories in their profile	Muestra en el perfil los repositorios públicos de GitHub del usuario
 Displays an indicator for messages that took ≥n seconds to send	Marca los mensajes que tardaron n segundos o más en enviarse
-Displays banners in the member list 	Muestra los banners en la lista de miembros
+Displays banners in the member list	Muestra los banners en la lista de miembros
 Displays color codes like #FF0042 inside of messages	Muestra los códigos de color como #FF0042 dentro de los mensajes
 Displays user banners from USRBG, allowing anyone to get a banner without Nitro	Muestra banners de USRBG, para tener banner sin Nitro
 Displays various hidden & moderator-only things regardless of permissions.	Muestra varias cosas ocultas o solo para moderación, sin importar los permisos.
@@ -413,7 +413,7 @@ Mochicord has been updated!	¡Mochicord se actualizó!
 Mochicord is working!	¡Mochicord está funcionando!
 Mochicord's cloud integration allows you to sync your settings across multiple devices and Discord installations. Your data is securely stored and can be easily restored at any time.	Sincroniza tus ajustes entre varios dispositivos e instalaciones de Discord y recupéralos cuando quieras.
 Modified Vencord	Vencord modificado
-Music Controls and Lyrics for multiple services 	Controles de música y letras para varios servicios
+Music Controls and Lyrics for multiple services	Controles de música y letras para varios servicios
 Native	Nativo
 Native collapsible channel, member, chat button, and user area surfaces.	Permite plegar los canales, los miembros, los botones del chat y el área de usuario.
 Navigate your servers better with a quick search button	Añade un botón para buscar rápido entre tus servidores
