@@ -106,7 +106,9 @@ impl Rig {
                 return;
             }
             found.extend(row["id"].as_str().map(str::to_owned));
-            ids(&row["children"], found);
+            if row["children"].is_array() {
+                ids(&row["children"], found);
+            }
         }
         let rows: Vec<Value> = native.iter().map(|id| json!({ "id": id, "native": true })).collect();
         let mut menu = json!({ "navId": nav, "navIds": [nav], "children": [rows] });
@@ -4292,9 +4294,9 @@ fn rest_and_command_batch3_stop_auto_unread_status_presets_read_all_unsuppress_p
     // ReadAllNotificationsButton: the button -> POST /read-states/ack-bulk
     rest.lock().unwrap().clear();
     rig.builtin("ReadAllNotificationsButton");
-    rig.after(
+    crate::api::state::ingest(
         "READY",
-        r#"{"read_state":{"entries":[{"id":"c1","last_message_id":"10"}]},"guilds":[{"channels":[{"id":"c1","last_message_id":"15"}]}]}"#,
+        r#"{"user":{"id":"100"},"read_state":{"entries":[{"id":"1","last_message_id":"10"}]},"guilds":[{"id":"7","channels":[{"id":"1","type":0,"last_message_id":"15"}]}]}"#,
     );
     rig.click("server_list", "ReadAllNotificationsButton", "read-all", json!({}));
     {
@@ -4302,7 +4304,7 @@ fn rest_and_command_batch3_stop_auto_unread_status_presets_read_all_unsuppress_p
         assert_eq!(calls.len(), 1);
         assert_eq!(calls[0]["method"], "POST");
         assert_eq!(calls[0]["path"], "/read-states/ack-bulk");
-        assert_eq!(calls[0]["body"]["read_states"][0]["channel_id"], "c1");
+        assert_eq!(calls[0]["body"]["read_states"][0]["channel_id"], "1");
         assert_eq!(calls[0]["body"]["read_states"][0]["message_id"], "15");
     }
     plugins::unregister("ReadAllNotificationsButton");
@@ -4656,35 +4658,34 @@ fn batch4_gateway_rewriters_permissions_polls_pronouns_platforms_and_media() {
             .unwrap_or(false)
     );
     assert_eq!(label("user-messages-pronouns-m_batch4"), Some(json!("they/them")));
-    let deco = decos
-        .as_array()
-        .unwrap()
-        .iter()
-        .find(|e| e["id"] == "platform-indicators-msg-m_batch4")
-        .expect("expected scoped PlatformIndicators message_decoration");
-    let tooltip = deco["meta"]["tooltip"].as_str().unwrap_or("");
-    assert!(
-        tooltip.contains("Desktop (online)") && tooltip.contains("Mobile (online)"),
-        "{tooltip}"
+    // PlatformIndicators draws one icon per device, next to messages and in the profile
+    let mut stored: Value = serde_json::from_str(&msg).unwrap();
+    stored["id"] = json!("4");
+    stored["channel_id"] = json!("1");
+    crate::api::state::ingest("MESSAGE_CREATE", &stored.to_string());
+    crate::api::state::ingest(
+        "READY",
+        r#"{"user":{"id":"100"},"users":[{"id":"200","username":"alex"}]}"#,
     );
-    let profiles = crate::plugin_api::extensions::list(Some("profile_section"), Some("200"));
-    assert!(
-        profiles
-            .as_array()
-            .unwrap()
-            .iter()
-            .any(|e| e["id"] == "platform-indicators-profile-200"),
-        "expected PlatformIndicators profile_section: {profiles}"
-    );
-    let nick_icons = crate::plugin_api::extensions::list(Some("nickname_icon"), None);
-    assert!(
-        !nick_icons
-            .as_array()
-            .unwrap()
-            .iter()
-            .any(|e| e["plugin"] == "PlatformIndicators"),
-        "PlatformIndicators should not register duplicate nickname_icon entries: {nick_icons}"
-    );
+    let shown = || {
+        use crate::plugin_api::{extensions, message_accessories as accessories};
+        let factories = extensions::visible_for_slot(accessories::DECORATION);
+        let in_message = accessories::resolve_nodes(accessories::DECORATION, 1, 4, factories)
+            .into_iter()
+            .find(|entry| entry.id == "PlatformIndicators")
+            .map(|entry| entry.meta["node"].clone());
+        let in_profile = crate::plugin_api::nickname_icons::test_icons(200)
+            .into_iter()
+            .find(|(owner, ..)| owner == "PlatformIndicators")
+            .map(|(.., node)| node);
+        [in_message, in_profile]
+    };
+    shown();
+    rig.pump();
+    for node in shown() {
+        let node = node.expect("PlatformIndicators drew nothing").to_string();
+        assert!(node.contains("Laptop.svg") && node.contains("MobilePhone.svg"), "{node}");
+    }
 
     for p in [
         "BetterPollDetails",

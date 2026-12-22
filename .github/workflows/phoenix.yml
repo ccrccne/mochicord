@@ -59,7 +59,7 @@ jobs:
                   if-no-files-found: error
             - name: Probar
               if: github.job == 'Probar'
-              run: cargo test --workspace --locked
+              run: cargo test --workspace --locked --no-fail-fast
     Probar:
         runs-on: windows-latest
         timeout-minutes: 45
@@ -106,6 +106,7 @@ jobs:
             - run: pnpm --dir normal install --frozen-lockfile
             - run: cd normal && pnpm exec tsc --noEmit
             - run: cd normal && EQUICORD_REMOTE=ccrccne/mochicord EQUICORD_HASH=$GITHUB_SHA pnpm buildStandalone --disable-updater
+              shell: bash
             - run: powershell -NoProfile -ExecutionPolicy Bypass -File programa/compilar.ps1 -Pruebas
             - run: powershell -NoProfile -ExecutionPolicy Bypass -File programa/compilar.ps1 -Phoenix fenix
             - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
