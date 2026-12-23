@@ -27,7 +27,7 @@ function collect(folder) {
         const body = code.slice(start);
         const name = field(body, "name");
         if (!name || /\bhidden: true/.test(body)) continue;
-        found.set(name, { name, about: field(body, "description") ?? "", ours: /ccrccne|1425095870399123662n/.test(body) });
+        found.set(name, { name, about: field(body, "description") ?? "", ours: /ccrccne|1425095870399123662n/.test(body), normalOnly: /\bnormalOnly: true/.test(body) });
     }
     return found;
 }
@@ -52,7 +52,7 @@ const list = [...new Set([...phoenix.keys(), ...normal.keys()])]
     .map(name => {
         const [p, n] = [phoenix.get(name), normal.get(name)];
         const en = (p?.about || n?.about).trim();
-        return [name, en, spanish.get(p?.about) ?? spanish.get(en) ?? more[name] ?? "", (n ? 1 : 0) + (p ? 2 : 0) + (p?.ours || n?.ours ? 4 : 0)];
+        return [name, en, spanish.get(p?.about) ?? spanish.get(en) ?? more[name] ?? "", (n || p?.normalOnly ? 1 : 0) + (p && !p.normalOnly ? 2 : 0) + (p?.ours || n?.ours ? 4 : 0)];
     });
 
 writeFileSync(join(root, "web/plugins.json"), JSON.stringify(list));
