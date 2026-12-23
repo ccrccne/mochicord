@@ -1849,3 +1849,1038 @@ They will be able to write to you again.	Podrá volver a escribirte.
 Blocked people	Personas bloqueadas
 Adds a list of the people you blocked to the Friends page, with a search	Agrega a la página de Amigos una lista de las personas que bloqueaste, con buscador
 Shows the color of codes like #FF0042 below the message	Muestra debajo del mensaje el color de códigos como #FF0042
+View Account Profile	Ver perfil de la cuenta
+View Server Profile	Ver perfil del servidor
+Prioritize Server Profile	Dar prioridad al perfil del servidor
+Attachment	Archivo adjunto
+Attachments	Archivos adjuntos
+Hide it	Ocultarlo
+Make it collapsible	Que se pueda plegar
+Leave it visible	Dejarlo visible
+Lowest	El más bajo
+Online	En línea
+Idle	Ausente
+Do Not Disturb	No molestar
+Left Click to decode the base64 content.	Haz clic para decodificar el contenido en base64.
+Right click to decode the base64 content.	Haz clic derecho para decodificar el contenido en base64.
+Decoded Base64 Content	Contenido base64 decodificado
+Decoded Content	Contenido decodificado
+Carousel	Carrusel
+Discord default	Como en Discord
+Discord Default	Como en Discord
+Don't delete any	No borrar ninguno
+Previous hour	Última hora
+Previous 6 hours	Últimas 6 horas
+Previous 12 hours	Últimas 12 horas
+Previous 24 hours	Últimas 24 horas
+Previous 3 days	Últimos 3 días
+Previous 7 days	Últimos 7 días
+Reasons	Motivos
+Reason	Motivo
+Remove reason	Quitar motivo
+Message Auto-delete duration	Mensajes que se borran al vetar
+Add another reason	Agregar otro motivo
+Add a custom ban reason preset	Agrega un motivo de veto propio
+Don't Follow Forwards	No seguir los reenviados
+Keep the cropped copy?	¿Guardar la copia recortada?
+Keep	Guardar
+Forget remembered framing	Olvidar los encuadres guardados
+Forget every remembered crop?	¿Olvidar todos los recortes guardados?
+Your pictures stay. Each one opens unframed from now on, until you crop it again.	Tus fotos se quedan. Desde ahora cada una se abre sin encuadre, hasta que la recortes otra vez.
+Export to a file	Exportar a un archivo
+Import from a file	Importar desde un archivo
+Clear saved pictures	Borrar las fotos guardadas
+Clear saved pictures?	¿Borrar las fotos guardadas?
+Every picture you have saved here goes, along with the crop remembered for each one. Discord's own archive and your current avatar and banner are not touched.	Se borran todas las fotos que guardaste aquí y el recorte de cada una. El archivo de Discord y tu avatar y banner actuales siguen igual.
+Clear	Borrar
+Could not export your pictures	No se pudieron exportar tus fotos
+Could not read that file	No se pudo leer ese archivo
+Regex Helper	Ayudante de regex
+Input to test...	Texto para probar...
+No patterns configured	No hay patrones configurados
+Matched	Coincide
+No match	No coincide
+Separate with commas	Separa con comas
+Keep Original Name	Mantener el nombre original
+Display text saying a hidden message was replied to	Mostrar que se respondió a un mensaje oculto
+Literally nothing	Nada de nada
+Theme Color	Color del tema
+Reset Theme Color	Restablecer el color del tema
+Only when beginning or end of activity name matches	Solo si coincide el inicio o el final del nombre de la actividad
+Guild Bar	Barra de servidores
+Channel List	Lista de canales
+Members List	Lista de miembros
+Message Buttons	Botones del mensaje
+Title Bar	Barra de título
+Header Bar	Barra superior
+User Area	Tu panel de usuario
+Collapsible UI	Interfaz plegable
+Open palette hotkey	Atajo para abrir la paleta
+Close the palette after running a command.	Cerrar la paleta después de usar una orden.
+Go to Channel	Ir a un canal
+Search channels...	Buscar canales...
+Send DM	Enviar mensaje directo
+Open DM	Abrir mensaje directo
+Search friends...	Buscar amigos...
+Toggle Mute	Silenciar o activar el micrófono
+Toggle Deafen	Ensordecer o volver a oír
+Set Status	Cambiar tu estado
+Search statuses...	Buscar estados...
+Toggle Theme	Cambiar de tema
+Manage Plugins	Gestionar plugins
+Search plugins...	Buscar plugins...
+Restart Discord	Reiniciar Discord
+Create Custom Command	Crear una orden propia
+Search for commands...	Buscar órdenes...
+Command name	Nombre de la orden
+Action	Acción
+Open URL	Abrir enlace
+Insert Text in Chat	Escribir texto en el chat
+URL	Enlace
+Text	Texto
+Text to insert into the chat box	Texto que se escribirá en el chat
+Save Command	Guardar orden
+Create Command	Crear orden
+Leave empty to remove	Déjalo vacío para quitarlo
+Save Alias	Guardar alias
+Press a key combo, Backspace to clear, Esc to cancel	Pulsa una combinación de teclas. Retroceso la borra y Esc cancela
+Recipient	Para
+Message content	Tu mensaje
+Add file	Agregar archivo
+Actions	Acciones
+Edit Command	Editar orden
+Delete Command	Borrar orden
+Unpin Command	Desfijar orden
+Pin Command	Fijar orden
+Set Alias	Poner un alias
+Change Hotkey	Cambiar atajo
+Record Hotkey	Grabar atajo
+Calculator	Calculadora
+Copy Answer	Copiar resultado
+Open Details	Ver detalles
+Disable Plugin	Desactivar plugin
+Enable Plugin	Activar plugin
+No results	Sin resultados
+Navigation	Navegación
+Messaging	Mensajes
+Pinned	Fijadas
+Suggestions	Sugerencias
+Edit Custom Command	Editar orden propia
+Copy Expression	Copiar operación
+Name is required.	Falta el nombre.
+Enter a valid URL.	Escribe un enlace válido.
+Text is required.	Falta el texto.
+Command created.	Orden creada.
+Command saved.	Orden guardada.
+Command deleted.	Orden borrada.
+Pick a recipient from the suggestions.	Elige a alguien de las sugerencias.
+Add a message or a file.	Agrega un mensaje o un archivo.
+Calculation copied to clipboard.	Operación copiada.
+Answer copied to clipboard.	Resultado copiado.
+Word	Palabra
+Flagged Words	Palabras marcadas
+Copy File Contents	Copiar el contenido del archivo
+Copied to clipboard!	¡Copiado!
+Copied to Clipboard!	¡Copiado!
+No profile colors found!	¡Este perfil no tiene colores!
+Profile colors copied to clipboard!	¡Colores del perfil copiados!
+Error copying profile colors!	¡No se pudieron copiar los colores!
+Copy Profile Colors	Copiar colores del perfil
+Copy Server Profile Colors	Copiar colores del perfil del servidor
+Copy User Mention	Copiar mención
+Copy User URL	Copiar enlace del usuario
+Fatass Horse	Caballo gordito
+Fur Color	Color del pelaje
+Outline Color	Color del contorno
+Edit your custom command.	Edita tu comando.
+Create a new tag which will be registered as a slash command.	Crea un comando nuevo que podrás usar con la barra /.
+Response	Respuesta
+Detected Arguments	Datos que pide
+Your response can include variables wrapped in double curly braces which will become command arguments, for example:	Tu respuesta puede llevar variables entre llaves dobles, que el comando te pedirá. Por ejemplo:
+You can specify arguments with default values by using an equals sign, for example:	Con un signo igual les pones un valor de fábrica. Por ejemplo:
+Example Command response:	Respuesta de ejemplo:
+Example usage:	Cómo se usa:
+Example output:	Resultado:
+View Arguments guide	Ver la guía de variables
+Edit Tag	Editar comando
+Create New Tag	Crear comando
+Create Tag	Crear
+Enter a value	Escribe un valor
+Add profile	Agregar perfil
+Profile name	Nombre del perfil
+Activity Type	Tipo de actividad
+Playing	Jugando
+Listening	Escuchando
+Competing	Compitiendo
+Timestamp Mode	Tiempo que se muestra
+Since discord open	Desde que abriste Discord
+Same as your current time (not reset after 24h)	Tu hora actual (no se reinicia a las 24 h)
+Delete profile	Borrar perfil
+New profile	Perfil nuevo
+Custom RPC disabled	Actividad propia desactivada
+The "Enable Presence" setting is disabled, so your presence won't show. If this was unintentional, enable it below.	La opción «Mostrar actividad» está apagada, así que nadie la verá. Si no era tu intención, actívala abajo.
+Enable Presence	Mostrar actividad
+Activity Sharing disabled	No compartes tu actividad
+Activity Sharing isn't enabled, so people won't be able to see your custom rich presence!	No estás compartiendo tu actividad, así que los demás no verán la tuya.
+Enable Activity Sharing	Compartir mi actividad
+Images	Imágenes
+Warning	Aviso
+You can't see your own buttons on your profile, but everyone else can see them fine.	Tú no puedes ver tus propios botones en tu perfil, pero los demás sí los ven.
+Preview	Probar
+Volume	Volumen
+Sound Source	Sonido
+Custom File	Archivo propio
+Select a file...	Elige un archivo...
+Upload New	Subir otro
+Delete Selected File	Borrar el archivo elegido
+Import	Importar
+Export	Exportar
+Debug	Diagnóstico
+Search Sounds	Buscar sonidos
+Search by name or ID	Busca por nombre o ID
+Invalid file type. Please upload an audio file.	Ese archivo no sirve. Sube un archivo de audio.
+Uploading file...	Subiendo archivo...
+File deleted successfully	Archivo borrado
+No custom sound file available for preview	No hay un sonido propio para probar
+Settings imported successfully!	¡Ajustes importados!
+Error importing settings. Check console for details.	No se pudieron importar los ajustes.
+All overrides reset successfully!	¡Todos los sonidos vuelven a ser los de Discord!
+Everything (Titles & Thumbnails)	Todo (títulos y miniaturas)
+Titles	Títulos
+Thumbnails	Miniaturas
+Toggle Dearrow	Ver el original o el corregido
+Discord already has a built-in username style option in Accessibility settings.	Discord ya trae una opción para el estilo de los nombres en Accesibilidad.
+Download All Attachments	Descargar todos los archivos
+These attachments are too large to zip. Save them one by one instead.	Estos archivos pesan demasiado para un ZIP. Guárdalos uno por uno.
+Could not download any attachments.	No se pudo descargar ningún archivo.
+Search channels, servers, or draft text	Busca por canal, servidor o texto
+Jump	Ir
+Draft Navigator	Tus borradores
+Open Draft Navigator	Ver tus borradores
+Category Name	Nombre de la categoría
+Copy Permissions	Copiar permisos
+Create Category	Crear categoría
+Could not create the category. Check your permissions and try again.	No se pudo crear la categoría. Revisa tus permisos e inténtalo otra vez.
+Duplicate Category	Duplicar categoría
+Category created.	Categoría creada.
+Restart Required	Hay que reiniciar
+Some plugins require a restart to fully disable.\n\nWould you like to restart now?	Algunos plugins necesitan reiniciar para apagarse del todo.\n\n¿Reiniciar ahora?
+Disable	Desactivar
+Enable	Activar
+All good!	¡Todo bien!
+Limited	Limitada
+Very limited	Muy limitada
+At risk	En riesgo
+Suspended	Suspendida
+Enable Autocorrect	Activar autocorrector
+Account Standing	Estado de la cuenta
+Unable to fetch account standing right now.	Ahora no se puede ver el estado de la cuenta.
+Leave Server	Salir del servidor
+Select a server...	Elige un servidor...
+Sound Server	Servidor del sonido
+Sound Guild ID	ID del servidor del sonido
+Server ID (optional for default sounds)	ID del servidor (no hace falta con los sonidos de Discord)
+Soundboard ID	ID del sonido
+Enter sound ID...	Escribe el ID del sonido...
+Preview exit sound	Probar el sonido de salida
+Default / None	El de Discord o ninguno
+Configure the soundboard sound played when you disconnect from voice.	Elige el sonido que suena cuando sales de una llamada.
+Enter soundboard sound ID...	Escribe el ID del sonido...
+Configure Global Exit Sound	Elegir el sonido de salida
+Set as global exit sound	Usar como sonido de salida
+Oops! Something went wrong.	Algo salió mal.
+Export Messages	Exportar mensajes
+Failed to export message	No se pudo exportar el mensaje
+Export Contacts	Exportar contactos
+Export Contacts to Clipboard	Copiar mis contactos
+Export Message	Exportar mensaje
+Contact list is empty. Wait for relationships to load before exporting.	Tu lista de contactos está vacía. Espera a que cargue.
+Contacts copied to clipboard successfully.	Contactos copiados.
+Fast Delete Channel	Borrar canal rápido
+Delete Channel	Borrar canal
+Favorite Attachment	Guardar en favoritos
+Favourite Anything	Favoritos de todo
+Fake Link	Enlace falso
+Embed	Vista previa
+1 hour	1 hora
+12 hours	12 horas
+24 hours	24 horas
+72 hours	72 horas
+Share Page	Página para compartir
+Direct Download	Descarga directa
+Markdown Link	Enlace Markdown
+Zipline API token	Clave API de Zipline
+Optional Zipline Folder ID	ID de carpeta de Zipline (opcional)
+Strip file extension	Quitar la extensión del archivo
+Save original file name	Guardar el nombre original
+E-Z Host API key	Clave API de E-Z Host
+Nest API token	Clave API de Nest
+Encrypting.host API key	Clave API de Encrypting.host
+Optional embed title	Título de la vista previa (opcional)
+Optional embed color	Color de la vista previa (opcional)
+Optional fake link	Enlace falso (opcional)
+Optional GoFile API token	Clave API de GoFile (opcional)
+PixelVault upload key	Clave de PixelVault
+Optional PixelDrain API key	Clave API de PixelDrain (opcional)
+Import .sxcu/.json	Importar .sxcu o .json
+Validate	Comprobar
+WebDAV Server URL	Dirección del servidor WebDAV
+WebDAV username	Usuario de WebDAV
+WebDAV password or app token	Contraseña o clave de WebDAV
+Optional upload directory	Carpeta de subida (opcional)
+Strip Query Parameters	Quitar los parámetros del enlace
+Convert APNG to GIF	Convertir APNG en GIF
+Preserve Original Filename	Mantener el nombre original
+Auto Copy URL	Copiar el enlace solo
+Disable Fallback Uploaders	No probar con otros servicios
+Insert URL into Chat Input	Escribir el enlace en el chat
+Format Inserted URL	Dar formato al enlace
+Bypass Discord Upload Button	Usar el botón de subir de Discord
+Respect Discord File Size Limit	Respetar el límite de tamaño de Discord
+Discord Limit Override (MB, empty = Auto)	Límite de Discord en MB (vacío = automático)
+Allowed File Types (e.g. png,jpg,gif,mp4)	Tipos de archivo permitidos (ej.: png,jpg,gif,mp4)
+Optional CORS Proxy URL	Dirección del proxy CORS (opcional)
+Timeout: 30 seconds	Espera máxima: 30 segundos
+Timeout: 1 minute	Espera máxima: 1 minuto
+Timeout: 2 minutes	Espera máxima: 2 minutos
+Timeout: 5 minutes	Espera máxima: 5 minutos
+Timeout: 10 minutes	Espera máxima: 10 minutos
+Fallback uploader order (comma-separated)	Orden de los otros servicios (separados con comas)
+Reset Fallback Order	Restablecer el orden
+Invalid ShareX config	Esa configuración de ShareX no sirve
+Failed to import ShareX config	No se pudo importar la configuración de ShareX
+Upload to Host	Subir a un servicio
+FileUpload: provide a valid https:// URL to upload.	Escribe un enlace https:// válido para subirlo.
+File type not allowed by current filter	Tu filtro no permite ese tipo de archivo
+Choose Catbox or Litterbox to upload a local file.	Elige Catbox o Litterbox para subir un archivo de tu PC.
+Upload successful, URL copied to clipboard	Archivo subido y enlace copiado
+Upload successful, but failed to copy URL	Archivo subido, pero no se pudo copiar el enlace
+Upload successful	Archivo subido
+ShareX config is valid	La configuración de ShareX está bien
+Imported ShareX config	Configuración de ShareX importada
+Reset fallback order to default.	Orden restablecido.
+FileUpload: no media URL found in context.	Aquí no hay ningún archivo para subir.
+Jump to Reply	Ir a la respuesta
+Couldn't find a reply.	No se encontró ninguna respuesta.
+This Plugin is used to follow a Friend/Friends into voice chat(s).	Este plugin sigue a tus amigos cuando entran a una llamada.
+Follow User	Seguir a esta persona
+Search Google Fonts	Buscar en Google Fonts
+Reset Font	Volver a la letra de Discord
+Search fonts...	Buscar letras...
+Applied	Puesta
+Apply	Aplicar
+The quick brown fox jumps over the lazy dog	El veloz murciélago hindú comía feliz cardillo y kiwi
+Sprout	Brote
+Blooming	En flor
+Burning	Ardiente
+Fighter	Luchadores
+Star	Estrella
+Royal	Realeza
+Besties	Mejores amigos
+Friend	Amigo
+Tag name	Nombre de la etiqueta
+Rename	Cambiar nombre
+No users tagged yet.	Aún no hay nadie con esta etiqueta.
+User ID(s), comma-separated	ID de usuario, separados con comas
+New tag name	Nombre de la etiqueta nueva
+Add Tag	Agregar etiqueta
+Remove Tag	Quitar etiqueta
+Tag	Etiqueta
+No limit	Sin límite
+1 day	1 día
+1 week	1 semana
+1 month	1 mes
+No ghosts here!	¡Nadie espera tu respuesta!
+Ghosted DMs	Mensajes sin responder
+No Ghosted Users	No le debes respuesta a nadie
+Create Collection	Crear colección
+Collection Name	Nombre de la colección
+Copy Image Link	Copiar enlace de la imagen
+Add To Collection	Agregar a una colección
+Sort Collections	Ordenar colecciones
+Sort By: Name	Ordenar por nombre
+Sort By: Creation Date	Ordenar por fecha de creación
+Sort By: Modified Date	Ordenar por último cambio
+Ascending	De menor a mayor
+Descending	De mayor a menor
+Import Collections	Importar colecciones
+Importing collections will overwrite your current collections.	Al importar se reemplazan tus colecciones actuales.
+Export Collections	Exportar colecciones
+Reset Collections	Borrar colecciones
+Resetting collections will remove all your collections.	Se borrarán todas tus colecciones.
+This GIF is already in the collection	Este GIF ya está en la colección
+Failed to import collections: Invalid collections format	No se pudieron importar: el archivo no es de colecciones
+Collections imported successfully.	Colecciones importadas.
+That collection already exists	Esa colección ya existe
+Image link copied to clipboard	Enlace de la imagen copiado
+GifCollections: reset all collections	Colecciones borradas
+Make GIF	Hacer GIF
+Width	Ancho
+Height	Alto
+Caption	Texto
+Enter caption...	Escribe el texto...
+Font	Letra
+Font size	Tamaño de letra
+Enter dimensions between 1 and 4096 pixels.	Escribe medidas entre 1 y 4096 píxeles.
+Use a width over 20 pixels and a font size from 10 to 100.	Usa más de 20 píxeles de ancho y una letra de 10 a 100.
+Use smaller dimensions for this animation.	Usa medidas más pequeñas para esta animación.
+Could not find the channel to send this GIF.	No se encontró el canal para enviar este GIF.
+Could not send GIF.	No se pudo enviar el GIF.
+No public repositories.	No tiene repositorios públicos.
+View on GitHub	Ver en GitHub
+GitHub Repositories	Repositorios de GitHub
+Could not load the public GitHub repositories.	No se pudieron cargar los repositorios de GitHub.
+Join GlobalBadges Server	Entrar al servidor de GlobalBadges
+GlobalBadges API URL must be a valid https:// URL.	La dirección de GlobalBadges debe ser un enlace https:// válido.
+Successfully refetched global badges!	¡Insignias actualizadas!
+Failed to fetch global badges.	No se pudieron cargar las insignias.
+Could not join the GlobalBadges server.	No se pudo entrar al servidor de GlobalBadges.
+Greet (you can only greet 3 times)	Saludar (solo 3 veces)
+Normal Message (you can greet spam)	Mensaje normal (sin límite)
+Reply with greet sticker	Responder con un sticker de saludo
+Send sticker	Enviar sticker
+Download Emojis	Descargar emojis
+Download Stickers	Descargar stickers
+Media Hidden	Contenido oculto
+Click to show hidden media	Haz clic para mostrar el contenido
+Show Media	Mostrar contenido
+Hide Media	Ocultar contenido
+Open	Abrir
+Unhide DM	Mostrar chat
+Hide DM	Ocultar chat
+Hidden Servers	Servidores ocultos
+No hidden servers	No hay servidores ocultos
+Remove All	Quitar todos
+Reset Hidden Servers	Mostrar todos los servidores
+Unhide Server	Mostrar servidor
+Hide Server	Ocultar servidor
+Unhide Folder	Mostrar carpeta
+Hide Folder	Ocultar carpeta
+Features	Funciones
+Preview icons	Ver íconos
+Special thanks	Gracias a
+Import the application id of the CustomRPC plugin to the filter list	Agregar a la lista el ID de aplicación del plugin CustomRPC
+Import CustomRPC ID	Agregar el ID de CustomRPC
+Filter List	Lista de filtros
+Enable Activity	Mostrar actividad
+CustomRPC application ID is not set.	CustomRPC no tiene ID de aplicación.
+CustomRPC application ID is already added.	El ID de CustomRPC ya está en la lista.
+Temporarily Ignore Calls	Ignorar llamadas por un rato
+Permanently Ignore Calls	Ignorar llamadas siempre
+Ingtoninator Enabled	Ingtoninator activado
+Ingtoninator Disabled	Ingtoninator desactivado
+Decrypted Message	Mensaje descifrado
+Made with ❤️ by c0dine and Sammy!	Hecho con ❤️ por c0dine y Sammy
+Secret	Secreto
+Cover (2 or more Words!!)	Frase visible (2 palabras o más)
+Password	Contraseña
+Don't use a Cover	Sin frase visible
+Encrypt Message	Ocultar un mensaje
+Decrypt Message	Descubrir mensaje
+Message with Encryption	Mensaje con texto oculto
+Decrypt	Descubrir
+30 minutes	30 minutos
+6 hours	6 horas
+4 hours	4 horas
+Forever	Para siempre
+Infinite	Sin límite
+It's empty right now	Ahora mismo no hay nadie
+Copy Server ID	Copiar ID del servidor
+Filter by tag, username	Filtra por etiqueta o usuario
+Jump To First Message	Ir al primer mensaje
+Jump To Last Message	Ir al último mensaje
+No messages found from this user in this channel.	Esta persona no tiene mensajes en este canal.
+Failed to search for messages.	No se pudieron buscar los mensajes.
+Jump to Top	Ir al principio
+Text Input	Texto
+Multiple Choice	Varias opciones
+Command Palette	Paleta de órdenes
+Copied response to clipboard!	¡Respuesta copiada!
+Issue fetching URL	No se pudo abrir el enlace
+Copied git info to clipboard!	¡Información copiada!
+Blacklist Priority	Gana la lista de ignorados
+Whitelist Priority	Gana la lista de permitidos
+Keyword Entries	Palabras clave
+Keyword / Regex	Palabra o regex
+example|regex	ejemplo|regex
+Whitelist IDs	IDs permitidos
+Comma-separated channel, server, or user IDs	IDs de canal, servidor o usuario, separados con comas
+Blacklist IDs	IDs ignorados
+List Priority	Qué lista gana
+Ignore Case	Ignorar mayúsculas
+Delete Entry	Borrar palabra
+Add Keyword Entry	Agregar palabra
+Your Last Message	Tu último mensaje
+User's Last Message	Su último mensaje
+Channel information not available.	No hay información del canal.
+Couldn't find any recent messages from this user.	No se encontraron mensajes recientes de esta persona.
+Failed to find messages. Check console for details.	No se pudieron buscar los mensajes.
+Source	Origen
+Enable the plugin to scan a login QR code.	Activa el plugin para leer un código QR de inicio de sesión.
+Never scan a login QR code from another user or application. Approval gives that device access to your account.	Nunca leas un código QR que te mande otra persona o aplicación. Si lo apruebas, ese dispositivo entra a tu cuenta.
+Approve login	Aprobar inicio de sesión
+Review QR login	Revisar inicio de sesión con QR
+Paste from Clipboard	Pegar del portapapeles
+Don't show original.	No mostrar el original.
+Show original in subtext	Mostrar el original en letra pequeña
+Show original message, translation in subtext	Mostrar el original y la traducción en letra pequeña
+Mic Test Loopback	Escuchar tu micrófono
+Links	Enlaces
+Media	Fotos y videos
+Links & Media	Enlaces, fotos y videos
+Always Prevent Middle Click Pasting	Nunca pegar con la rueda del mouse
+Only Prevent When Text Area Not Focused	Solo evitarlo cuando no estás escribiendo
+stay the same	Dejarlo igual
+Add Sticker Pack from URL	Agregar paquete con un enlace
+Currently LINE stickers/emojis supported only.	Por ahora solo sirven los stickers y emojis de LINE.
+Get Telegram stickers with 	Los de Telegram los consigues con 
+Sticker Pack URL	Enlace del paquete
+Insert	Agregar
+Add Sticker Pack from HTML	Agregar paquete con el HTML
+When encountering errors while adding a sticker pack, you can try to add it using the HTML source code of the sticker pack page.	Si un paquete da error, prueba a agregarlo con el código HTML de su página.
+This applies to stickers which are region locked / OS locked / etc.	Sirve para stickers limitados a un país o a un sistema.
+The region LINE recognized may vary from the region you are in due to the CORS proxy we're using.	LINE puede detectar un país distinto al tuyo por el proxy que se usa.
+Paste HTML here	Pega el HTML aquí
+Insert from HTML	Agregar desde el HTML
+Add Sticker Pack from File	Agregar paquete desde un archivo
+Open Sticker Pack File	Abrir archivo del paquete
+Misc tools	Otras herramientas
+Export Sticker Packs	Exportar paquetes
+Migrate from v1	Traer los de la versión 1
+Stickers Management	Tus paquetes de stickers
+Sticker Packs added	Paquetes agregados
+Sticker Packs exported	Paquetes exportados
+New sticker packs already exist, migration not needed	Ya tienes los paquetes nuevos, no hace falta traerlos
+Old sticker packs not found, nothing to migrate	No hay paquetes antiguos para traer
+Sticker Pack Migration Complete	Paquetes traídos
+Sticker Pack deleted	Paquete borrado
+Owner	Dueño
+Show in messages	Mostrar en los mensajes
+Show in member list and profiles	Mostrar en la lista de miembros y perfiles
+Afrikaans	Afrikáans
+Albanian	Albanés
+Amharic	Amárico
+Arabic	Árabe
+Armenian	Armenio
+Assamese	Asamés
+Azerbaijani	Azerbaiyano
+Basque	Euskera
+Belarusian	Bielorruso
+Bengali	Bengalí
+Bosnian	Bosnio
+Bulgarian	Búlgaro
+Catalan	Catalán
+Chinese (Simplified)	Chino (simplificado)
+Chinese (Traditional)	Chino (tradicional)
+Corsican	Corso
+Croatian	Croata
+Czech	Checo
+Danish	Danés
+Dutch	Neerlandés
+Estonian	Estonio
+Finnish	Finés
+French	Francés
+Frisian	Frisón
+Galician	Gallego
+Georgian	Georgiano
+German	Alemán
+Greek	Griego
+Guarani	Guaraní
+Gujarati	Guyaratí
+Haitian Creole	Criollo haitiano
+Hawaiian	Hawaiano
+Hebrew	Hebreo
+Hungarian	Húngaro
+Icelandic	Islandés
+Indonesian	Indonesio
+Irish	Irlandés
+Italian	Italiano
+Japanese	Japonés
+Javanese	Javanés
+Kannada	Canarés
+Kazakh	Kazajo
+Khmer	Jemer
+Korean	Coreano
+Kurdish (Kurmanji)	Kurdo (kurmanji)
+Kurdish (Sorani)	Kurdo (sorani)
+Kyrgyz	Kirguís
+Latin	Latín
+Latvian	Letón
+Lithuanian	Lituano
+Luxembourgish	Luxemburgués
+Macedonian	Macedonio
+Malagasy	Malgache
+Malay	Malayo
+Maltese	Maltés
+Maori	Maorí
+Mongolian	Mongol
+Myanmar (Burmese)	Birmano
+Nepali	Nepalí
+Norwegian	Noruego
+Persian	Persa
+Polish	Polaco
+Portuguese	Portugués
+Punjabi	Panyabí
+Romanian	Rumano
+Russian	Ruso
+Samoan	Samoano
+Sanskrit	Sánscrito
+Scots Gaelic	Gaélico escocés
+Serbian	Serbio
+Sinhala	Cingalés
+Slovak	Eslovaco
+Slovenian	Esloveno
+Somali	Somalí
+Sundanese	Sundanés
+Swahili	Suajili
+Swedish	Sueco
+Tajik	Tayiko
+Tatar	Tártaro
+Thai	Tailandés
+Turkish	Turco
+Turkmen	Turcomano
+Ukrainian	Ucraniano
+Uyghur	Uigur
+Uzbek	Uzbeko
+Vietnamese	Vietnamita
+Welsh	Galés
+Yiddish	Yidis
+Zulu	Zulú
+Above Player(s)	Encima del reproductor
+Below  Player(s)	Debajo del reproductor
+Romanize	Pasar a letras latinas
+Purge Cache	Vaciar lo guardado
+Translations cleared	Traducciones borradas
+Lyrics cache purged	Letras guardadas borradas
+API Key	Clave API
+Don't show (shows generic listening message)	No mostrar (sale un mensaje genérico)
+Show artist name	Mostrar el artista
+Show track name	Mostrar la canción
+Use custom status name	Usar tu propio texto
+Use music service name (falls back to custom status text)	Usar el nombre del servicio (si no, tu texto)
+Use format 'artist - song'	«artista - canción»
+Use format 'song - artist'	«canción - artista»
+Use artist name only	Solo el artista
+Use song name only	Solo la canción
+Use album name (falls back to custom status text if song has no album)	El álbum (si no hay, tu texto)
+Use album name	Usar el nombre del álbum
+Use large scrobbler logo	Usar el logo grande del servicio
+Use generic placeholder	Usar una imagen genérica
+Show Scrobbler Logo	Mostrar el logo del servicio
+About Last.fm API keys	Sobre las claves de Last.fm
+How to get an API key for free	Cómo conseguir una clave gratis
+How to create an API key	Cómo crear una clave
+Create API Key	Crear clave
+All messages	Todos los mensajes
+Only @mentions	Solo @menciones
+Nothing	Nada
+Server default	Como el servidor
+Apply NewGuildSettings	Aplicar mis ajustes para servidores nuevos
+Back	Volver
+Do not ping the listed users / roles	No avisar a los usuarios y roles de la lista
+Only ping the listed users / roles	Avisar solo a los usuarios y roles de la lista
+Only unicode emojis	Solo emojis normales
+Unicode emojis and server emojis from current server	Emojis normales y los de este servidor
+Unicode emojis and all server emojis (Discord default)	Emojis normales y los de todos los servidores (como en Discord)
+Both	Los dos
+User DMs	Mensajes directos
+Group DMs	Grupos
+Open in mpv	Abrir en mpv
+Failed to open mpv: Could not start mpv.	No se pudo abrir mpv.
+Open Orbolay settings	Abrir ajustes de Orbolay
+Not connected to Orbolay	Sin conexión con Orbolay
+Connected to Orbolay server	Conectado a Orbolay
+Gallery	Galería
+Recently Active	Actividad reciente
+Date Posted	Fecha de publicación
+Pause / Resume Invites Forever	Pausar o reanudar las invitaciones
+Paused invites indefinitely.	Invitaciones en pausa.
+Resumed invites.	Invitaciones reanudadas.
+Failed to update guild invite pause state.	No se pudo cambiar la pausa de invitaciones.
+Failed to load guild invite state.	No se pudo ver si las invitaciones están en pausa.
+Cancel Outgoing Friend Request	Cancelar solicitud enviada
+Create Invite	Crear invitación
+Kick, Approve, and Reject Members	Expulsar, aprobar y rechazar miembros
+Ban Members	Vetar miembros
+Administrator	Administrador
+Manage Channels	Gestionar canales
+Manage Server	Gestionar servidor
+Add Reactions	Añadir reacciones
+View Audit Log	Ver el registro de auditoría
+Priority Speaker	Prioridad de palabra
+View Channels	Ver canales
+Send Messages and Create Posts	Enviar mensajes y crear publicaciones
+Send Text-to-Speech Messages	Enviar mensajes de texto a voz
+Manage Messages	Gestionar mensajes
+Embed Links	Insertar enlaces
+Attach Files	Adjuntar archivos
+Read Message History	Leer el historial de mensajes
+Mention @everyone, @here, and All Roles	Mencionar @everyone, @here y todos los roles
+Use External Emoji	Usar emojis externos
+View Server Insights	Ver información del servidor
+Connect	Conectar
+Speak	Hablar
+Mute Members	Silenciar miembros
+Deafen Members	Ensordecer miembros
+Move Members	Mover miembros
+Use Voice Activity	Usar actividad de voz
+Change Nickname	Cambiar apodo
+Manage Nicknames	Gestionar apodos
+Manage Roles	Gestionar roles
+Manage Webhooks	Gestionar webhooks
+Manage Expressions	Gestionar expresiones
+Use Application Commands	Usar comandos de aplicaciones
+Request to Speak	Solicitar hablar
+Manage Events	Gestionar eventos
+Manage Threads and Posts	Gestionar hilos y publicaciones
+Create Public Threads	Crear hilos públicos
+Create Private Threads	Crear hilos privados
+Use External Stickers	Usar pegatinas externas
+Send Messages in Threads and Posts	Enviar mensajes en hilos y publicaciones
+Use Activities	Usar actividades
+Timeout Members	Aislar temporalmente a miembros
+View Creator Monetization Insights	Ver datos de monetización
+Use Soundboard	Usar el panel de sonidos
+Create Expressions	Crear expresiones
+Create Events	Crear eventos
+Use External Sounds	Usar sonidos externos
+Send Voice Messages	Enviar mensajes de voz
+Set Voice Channel Status	Poner el estado del canal de voz
+Create Polls	Crear encuestas
+Use External Apps	Usar aplicaciones externas
+Pin Messages	Fijar mensajes
+Bypass Slowmode	Omitir el modo pausado
+Highest Role	Rol más alto
+Lowest Role	Rol más bajo
+No permissions to display!	No hay permisos que mostrar
+Role Details	Detalles del rol
+Permissions	Permisos
+View Permissions	Ver permisos
+Quests	Misiones
+Mark All Ignored	Ignorar todas
+Reset Ignored List	Vaciar la lista de ignoradas
+Queue All Quests	Poner todas en cola
+Clear Quest Queue	Vaciar la cola
+Fetch Quests	Buscar misiones
+Filter Questify settings...	Filtrar los ajustes...
+Disable all Quest features	Quitar todo lo de misiones
+Disable sponsored banner on Quests page	Quitar el anuncio de la página de misiones
+Disable account panel Quest promo popup	Quitar la ventana de misiones de tu panel
+Disable account panel Quest progress	Quitar el progreso de misiones de tu panel
+Disable Quest & Orbs profile badges	Quitar las insignias de misiones y orbes
+Disable Friends List Quest promo	Quitar las misiones de la lista de amigos
+Disable Members List Quest promo	Quitar las misiones de la lista de miembros
+Auto-enroll in eligible Quests	Unirse solo a las misiones posibles
+Auto-complete eligible Quests	Completar solo las misiones posibles
+Quest Relevancy Filters	Filtros de misiones
+Mute notification terms (comma-separated)	Palabras que no avisan (separadas con comas)
+Hidden quest terms (comma-separated)	Palabras que ocultan una misión (separadas con comas)
+Quest Button	Botón de misiones
+Always show	Mostrar siempre
+Only when unclaimed Quests exist	Solo si hay misiones sin reclamar
+Never show	No mostrar nunca
+Pill & Badge	Marca y número
+Badge only	Solo el número
+Pill only	Solo la marca
+Quest Notifications	Avisos de misiones
+Notify when a Quest completes	Avisar al completar una misión
+Notify when new Quests are detected	Avisar si hay misiones nuevas
+Notify on new excluded Quests	Avisar también de las que no puedes hacer
+Quest Tiles	Tarjetas de misiones
+Black	Negro
+Preload Quest tile assets	Cargar antes las imágenes
+Quest Ordering	Orden de las misiones
+Expiring Soonest	Las que terminan antes
+Expiring Latest	Las que terminan después
+Most Recent	Las más nuevas
+Remember last Quests page sort	Recordar el orden
+Remember last Quests page filters	Recordar los filtros
+New Quest Detected!	¡Misión nueva!
+New Quests Detected!	¡Misiones nuevas!
+Enroll in Quest	Unirse a la misión
+Mark Quest as Ignored	Ignorar misión
+Copy Quest ID	Copiar ID de la misión
+Mark as Ignored	Ignorar
+Quest Completed!	¡Misión completada!
+Questify: no active Quests available.	No hay misiones activas.
+Questify: failed to fetch quests.	No se pudieron cargar las misiones.
+Questify: no active quests loaded.	No hay misiones cargadas.
+Quick Mention	Mención rápida
+Recent	Recientes
+Use Ctrl/Cmd+Shift+Arrows to navigate (Left/Right: cycle themes, Up: enable, Down: disable).	Muévete con Ctrl+Mayús+Flechas (izquierda y derecha: cambiar de tema; arriba: activar; abajo: desactivar).
+Press Ctrl/Cmd+Shift+Alt to reload the theme list.	Pulsa Ctrl+Mayús+Alt para volver a cargar los temas.
+Added	Agregado
+Removed	Quitado
+Keybind	Atajo
+Recording...	Grabando...
+More than	Más de
+Less than	Menos de
+Equal to	Igual a
+Random Voice	Canal de voz al azar
+Failed to find a voice channel.	No se encontró un canal de voz.
+Overlay (Alt+Tab style)	Ventana (como Alt+Tab)
+Toast (status message)	Aviso pequeño
+Row of recent	Fila de recientes
+Current only	Solo el actual
+Clear RDMS History	Borrar historial de chats recientes
+Cleared RDMS history	Historial borrado
+Repeat	Repetir
+Repeat and Reply	Repetir y responder
+Repeat (Click) / Repeat and Reply (Shift + Click)	Repetir (clic) o repetir y responder (Mayús + clic)
+Appeal	Apelar
+Could not fetch blocked users.	No se pudieron cargar las personas bloqueadas.
+Manage Blocked Users	Personas bloqueadas
+Support ReviewDB development	Apoyar a ReviewDB
+ReviewDB website	Página de ReviewDB
+ReviewDB Support Server	Servidor de ayuda de ReviewDB
+View Reviews	Ver reseñas
+User Reviews	Reseñas
+You have new reviews on your profile!	¡Tienes reseñas nuevas en tu perfil!
+Stats.fm Profile	Perfil de Stats.fm
+View Song	Ver canción
+Use large Stats.fm logo	Usar el logo grande de Stats.fm
+Series/Movie Name	Nombre de la serie o película
+Series Cover	Portada de la serie
+Episode Cover	Portada del episodio
+Don't show	No mostrar
+Could not connect to Jellyfin. Check the server URL and connection.	No se pudo conectar con Jellyfin. Revisa la dirección y tu conexión.
+Stream URL (Twitch or YouTube)	Enlace del directo (Twitch o YouTube)
+Stream URL must be a valid Twitch or YouTube URL.	El enlace debe ser de Twitch o YouTube.
+New name (first line)	Nombre nuevo (primera línea)
+New details	Detalles nuevos
+New state	Estado nuevo
+Large image text	Texto de la imagen grande
+Large image URL / key	Enlace o clave de la imagen grande
+Small image text	Texto de la imagen pequeña
+Small image URL / key	Enlace o clave de la imagen pequeña
+Hide assets (large & small images)	Ocultar las imágenes
+Hide timestamps	Ocultar el tiempo
+Add Application Rule	Agregar regla
+IDs of currently running activities	IDs de tus actividades de ahora
+No running activities	No tienes ninguna actividad ahora
+Available variables	Variables que puedes usar
+In all fields (except stream URL), you can put in variables that'll automatically be replaced by their original content:	En todos los campos, menos el enlace del directo, puedes poner variables que se cambian por el contenido original:
+More details	Más detalles
+Save Favorite GIFs	Guardar GIF favoritos
+Failed to save GIFs	No se pudieron guardar los GIF
+No favorite GIFs found..?	No hay GIF favoritos
+No favorite GIFs found?	No hay GIF favoritos
+None of your saved GIFs appear to be working.	Ninguno de tus GIF guardados funciona.
+Delay	Esperar
+Specific Time	Hora exacta
+Minutes	Minutos
+Schedule Message	Programar mensaje
+Schedule	Programar
+Cleared all scheduled messages.	Mensajes programados borrados.
+Not scheduled, the message was copied to your clipboard.	No se programó. El mensaje quedó copiado.
+Enter a valid time.	Escribe una hora válida.
+Raw Markdown:	Texto original:
+Insert Timestamp	Insertar fecha y hora
+Timestamp Picker	Elegir fecha y hora
+Unpin Message	Desfijar mensaje
+Pin Message	Fijar mensaje
+ShowAllMessageButtons: select a message first.	Primero elige un mensaje.
+ShowAllMessageButtons: failed to update pin status.	No se pudo fijar o desfijar el mensaje.
+Equicord donor badges	Insignias de donante de Equicord
+Equicord contributor badge	Insignia de colaborador de Equicord
+Vencord donor badges	Insignias de donante de Vencord
+Vencord contributor badge	Insignia de colaborador de Vencord
+Discord profile badges (HypeSquad, Discord Staff, Early Supporter, etc.)	Insignias del perfil (HypeSquad, Discord Staff, Early Supporter, etc.)
+Nitro badge	Insignia de Nitro
+Toggle and reorder badge categories displayed beside message authors in chat.	Elige qué insignias salen junto al nombre en el chat, y en qué orden.
+Up	Subir
+Down	Bajar
+Roomy	Amplio
+Show Embed	Mostrar vista previa
+Remove Embed	Quitar vista previa
+No embeds found	No hay vistas previas
+Failed to get embed	No se pudo cargar la vista previa
+Always Animate Effects	Animar siempre los efectos
+Change SMYN Nickname	Cambiar apodo de SMYN
+Add SMYN Nickname	Agregar apodo de SMYN
+Set a custom SMYN nickname for this user. Make use of it by specifying {custom} in the SMYN template settings.	Ponle un apodo a esta persona. Para verlo, escribe {custom} en la plantilla de los ajustes.
+SMYN Nickname	Apodo de SMYN
+Reset SMYN Nickname	Quitar apodo de SMYN
+Hide Role in Chat	Ocultar el rol en el chat
+Show Role in Chat	Mostrar el rol en el chat
+Disable Signature	Desactivar firma
+Enable Signature	Activar firma
+Solid (Highest Performance)	Sólido (el más ligero)
+Text (Medium Performance)	Texto (intermedio)
+Image (Lowest Performance)	Imagen (el más pesado)
+Information	Información
+This plugin adds a christmas-y snowfall effect on top of Discord's interface. You can change the type of snow in the settings below.	Este plugin hace nevar sobre Discord. Abajo eliges el tipo de nieve.
+NOTE: While on most computers this plugin will not impact performance any more than your average Mochicord extension, it may cause some lag on lower end systems.	En la mayoría de las PC no se nota, pero en una PC lenta puede dar tirones.
+Add Song	Agregar canción
+Open First Song	Abrir la primera canción
+Copy Track Info	Copiar datos de la canción
+No spotlight songs saved yet.	Aún no hay canciones guardadas.
+Copy to clipboard	Copiar
+Import from clipboard	Importar lo copiado
+Delete songs	Borrar canciones
+No direct audio preview available for this link; opening externally.	Este enlace no se puede escuchar aquí; se abre aparte.
+Failed to play song preview!	No se pudo reproducir la canción.
+No track is available for this profile.	Este perfil no tiene canciones.
+Song is already in your Spotlight.	Esa canción ya está en tu lista.
+Added song to Song Spotlight!	¡Canción agregada!
+Copied Song Spotlight data to clipboard!	¡Lista de canciones copiada!
+No JSON in clipboard!	Lo copiado no es una lista de canciones.
+Invalid Song Spotlight data in clipboard!	Lo copiado no es una lista de canciones.
+Imported songs from clipboard!	¡Canciones importadas!
+Successfully deleted songs!	¡Canciones borradas!
+Newlines	Saltos de línea
+Spaces	Espacios
+Strict character limit	Límite exacto de caracteres
+Unsent message parts copied to clipboard.	Las partes sin enviar quedaron copiadas.
+Cannot split this message because of the channel's slowmode.	No se puede dividir el mensaje porque el canal tiene modo pausado.
+Edit Custom Status	Editar estado personalizado
+Set Custom Status	Poner estado personalizado
+Delete Preset	Borrar estado guardado
+Saved Status Presets	Estados guardados
+Emoji (optional)	Emoji (opcional)
+Custom status text	Texto del estado
+Don't clear	No borrar
+Successfully Saved Status	Estado guardado
+Away	Ausente
+Offline (Disconnect Steam Chat)	Desconectado (sale del chat de Steam)
+Disabled	Desactivado
+Blocked Sticker	Sticker bloqueado
+Unblock sticker	Desbloquear sticker
+Unblock Sticker	Desbloquear sticker
+Block Sticker	Bloquear sticker
+Log Out of Streaks API	Cerrar sesión de Rachas
+Log In to Streaks API	Iniciar sesión en Rachas
+Streaks	Rachas
+Streaks will be able to access your username, avatar and banner.	Rachas podrá ver tu nombre de usuario, avatar y banner.
+Authorize	Autorizar
+Streaks authorization expired. Reauthorize in the Streaks plugin settings.	El permiso de Rachas venció. Autorízalo otra vez en los ajustes del plugin.
+Reverse	Invertir
+Disable Reverse Message	No invertir mis mensajes
+Enable Reverse Message	Invertir mis mensajes
+Apply to your messages (visible to everyone)	En tus mensajes (lo ven todos)
+Apply to others' messages (only visible to you)	En los mensajes de otros (solo lo ves tú)
+Apply to all messages	En todos los mensajes
+Search for a rule...	Buscar una regla...
+No rules match your search criteria.	Ninguna regla coincide.
+Scope	Dónde se aplica
+Delete Rule	Borrar regla
+Add Rule	Agregar regla
+Rule Tester	Probar reglas
+Type a message to test rules on	Escribe un mensaje para probar las reglas
+Import and Export	Importar y exportar
+Export JSON	Exportar JSON
+Import JSON	Importar JSON
+Rules imported successfully.	Reglas importadas.
+Could not import rules. Choose a valid TextReplace JSON file.	No se pudieron importar. Elige un archivo JSON de TextReplace.
+Theme Library	Biblioteca de temas
+Want your theme removed?	¿Quieres que quiten tu tema?
+Theme Removal	Quitar un tema
+Request Theme Removal	Pedir que quiten un tema
+Search themes	Buscar temas
+Local Time	Hora local
+Show user's local time	Mostrar la hora de cada persona
+Copy Local Time	Copiar su hora
+24h Time	Formato de 24 horas
+Save Timezone	Guardar zona horaria
+Use System	Usar la de mi PC
+Refresh Database	Actualizar datos
+Authorize DB	Autorizar la base de datos
+Reset Database Timezone	Borrar mi zona de la base de datos
+Timezones	Zonas horarias
+Want to save your timezone to the database? Configure it in Timezones settings.	¿Quieres guardar tu zona horaria en la base de datos? Hazlo en los ajustes de Timezones.
+Set Local Timezone	Poner su zona horaria
+Clear Timezone	Quitar zona horaria
+Timezones: reset your local timezone.	Zona horaria local borrada.
+Timezones: reset your stored timezone.	Zona horaria guardada borrada.
+Timezones: no user selected.	Elige primero a una persona.
+Timezones refreshed successfully!	¡Zonas horarias actualizadas!
+Timezones failed to refresh!	No se pudieron actualizar las zonas horarias.
+Bottom Left	Abajo a la izquierda
+Top Left	Arriba a la izquierda
+Show Example Notification	Mostrar un aviso de ejemplo
+Example Notification	Aviso de ejemplo
+This is an example toast notification!	¡Así se ve un aviso!
+Tone	Tono
+Enter API Key here for your AI endpoint.	Escribe la clave API de tu servicio de IA.
+Enter system prompt.	Escribe las instrucciones para la IA.
+Enter your OpenAI compatible AI endpoint here.	Escribe la dirección de tu servicio compatible con OpenAI.
+Auto Reply	Responder solo
+Replace Chatbar Text	Reemplazar lo que escribes
+Answer With AI	Responder con IA
+TriviaAI: API settings are incomplete.	Faltan datos en los ajustes de TriviaAI.
+Error getting response from AI model	La IA no respondió
+Metric	Métrico
+Convert Units	Convertir unidades
+Using Global Mention can cause performance issues and show an absurd amount of users in the autocomplete.	La mención global puede ir lenta y mostrar muchísimas personas.
+Unsuppress Embeds	Mostrar vistas previas
+Suppress Embeds	Ocultar vistas previas
+URL Patterns	Enlaces
+Add New	Agregar
+Lowercase	Minúsculas
+Capitalized	Con mayúscula inicial
+Voice	Voz
+Select a voice	Elige una voz
+You can customise the spoken messages below. You can disable specific messages by setting them to nothing	Abajo puedes cambiar lo que dice. Si dejas un mensaje vacío, no lo dice
+The special placeholders {{USER}}, {{DISPLAY_NAME}}, {{NICKNAME}} and {{CHANNEL}} will be replaced with the user's name (nothing if it's yourself), the user's display name, the user's nickname on current server and the channel's name respectively	{{USER}} se cambia por el usuario (nada si eres tú), {{DISPLAY_NAME}} por su nombre visible, {{NICKNAME}} por su apodo en el servidor y {{CHANNEL}} por el canal
+Play Example Sounds	Escuchar ejemplos
+View Raw	Ver original
+Left Click to view the raw content.	Haz clic para ver el contenido original.
+Right click to view the raw content.	Haz clic derecho para ver el contenido original.
+Message Content	Contenido del mensaje
+Copy Raw Content	Copiar contenido original
+Can't copy empty message.	El mensaje está vacío.
+Content copied to clipboard!	¡Contenido copiado!
+Global Name	Nombre global
+Left	Izquierda
+Right	Derecha
+Open DMs	Abrir mensajes directos
+Mute	Silenciar
+Mute / Unmute	Silenciar o no
+Deafen	Ensordecer
+Deafen / Undeafen	Ensordecer o no
+Voice Actions	Acciones de voz
+Quickly DM, mute, or deafen voice participants	Escribe, silencia o ensordece a quienes están en la llamada
+Select a voice participant first.	Primero elige a alguien de la llamada.
+Local participant audio controls are available in Discord's voice menu.	El volumen de cada persona se cambia en el menú de voz de Discord.
+No logs to display.	Aún no hay registros.
+Play	Reproducir
+View Voice Channel Logs	Ver registro del canal de voz
+Voice Channel Logs	Registro del canal de voz
+Voice Tools	Herramientas de voz
+Mention all Users	Mencionar a todos
+Disconnect all	Desconectar a todos
+Mute all	Silenciar a todos
+Unmute all	Quitar el silencio a todos
+Deafen all	Ensordecer a todos
+Undeafen all	Dejar de ensordecer a todos
+Move all	Mover a todos
+Play Voice Message in Background	Escuchar en segundo plano
+VoiceMessagesInBackground: no voice attachment on this message.	Este mensaje no tiene audio.
+Playing voice message in background	Reproduciendo en segundo plano
+Voice Time	Tiempo en llamada
+Leave Queue	Salir de la cola
+Join Queue	Entrar a la cola
+Prefer UDP	Preferir UDP
+DM Notifications	Avisos de mensajes directos
+Group DM Notifications	Avisos de grupos
+Send test notification	Enviar un aviso de prueba
+Loading ZIP preview...	Abriendo el ZIP...
+This ZIP is empty.	Este ZIP está vacío.
+This folder is empty.	Esta carpeta está vacía.
+Expand ZIP preview	Ver el contenido del ZIP
+Collapse ZIP preview	Cerrar el contenido del ZIP
+Download	Descargar
+Preview ZIP attachment	Ver el contenido del ZIP
+Preview ZIP	Ver el contenido del ZIP
+Failed to preview ZIP.	No se pudo abrir el ZIP.
+File contents copied to clipboard!	¡Contenido del archivo copiado!
+Status set to {}.	Tu estado ahora es: {}.
+Theme set to {}.	Tema puesto: {}.
+Alias for {}	Alias de {}
+Expression: {}	Operación: {}
+Result: {}	Resultado: {}
+Message sent to {}.	Mensaje enviado a {}.
+{} enabled.	{} activado.
+{} disabled.	{} desactivado.
+{} enabled. Restart to apply.	{} activado. Reinicia para aplicarlo.
+{} disabled. Restart to apply.	{} desactivado. Reinicia para aplicarlo.

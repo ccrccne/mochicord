@@ -419,11 +419,21 @@ pub fn open_custom(id: u64, owner: String, title: String, size: Option<&str>, bo
     emit_modal_close(prev);
     Gpui::reset_scroll_boxes();
     forget_places();
+    #[cfg(test)]
+    if SHOWN_IN_TEST.get() {
+        return true;
+    }
     if !open_custom_view_modal(shown_title, modal_size, render_active_modal) {
         *ACTIVE_MODAL.lock().unwrap_or_else(|e| e.into_inner()) = None;
         return false;
     }
     true
+}
+
+#[cfg(test)]
+thread_local! {
+    /// Set by a test that needs an open modal, which it cannot have without Phoenix.
+    pub(crate) static SHOWN_IN_TEST: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
 #[cfg(test)]

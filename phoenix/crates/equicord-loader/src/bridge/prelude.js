@@ -71,6 +71,15 @@
         }
     };
 
+    const firstInput = node => {
+        if (!node || typeof node !== "object") return;
+        if (node.type === "input" && node.action && !node.multiline && !node.disabled) return node;
+        for (const child of node.children ?? []) {
+            const found = firstInput(child);
+            if (found) return found;
+        }
+    };
+
     const listen = kind => (event, handler) => {
         if (typeof event !== "string" || typeof handler !== "function") throw new TypeError("expected an event name and a function");
         const map = handlers[kind];
@@ -2863,18 +2872,41 @@
                             const id = nextModalId++;
                             let unsubAction = null;
                             let unsubClose = null;
+                            let unsubKeys = null;
+                            let { body } = o;
                             const cleanup = () => {
                                 unsubAction?.();
                                 unsubClose?.();
+                                unsubKeys?.();
                                 unsubAction = null;
                                 unsubClose = null;
+                                unsubKeys = null;
                                 modalConfirmHandlers.delete(id);
                             };
                             if (typeof o.onAction === "function") {
                                 const handler = o.onAction;
                                 unsubAction = listen("after")("equicord:modal-action", payload => {
                                     if (!payload || payload.owner !== manifest.name || payload.id !== id) return;
+                                    const field = firstInput(body);
+                                    if (field && payload.action === field.action && typeof payload.value === "string") field.value = payload.value;
                                     guard(`modal:${id}:action`, () => handler(String(payload.action ?? ""), payload.value));
+                                });
+                                // Phoenix focuses no field in a new modal, so what is typed then goes to its first one.
+                                unsubKeys = listen("before")("equicord:keydown", event => {
+                                    if (event.textInputFocused !== false || [...modalConfirmHandlers.keys()].at(-1) !== id) return;
+                                    const field = firstInput(body);
+                                    if (!field) return;
+                                    const old = String(field.value ?? "");
+                                    const altGr = event.ctrl && event.alt;
+                                    let value;
+                                    if (event.key === "backspace") value = event.ctrl ? "" : [...old].slice(0, -1).join("");
+                                    else if ((event.ctrl || event.alt || event.meta) && !altGr) return;
+                                    else if (event.keyChar && !/[\p{Cc}]/u.test(event.keyChar)) value = old + event.keyChar;
+                                    if (value === undefined || value === old) return;
+                                    field.value = value;
+                                    host.modalOp("updateCustom", JSON.stringify({ id, body }));
+                                    guard(`modal:${id}:action`, () => handler(field.action, value));
+                                    return false;
                                 });
                             }
                             unsubClose = listen("after")("equicord:modal-close", payload => {
@@ -2897,6 +2929,7 @@
                                 id,
                                 native: Boolean(res?.native),
                                 update(next = {}) {
+                                    if (next.body && typeof next.body === "object") ({ body } = next);
                                     const upd = JSON.parse(host.modalOp("updateCustom", JSON.stringify({
                                         id,
                                         ...(next.title !== undefined ? { title: String(next.title) } : {}),

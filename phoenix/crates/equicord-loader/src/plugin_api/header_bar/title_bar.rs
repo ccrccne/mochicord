@@ -5,7 +5,7 @@ use core::ffi::c_void;
 use std::collections::BTreeMap;
 use std::ops::ControlFlow;
 use std::sync::OnceLock;
-use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 
 use crate::components::gpui::{self, Div, Gpui};
 use crate::plugin_api::header_bar::registry::Placement;
@@ -199,12 +199,23 @@ fn install_title_scope(image: &Image) -> String {
 
 static TITLE_VIEW: AtomicU64 = AtomicU64::new(0);
 
-/// Draws the title bar again. It is a view of its own, so notifying the workspace is not enough.
+/// Draws the title bar and the Friends tabs again. Each is in a view of its own, so notifying the workspace is not enough.
 pub(crate) fn redraw() {
-    let _ = crate::plugin_api::notifications::on_app(|app| {
+    // The plugins ask one by one as Phoenix starts, more often than the queue has places.
+    static QUEUED: AtomicBool = AtomicBool::new(false);
+    let draw = |app| {
+        QUEUED.store(false, Ordering::Release);
         Gpui::notify_view(app, TITLE_VIEW.load(Ordering::Relaxed));
+        Gpui::notify_view(app, super::friends::view());
         Gpui::notify_current_view(app);
-    });
+    };
+    if QUEUED.swap(true, Ordering::AcqRel) {
+        return;
+    }
+    match crate::plugin_api::notifications::on_app(draw) {
+        Ok(()) => crate::plugin_api::notifications::wake(),
+        Err(_) => QUEUED.store(false, Ordering::Release),
+    }
 }
 
 extern "C" fn title_post(out: *mut Div, closure: usize) {

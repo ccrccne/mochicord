@@ -155,6 +155,8 @@ static VIEW: AtomicU64 = AtomicU64::new(0);
 // The EntityId of the view that rendered `UserPanels` (bottom-left account bar).
 static USER_PANELS_VIEW: AtomicU64 = AtomicU64::new(0);
 static RAIL_VIEW: AtomicU64 = AtomicU64::new(0);
+// The rail itself. The rows of its list, which RAIL_VIEW is taken from, are drawn in other views.
+static RAIL_ROOT: AtomicU64 = AtomicU64::new(0);
 static MAIN_WINDOW: AtomicUsize = AtomicUsize::new(0);
 
 fn redraw(app: *mut c_void) {
@@ -1992,6 +1994,13 @@ impl Gpui {
         MAIN_WINDOW.load(Ordering::Relaxed)
     }
 
+    pub fn capture_rail_root(window: *mut c_void) {
+        let view = Self::rendered_view_id(window);
+        if view != 0 {
+            RAIL_ROOT.store(view, Ordering::Relaxed);
+        }
+    }
+
     pub fn capture_rail_view(window: *mut c_void) {
         MAIN_WINDOW.store(window as usize, Ordering::Relaxed);
         let view = Self::rendered_view_id(window);
@@ -2105,6 +2114,10 @@ impl Gpui {
         let panels = USER_PANELS_VIEW.load(Ordering::Relaxed);
         let ws = super::modal::workspace_id();
         let rail = RAIL_VIEW.load(Ordering::Relaxed);
+        let root = RAIL_ROOT.load(Ordering::Relaxed);
+        if root != rail {
+            Self::notify_view(app, root);
+        }
         // SAFETY: App::notify takes (app, entity_id_lo, entity_id_hi).
         unsafe {
             let notify: extern "C" fn(*mut c_void, u32, u32) = transmute(notify);

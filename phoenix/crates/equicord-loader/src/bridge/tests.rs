@@ -12425,3 +12425,35 @@ fn no_blocked_messages_hides_the_ones_already_in_the_chat() {
     assert_eq!(arrives(&mut rig, json!({ "author": { "id": "200" } })), Value::Null);
     crate::api::state::reset();
 }
+
+#[test]
+fn typing_in_a_new_modal_goes_to_its_first_field() {
+    let mut rig = Rig::new();
+    crate::components::plugin_modal::SHOWN_IN_TEST.set(true);
+    rig.load(
+        "TestTyping",
+        r#"
+        let query = "";
+        const body = () => ({ type: "stack", children: [{ type: "text", text: "hi" }, { type: "input", id: "q", action: "query", value: query }] });
+        equicord.definePlugin({ start() {
+            const modal = equicord.ui.modals.open({ title: "t", body: body(), onAction(action, value) {
+                query = value;
+                equicord.storage.set("query", action + "=" + value);
+                modal.update({ body: body() });
+            } });
+        } });
+    "#,
+    );
+    let mut press = |key: &str, text: Value, focused: bool, ctrl: bool| {
+        let data = json!({ "key": key, "keyChar": text, "textInputFocused": focused, "ctrl": ctrl, "alt": false, "meta": false, "shift": false });
+        matches!(rig.before("equicord:keydown", &data.to_string()), Some(Verdict::Drop))
+    };
+    assert!(press("a", json!("a"), false, false));
+    assert!(press("ñ", json!("ñ"), false, false));
+    assert!(press("space", json!(" "), false, false));
+    assert!(press("backspace", Value::Null, false, false));
+    assert!(!press("b", json!("b"), true, false));
+    assert!(!press("v", json!("v"), false, true));
+    assert!(!press("enter", json!("\n"), false, false));
+    assert_eq!(rig.storage("TestTyping")["query"], "query=añ");
+}

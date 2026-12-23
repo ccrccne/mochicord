@@ -243,7 +243,7 @@ pub fn register(owner: &str, slot: &str, target: &str, id: &str, meta: Value) ->
     if slot == "message_accessory" || row_factory {
         redraw_accessories(accessory_factory || row_factory);
     }
-    if slot == "header_bar" {
+    if matches!(slot, "header_bar" | "server_list") {
         super::header_bar::title_bar::redraw();
     }
     redraw_voice_panel(slot);
@@ -300,7 +300,7 @@ pub fn unregister(owner: &str, slot: &str, target: &str, id: &str) -> bool {
         recompute_active_slots(&reg);
     }
     drop(reg);
-    if changed && slot == "header_bar" {
+    if changed && matches!(slot, "header_bar" | "server_list") {
         super::header_bar::title_bar::redraw();
     }
     if changed {
@@ -381,6 +381,9 @@ pub fn clear_owner(owner: &str) {
         if accessories_removed {
             redraw_accessories(factory_removed);
         }
+        // What the plugin had added would stay until something else drew that part again.
+        super::header_bar::title_bar::redraw();
+        redraw_voice_panel("voice_panel");
     }
 }
 

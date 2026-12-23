@@ -4,9 +4,16 @@
 //! replaced, so the buttons with `location: "friends"` go in the same row, and their clicks reach the page's
 //! message listener, which hands ours to the plugin. While this is not in place they stay in the title bar.
 
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 
 static ACTIVE: AtomicBool = AtomicBool::new(false);
+
+static VIEW: AtomicU64 = AtomicU64::new(0);
+
+/// The page whose header holds the tabs, 0 until it is drawn.
+pub(super) fn view() -> u64 {
+    VIEW.load(Ordering::Relaxed)
+}
 
 pub(super) fn active() -> bool {
     ACTIVE.load(Ordering::Relaxed)
@@ -134,6 +141,10 @@ mod native {
         let Some(native) = better_activities::native().filter(|_| super::active() && gpui::is_ready()) else {
             return bar;
         };
+        let view = Gpui::rendered_view_id(Gpui::main_window() as *mut c_void);
+        if view != 0 {
+            super::VIEW.store(view, Ordering::Relaxed);
+        }
         let entries = crate::plugin_api::extensions::visible_by_priority("header_bar");
         super::super::ask_factories(&entries);
         // SAFETY: both come from the header's own builder, which takes and hands back owned boxes.

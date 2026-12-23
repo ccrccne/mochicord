@@ -498,6 +498,9 @@ extern "C-unwind" fn fit_rail_after_render(out: *mut u8, rail: usize, window: us
     let closed = super::folder_column::close(rail);
     let rendered = original(out, rail, window, cx);
     drop(closed);
+    if gpui::is_ready() {
+        Gpui::capture_rail_root(window as *mut c_void);
+    }
     #[cfg(target_os = "macos")]
     if gpui::is_ready() {
         Gpui::capture_rail_view(window as *mut c_void);

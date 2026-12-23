@@ -10,6 +10,7 @@ import { getLegacyUserSetting, getUserSettingLazy, updateUserSettings } from "@a
 import { copyToClipboard } from "@utils/clipboard";
 import { EquicordDevs } from "@utils/constants";
 import { insertTextIntoChatInputBox } from "@utils/discord";
+import { t } from "@utils/i18n";
 import { openModal } from "@utils/modal";
 import { getDebugInfo, openChannel, openExternal, relaunch, showToast } from "@utils/native";
 import definePlugin, { OptionType } from "@utils/types";
@@ -196,7 +197,7 @@ function onKeyDown(event: KeyboardEvent) {
                     label,
                     async run() {
                         await getUserSettingLazy<string>("status", "status").updateSetting(value);
-                        showToast?.("Status set to " + label + ".", "success");
+                        showToast?.(t("Status set to {}.", t(label)), "success");
                     },
                 })),
             }),
@@ -210,7 +211,7 @@ function onKeyDown(event: KeyboardEvent) {
                 const current = getLegacyUserSetting("theme", "dark");
                 const [theme, label] = themes[(themes.findIndex(([value]) => value === current) + 1) % themes.length];
                 await updateUserSettings({ theme });
-                showToast?.("Theme set to " + label + ".", "success");
+                showToast?.(t("Theme set to {}.", t(label)), "success");
             },
         },
         {
@@ -308,7 +309,7 @@ function onKeyDown(event: KeyboardEvent) {
         if (command?.id && alias !== undefined) {
             return {
                 type: "stack", gap: 6, children: [
-                    { type: "text", text: "Alias for " + command.label },
+                    { type: "text", text: t("Alias for {}", t(command.label)) },
                     { type: "input", id: "alias", action: "alias", placeholder: "Leave empty to remove", value: alias },
                     { type: "button", id: "save-alias", action: "save-alias", label: "Save Alias" },
                 ],
@@ -351,8 +352,9 @@ function onKeyDown(event: KeyboardEvent) {
             if (!search) return { item, score: bonus };
             const score = Math.max(
                 fuzzyScore(search, item.label),
+                item.id ? fuzzyScore(search, t(item.label)) : 0,
                 item.id ? fuzzyScore(search, aliases[item.id] ?? "") * 1.3 : 0,
-                fuzzyScore(search, item.section ?? "") * 0.3,
+                fuzzyScore(search, t(item.section ?? "")) * 0.3,
                 fuzzyScore(search, item.sublabel ?? "") * 0.5,
                 ...(item.keywords?.split(" ") ?? []).map(word => fuzzyScore(search, word) * 0.7),
             );
@@ -556,7 +558,7 @@ function onKeyDown(event: KeyboardEvent) {
                         }
                     }
                     await RestAPI.post({ url: url + "/messages", body: { content, attachments } });
-                    showToast?.(`Message sent to ${user.global_name || user.username}.`, "success");
+                    showToast?.(t("Message sent to {}.", user.global_name || user.username), "success");
                     if (palette === current) closePalette();
                     return;
                 } catch (error) {
@@ -589,8 +591,8 @@ function onKeyDown(event: KeyboardEvent) {
                         type: "stack", gap: 6,
                         children: [
                             { type: "text", text: item.label, weight: 600 },
-                            { type: "text", text: "Expression: " + expression },
-                            { type: "text", text: "Result: " + result },
+                            { type: "text", text: t("Expression: {}", expression) },
+                            { type: "text", text: t("Result: {}", result) },
                             { type: "button", id: "answer", action: "answer", label: "Copy Answer" },
                             { type: "button", id: "expression", action: "expression", label: "Copy Expression" },
                         ],
@@ -623,9 +625,8 @@ function onKeyDown(event: KeyboardEvent) {
             }
             const enabled = !isPluginEnabled(name);
             Settings.plugins[name].enabled = enabled;
-            const result = name + (enabled ? " enabled." : " disabled.");
-            if (requiresRestart) showToast?.(result + " Restart to apply.");
-            else showToast?.(result, "success");
+            if (requiresRestart) showToast?.(t(enabled ? "{} enabled. Restart to apply." : "{} disabled. Restart to apply.", name));
+            else showToast?.(t(enabled ? "{} enabled." : "{} disabled.", name), "success");
             palette?.update({ body: render() });
         } else if (item?.page) {
             selected = 0;
