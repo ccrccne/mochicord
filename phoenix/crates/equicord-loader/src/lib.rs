@@ -630,6 +630,7 @@ pub extern "system" fn DllMain(_module: *mut std::ffi::c_void, reason: u32, _res
         if is_crash_reporter() {
             std::thread::spawn(|| log(CRASH_REPORTER_IDLE));
         } else if is_helper(std::env::args_os().nth(1)) {
+            patches::relaunch::take_over_helper();
             std::thread::spawn(|| log("this process is one of Phoenix's helpers, the loader stays idle"));
         } else if first_loader_in_this_process() {
             components::settings::tabs::startup_timings::enable_capture();

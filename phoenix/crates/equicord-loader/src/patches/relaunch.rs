@@ -72,6 +72,43 @@ pub fn request() {
     });
 }
 
+// Phoenix restarts through a copy of itself, `--phoenix-relaunch <pid> ..`, that waits for the old process and then
+// opens the app. When the old one is gone before the copy looks for it, the copy quits and Discord stays closed.
+#[cfg(windows)]
+fn previous_of_helper(mut args: impl Iterator<Item = std::ffi::OsString>) -> Option<u32> {
+    if args.next()? != "--phoenix-relaunch" {
+        return None;
+    }
+    args.next()?.to_str()?.parse().ok()
+}
+
+/// Opens Discord in place of Phoenix's restart helper and ends the helper. Returns when this is not that helper, or
+/// Discord could not be started and the helper has to do it.
+#[cfg(windows)]
+pub fn take_over_helper() {
+    #[link(name = "kernel32")]
+    unsafe extern "system" {
+        fn GetCurrentProcess() -> *mut core::ffi::c_void;
+        fn TerminateProcess(process: *mut core::ffi::c_void, code: u32) -> i32;
+    }
+    let Some(previous) = previous_of_helper(std::env::args_os().skip(1)) else {
+        return;
+    };
+    let started = std::env::current_exe().and_then(|exe| {
+        std::process::Command::new(exe)
+            .env(PREVIOUS, previous.to_string())
+            .spawn()
+    });
+    match started {
+        Ok(child) => {
+            log(&format!("relaunch: Discord starts again as {}", child.id()));
+            // SAFETY: this copy of Phoenix has not run any of its own code yet and has nothing to save.
+            unsafe { TerminateProcess(GetCurrentProcess(), 0) };
+        }
+        Err(error) => log(&format!("relaunch: {error}, left to Phoenix")),
+    }
+}
+
 #[cfg(windows)]
 pub fn wait_for_previous() {
     const SYNCHRONIZE: u32 = 0x00100000;
@@ -174,5 +211,23 @@ pub fn request() {
             log(&format!("relaunch: {error}"));
             REQUESTED.store(false, Ordering::Relaxed);
         }
+    }
+}
+
+#[cfg(all(test, windows))]
+mod tests {
+    use super::previous_of_helper;
+
+    fn previous(args: &[&str]) -> Option<u32> {
+        previous_of_helper(args.iter().map(std::ffi::OsString::from))
+    }
+
+    #[test]
+    fn reads_the_old_process_from_the_restart_helper() {
+        assert_eq!(previous(&["--phoenix-relaunch", "18612", "4952"]), Some(18612));
+        assert_eq!(previous(&["--phoenix-relaunch"]), None);
+        assert_eq!(previous(&["--phoenix-relaunch", "x"]), None);
+        assert_eq!(previous(&["--phoenix-msix-relaunch", "18612"]), None);
+        assert_eq!(previous(&[]), None);
     }
 }
