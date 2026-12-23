@@ -31,9 +31,8 @@ definePlugin({
     authors: [Devs.Ven],
     isVencord: true,
     tags: ["Chat", "Utility"],
-    gatewayBefore: {
-        MESSAGE_CREATE: unindentIncoming,
-        MESSAGE_UPDATE: unindentIncoming,
+    rewriteMessage(message) {
+        return unindentIncoming(message);
     },
     onBeforeMessageSend(_, message) {
         unindent(message);

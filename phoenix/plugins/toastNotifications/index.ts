@@ -254,7 +254,7 @@ definePlugin({
             const id = f?.id ?? f?.user?.id;
             if (typeof id === "string") friends.add(id);
         }
-        for (const ch of ChannelStore.getChannels()) {
+        for (const ch of ChannelStore.getPrivateChannels()) {
             recordChannel(ch);
         }
     },

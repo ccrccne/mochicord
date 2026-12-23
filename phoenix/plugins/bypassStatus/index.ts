@@ -120,7 +120,7 @@ function hydrateFromStores(): void {
     if (typeof me?.id === "string") selfId = me.id;
     const st = PresenceStore.getStatus();
     if (typeof st?.status === "string" && st.status) selfStatus = st.status;
-    for (const ch of ChannelStore.getChannels()) {
+    for (const ch of ChannelStore.getPrivateChannels()) {
         recordChannel(ch);
     }
 }

@@ -94,12 +94,7 @@ definePlugin({
     tags: ["Media", "Appearance"],
     settings,
 
-    gatewayBefore: {
-        MESSAGE_CREATE(data: Record<string, any>) {
-            if (upgradeMessage(data)) return data;
-        },
-        MESSAGE_UPDATE(data: Record<string, any>) {
-            if (upgradeMessage(data)) return data;
-        },
+    rewriteMessage(message) {
+        if (upgradeMessage(message)) return message;
     },
 });

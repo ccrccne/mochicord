@@ -106,7 +106,7 @@ function hydrateFromStores(): void {
         const id = rel?.id ?? rel?.user?.id;
         if (typeof id === "string") blocked.add(id);
     }
-    for (const ch of ChannelStore.getChannels()) {
+    for (const ch of ChannelStore.getPrivateChannels()) {
         recordChannel(ch);
     }
 }

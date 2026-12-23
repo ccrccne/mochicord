@@ -231,6 +231,8 @@ definePlugin({
         discordBlocked.clear();
     },
 
+    rewriteMessage: handleMessageEvent,
+
     gateway: {
         READY(data: { relationships?: { id?: string; type?: number; }[]; }) {
             discordBlocked.clear();
@@ -326,12 +328,6 @@ definePlugin({
             if (ch?.type === 1 && Array.isArray(ch.recipients) && ch.recipients.length === 1) {
                 if (isLocallyBlocked(ch.recipients[0]?.id)) return false;
             }
-        },
-        MESSAGE_CREATE(msg: Record<string, any>) {
-            return handleMessageEvent(msg);
-        },
-        MESSAGE_UPDATE(msg: Record<string, any>) {
-            return handleMessageEvent(msg);
         },
         TYPING_START(data: Record<string, any>) {
             if (isLocallyBlocked(data?.user_id, resolveGuildId(data))) return false;

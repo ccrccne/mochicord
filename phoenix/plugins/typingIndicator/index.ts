@@ -41,6 +41,7 @@ const settings = definePluginSettings({
 
 definePlugin({
     name: "TypingIndicator",
+    normalOnly: true,
     description: "Adds an indicator if someone is typing on a channel.",
     tags: ["Notifications", "Appearance", "Servers"],
     authors: [Devs.Nuckyz, Devs.fawn, Devs.Sqaaakoi],

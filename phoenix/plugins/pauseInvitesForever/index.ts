@@ -23,11 +23,6 @@ function recordGuild(g: { id?: string; features?: unknown; channels?: { id?: str
 
 function hydrateFromStores(): void {
     for (const g of GuildStore.getGuilds()) recordGuild(g);
-    for (const ch of ChannelStore.getChannels()) {
-        if (typeof ch?.id === "string" && typeof ch?.guild_id === "string") {
-            channelToGuild.set(ch.id, ch.guild_id);
-        }
-    }
 }
 
 async function resolveGuildFeatures(guildId: string): Promise<string[]> {

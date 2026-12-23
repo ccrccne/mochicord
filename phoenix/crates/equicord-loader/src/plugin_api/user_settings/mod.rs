@@ -32,9 +32,10 @@ pub fn ingest(event: &str, data: &Value) {
                 if let Some(obj) = data.get("user_settings").and_then(Value::as_object) {
                     s.settings = obj.clone();
                 }
-                if let Some(proto) = data.get("user_settings_proto").and_then(Value::as_str) {
-                    s.proto = Some(proto.to_owned());
-                }
+                s.proto = data
+                    .get("user_settings_proto")
+                    .and_then(Value::as_str)
+                    .map(str::to_owned);
             });
         }
         "USER_SETTINGS_UPDATE" => {

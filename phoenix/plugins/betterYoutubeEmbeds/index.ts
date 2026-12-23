@@ -96,12 +96,7 @@ definePlugin({
         expandedDescriptions.clear();
     },
 
-    gatewayBefore: {
-        MESSAGE_CREATE(data: Record<string, any>) {
-            return rewriteBlockedEmbeds(data);
-        },
-        MESSAGE_UPDATE(data: Record<string, any>) {
-            return rewriteBlockedEmbeds(data);
-        },
+    rewriteMessage(message) {
+        return rewriteBlockedEmbeds(message);
     },
 });

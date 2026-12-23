@@ -148,6 +148,16 @@ function recordClientStatus(userId: unknown, cs: Record<string, unknown> | undef
     lastPlatforms.set(userId, names);
 }
 
+/** Records what an event says about many people and asks again for the rows it changes. */
+function recordAll(entries: [userId: unknown, status: Record<string, unknown> | undefined][]): void {
+    for (const [userId, status] of entries) {
+        if (typeof userId !== "string" || !status) continue;
+        const before = JSON.stringify(platforms.get(userId));
+        recordClientStatus(userId, status);
+        if (JSON.stringify(platforms.get(userId)) !== before) refreshMemberListDecorators(userId);
+    }
+}
+
 function recordOwnSessions(sessions: unknown, selfId?: string): void {
     const uid = selfId ?? UserStore.getCurrentUser()?.id;
     if (typeof uid !== "string" || !Array.isArray(sessions)) return;
@@ -269,15 +279,12 @@ definePlugin({
         },
         GUILD_CREATE(g: { presences?: { user?: { id?: string }; user_id?: string; client_status?: Record<string, unknown> }[] }) {
             if (!Array.isArray(g?.presences)) return;
-            for (const p of g.presences) recordClientStatus(p?.user?.id ?? p?.user_id, p?.client_status);
+            recordAll(g.presences.map(p => [p?.user?.id ?? p?.user_id, p?.client_status]));
             refreshMessageDecorations();
         },
         GUILD_MEMBER_LIST_UPDATE(data: { ops?: { item?: any; items?: any[] }[] }) {
-            for (const op of data?.ops ?? []) {
-                for (const item of op.items ?? [op.item]) {
-                    recordClientStatus(item?.member?.user?.id, item?.member?.presence?.client_status);
-                }
-            }
+            const items = (data?.ops ?? []).flatMap(op => op.items ?? [op.item]);
+            recordAll(items.map(item => [item?.member?.user?.id, item?.member?.presence?.client_status]));
             refreshMessageDecorations();
         },
         PRESENCE_UPDATE(p: { user?: { id?: string }; user_id?: string; client_status?: Record<string, unknown> }) {
@@ -289,7 +296,7 @@ definePlugin({
         },
         PRESENCES_REPLACE(presences: { user?: { id?: string }; user_id?: string; client_status?: Record<string, unknown> }[]) {
             if (!Array.isArray(presences)) return;
-            for (const p of presences) recordClientStatus(p?.user?.id ?? p?.user_id, p?.client_status);
+            recordAll(presences.map(p => [p?.user?.id ?? p?.user_id, p?.client_status]));
             refreshMessageDecorations();
         },
         SESSIONS_REPLACE(sessions: unknown[]) {

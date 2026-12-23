@@ -47,6 +47,7 @@ function syncThemeAttributes(userOverride?: Record<string, any>): void {
 
 definePlugin({
     name: "ThemeAttributes",
+    normalOnly: true,
     description: "Adds data attributes to various elements for theming purposes",
     tags: ["Appearance", "Customisation"],
     authors: [Devs.Ven, Devs.Board],

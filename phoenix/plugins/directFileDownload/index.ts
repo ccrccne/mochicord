@@ -3,6 +3,7 @@ import definePlugin from "@utils/types";
 
 definePlugin({
     name: "DirectFileDownload",
+    normalOnly: true,
     description: "Directly download files from Discord instead of opening them in the browser",
     authors: [Devs.imnotplayinginreallife],
     isVencord: true,

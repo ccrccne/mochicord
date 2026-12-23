@@ -206,12 +206,7 @@ definePlugin({
         },
     },
 
-    gatewayBefore: {
-        MESSAGE_CREATE(data: Record<string, any>) {
-            return handleMessageEvent(data);
-        },
-        MESSAGE_UPDATE(data: Record<string, any>) {
-            return handleMessageEvent(data);
-        },
+    rewriteMessage(message) {
+        return handleMessageEvent(message);
     },
 });

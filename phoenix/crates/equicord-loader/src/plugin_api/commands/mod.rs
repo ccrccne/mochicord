@@ -26,7 +26,20 @@ pub struct CommandOption {
     pub description: String,
     pub kind: u8,
     pub required: bool,
-    pub choices: bool,
+    /// The names of what it can be, none when anything goes.
+    pub choices: Vec<String>,
+}
+
+impl CommandOption {
+    /// Its description in the chosen language, followed by what it can be.
+    pub fn shown_description(&self) -> String {
+        let description = crate::i18n::tr(&self.description);
+        if self.choices.is_empty() {
+            description.into_owned()
+        } else {
+            format!("{description} ({})", self.choices.join(", "))
+        }
+    }
 }
 
 pub const SUB_COMMAND: u8 = 1;
@@ -123,6 +136,10 @@ pub fn send_bot_message(channel_id: &str, message: &Value) -> Value {
         _ => {}
     }
     full["author"] = author;
+    if let Some(content) = full["content"].as_str() {
+        let shown = crate::i18n::tr(content).into_owned();
+        full["content"] = shown.into();
+    }
     if let Some(title) = message["title"].as_str().filter(|title| !title.is_empty()) {
         full["content"] = match full["content"].as_str().filter(|content| !content.is_empty()) {
             Some(content) => json!(format!("**{title}**\n{content}")),
@@ -171,23 +188,18 @@ fn options(definition: &Value) -> Vec<CommandOption> {
         .into_iter()
         .flatten()
         .filter_map(|option| {
-            let choices: Vec<&str> = option["choices"]
+            let choices: Vec<String> = option["choices"]
                 .as_array()
                 .into_iter()
                 .flatten()
-                .filter_map(|choice| choice["name"].as_str())
+                .filter_map(|choice| choice["name"].as_str().map(str::to_owned))
                 .collect();
-            let description = option["description"].as_str().unwrap_or_default();
             Some(CommandOption {
                 name: option["name"].as_str()?.to_owned(),
-                description: if choices.is_empty() {
-                    description.to_owned()
-                } else {
-                    format!("{description} ({})", choices.join(", "))
-                },
+                description: option["description"].as_str().unwrap_or_default().to_owned(),
                 kind: option["type"].as_u64().and_then(|kind| kind.try_into().ok())?,
                 required: option["required"].as_bool().unwrap_or(false),
-                choices: !choices.is_empty(),
+                choices,
             })
         })
         .collect()

@@ -170,8 +170,7 @@ definePlugin({
         removeMessageAccessory("TidalEmbeds");
     },
 
-    gatewayBefore: {
-        MESSAGE_CREATE: handleMessage,
-        MESSAGE_UPDATE: handleMessage,
+    rewriteMessage(message) {
+        return handleMessage(message);
     },
 });

@@ -12,6 +12,7 @@ const settings = definePluginSettings({
 
 definePlugin({
     name: "Title",
+    normalOnly: true,
     description: "Replaces the window title prefix",
     tags: ["Customisation"],
     authors: [Devs.Kyuuhachi],

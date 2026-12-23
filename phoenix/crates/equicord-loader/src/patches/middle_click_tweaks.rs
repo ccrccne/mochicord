@@ -251,6 +251,16 @@ fn should_block_url(url_ptr: *const u8, url_len: usize) -> bool {
     if cloud::take_redirect(url) {
         return true;
     }
+    // A plugin that drops it opens the link itself, in the app it belongs to for example.
+    if !url.is_empty()
+        && crate::api::gateway::has_before("equicord:open-url")
+        && matches!(
+            crate::api::gateway::local("equicord:open-url", serde_json::json!({ "url": url }).to_string()),
+            Some(crate::api::gateway::Verdict::Drop)
+        )
+    {
+        return true;
+    }
     if !settings_model::get_or("plugins.MiddleClickTweaks.enabled", false) {
         return false;
     }

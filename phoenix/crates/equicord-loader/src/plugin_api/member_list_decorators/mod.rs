@@ -1,8 +1,10 @@
 pub mod friends;
 pub mod header;
+#[cfg(all(windows, target_arch = "x86_64"))]
+pub mod kept;
 pub mod rows;
 
-use std::collections::{BTreeSet, HashMap};
+use std::collections::HashMap;
 use std::sync::{Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
@@ -152,30 +154,12 @@ fn registry() -> MutexGuard<'static, Registry> {
 }
 
 fn redraw() {
+    #[cfg(all(windows, target_arch = "x86_64"))]
+    kept::changed();
     let _ = crate::plugin_api::notifications::on_app(|app| {
         Gpui::notify_current_view(app);
-        // The Friends page keeps its rows as drawn until the views that drew them are told.
-        let views = friend_views().clone();
-        for view in views {
-            Gpui::notify_view(app, view);
-        }
+        Gpui::notify_row_views(app);
     });
-}
-
-// The views that drew Friends rows, with the ones around them.
-static FRIEND_VIEWS: Mutex<BTreeSet<u64>> = Mutex::new(BTreeSet::new());
-
-fn friend_views() -> MutexGuard<'static, BTreeSet<u64>> {
-    FRIEND_VIEWS.lock().unwrap_or_else(|err| err.into_inner())
-}
-
-#[cfg(all(windows, target_arch = "x86_64"))]
-fn drew_friends(views: impl IntoIterator<Item = u64>) {
-    let mut known = friend_views();
-    if known.len() >= MOST_ROWS {
-        known.clear();
-    }
-    known.extend(views.into_iter().filter(|&view| view != 0));
 }
 
 pub fn register(owner: &str, payload: &Value) -> Result<(), String> {

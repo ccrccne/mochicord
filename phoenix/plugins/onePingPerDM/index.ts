@@ -61,7 +61,7 @@ function playNotificationIfForced(): void {
 function hydrateFromStores(): void {
     const me = UserStore.getCurrentUser();
     if (typeof me?.id === "string") selfId = me.id;
-    for (const ch of ChannelStore.getChannels()) {
+    for (const ch of ChannelStore.getPrivateChannels()) {
         if (typeof ch?.id === "string" && (ch.type === 1 || ch.type === 3)) {
             dmTypes.set(ch.id, ch.type);
         }

@@ -521,13 +521,11 @@ definePlugin({
         },
     },
 
+    rewriteMessage(message) {
+        if (rewriteMessageNames(message)) return message;
+    },
+
     gatewayBefore: {
-        MESSAGE_CREATE(msg: Record<string, any>) {
-            if (rewriteMessageNames(msg)) return msg;
-        },
-        MESSAGE_UPDATE(msg: Record<string, any>) {
-            if (rewriteMessageNames(msg)) return msg;
-        },
         GUILD_MEMBER_ADD(member: Record<string, any>) {
             if (settings.store.memberList && rewriteMemberPrimaryName(member, true)) return member;
         },

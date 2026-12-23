@@ -223,6 +223,7 @@ async function handleTranscribeClick(event: Equicord.UiClickEvent): Promise<void
 
 definePlugin({
     name: "VoiceMessageTranscriber",
+    normalOnly: true,
     description: "On-device transcriptions for voice messages powered by Whisper",
     tags: ["Chat", "Media", "Utility", "Voice"],
     authors: [Devs.TheSun, EquicordDevs.tt],

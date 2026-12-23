@@ -3,6 +3,7 @@ import definePlugin from "@utils/types";
 
 definePlugin({
     name: "FrequentQuickSwitcher",
+    normalOnly: true,
     description: "Rewrites and filters the quick switcher results to be your most frequent channels",
     tags: ["Shortcuts", "Servers"],
     authors: [Devs.Samwich],

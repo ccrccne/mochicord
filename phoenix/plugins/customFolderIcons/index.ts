@@ -84,6 +84,7 @@ const guildContextMenuPatch: NavContextMenuPatchCallback = (children, { guildId 
 
 definePlugin({
     name: "CustomFolderIcons",
+    normalOnly: true,
     description: "Customize folder icons with any png",
     tags: ["Appearance", "Customisation", "Organisation"],
     authors: [Devs.sadan],

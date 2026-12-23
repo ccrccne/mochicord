@@ -33,6 +33,7 @@ const settings = definePluginSettings({
 
 definePlugin({
     name: "LoadingQuotes",
+    normalOnly: true,
     description: "Replace Discords loading quotes",
     tags: ["Appearance", "Fun", "Customisation"],
     authors: [Devs.Ven, Devs.KraXen72, Devs.UlyssesZhan],

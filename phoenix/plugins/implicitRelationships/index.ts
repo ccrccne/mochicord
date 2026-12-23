@@ -13,6 +13,7 @@ const settings = definePluginSettings({
 
 definePlugin({
     name: "ImplicitRelationships",
+    normalOnly: true,
     description: "Shows your implicit relationships in the Friends tab.",
     tags: ["Friends", "Servers"],
     authors: [Devs.Dolfies],

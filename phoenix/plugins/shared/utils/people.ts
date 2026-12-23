@@ -30,7 +30,7 @@ export function avatarUrl(user: { id: string; avatar?: string | null; } | undefi
 /** Opens the direct messages with someone, like the Message button of a profile. */
 export async function openDm(userId: string): Promise<void> {
     try {
-        let id = ChannelStore.getChannels().find(channel => channel.type === 1 && recipientIds(channel)[0] === userId)?.id as string | undefined;
+        let id = ChannelStore.getPrivateChannels().find(channel => channel.type === 1 && recipientIds(channel)[0] === userId)?.id as string | undefined;
         id ??= (await RestAPI.post<{ id: string; }>({ url: "/users/@me/channels", body: { recipients: [userId] } })).body.id;
         if (openChannel) openChannel(id, null);
         else openExternal?.(`discord://-/channels/@me/${id}`);

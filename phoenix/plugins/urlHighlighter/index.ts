@@ -173,8 +173,7 @@ definePlugin({
         draftColor = DEFAULT_COLOR;
     },
 
-    gatewayBefore: {
-        MESSAGE_CREATE: processMessage,
-        MESSAGE_UPDATE: processMessage,
+    rewriteMessage(message) {
+        return processMessage(message);
     },
 });

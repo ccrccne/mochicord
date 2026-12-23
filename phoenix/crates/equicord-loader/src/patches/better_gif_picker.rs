@@ -1,5 +1,6 @@
 #[cfg(target_arch = "x86_64")]
 use std::cell::Cell;
+use std::collections::BTreeSet;
 use std::ffi::c_void;
 use std::ops::ControlFlow;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -101,6 +102,137 @@ pub fn locate_better_gif_picker(image: &Image) -> Result<BetterGifPickerTargets,
     })
 }
 
+/// The GIF tab of the redesigned expression picker, which replaced `GifPicker` in current builds.
+#[derive(Debug, Clone, Copy)]
+struct GifTabTargets {
+    load_favorites: usize,
+    /// The call `GifTab::new` makes to load the favorites behind the categories.
+    site: usize,
+    mode_off: usize,
+}
+
+/// `GifTab` keeps the open category in one byte, and the favorites are 1.
+const TAB_FAVORITES: u8 = 1;
+
+fn locate_gif_tab(image: &Image) -> Result<GifTabTargets, String> {
+    let spawner = |closure: &[u8], what: &str| {
+        let functions = functions_referencing(image, closure);
+        let [function] = functions.iter().copied().collect::<Vec<_>>()[..] else {
+            return Err(format!("{what} closure not unique ({} matches)", functions.len()));
+        };
+        let spawn = unique_caller(image, function, what)?;
+        unique_caller(image, spawn, what)
+    };
+    let load_favorites = spawner(
+        b"discord_desktop_expression_picker_view::gif::GifTab::load_favorites::{{closure}}",
+        "GifTab::load_favorites",
+    )?;
+    let new = spawner(
+        b"discord_desktop_expression_picker_view::gif::GifTab::load_front_page::{{closure}}",
+        "GifTab::new",
+    )?;
+    let (new_start, _) = image.function_bounds(new).ok_or("GifTab::new missing bounds")?;
+
+    let mut sites = Vec::new();
+    // Every other caller first asks whether the favorites are open.
+    let mut mode_offs: Option<BTreeSet<usize>> = None;
+    for site in image.call_refs(load_favorites) {
+        let Some((start, end)) = image.function_bounds(site) else {
+            continue;
+        };
+        if start == new_start {
+            sites.push(site);
+            continue;
+        }
+        let mut tested = BTreeSet::new();
+        flow::walk::<()>(image, start, end, |insn, state| {
+            if let Some(test) = state.test(insn)
+                && test.rhs == Value::Constant(u64::from(TAB_FAVORITES))
+                && !test.and
+                && let Value::Loaded { offset, size: 1, .. } = test.lhs
+                && (0x100..=0x1000).contains(&offset)
+            {
+                tested.insert(offset as usize);
+            }
+            ControlFlow::Continue(())
+        });
+        mode_offs = Some(match mode_offs {
+            Some(known) => known.intersection(&tested).copied().collect(),
+            None => tested,
+        });
+    }
+    let mode_offs: Vec<_> = mode_offs.unwrap_or_default().into_iter().collect();
+    let [mode_off] = mode_offs[..] else {
+        return Err(format!("GifTab mode_off not unique ({} matches)", mode_offs.len()));
+    };
+    let [site] = sites[..] else {
+        return Err(format!("GifTab::new loads favorites at {} places", sites.len()));
+    };
+    crate::utils::arguments::forwards(image, load_favorites, 3)
+        .map_err(|refusal| refusal.describe("GifTab::load_favorites"))?;
+    Ok(GifTabTargets {
+        load_favorites,
+        site,
+        mode_off,
+    })
+}
+
+type LoadTab = extern "C-unwind" fn(*mut u8, *mut c_void, *mut c_void);
+static LOAD_TAB: std::sync::OnceLock<(LoadTab, usize)> = std::sync::OnceLock::new();
+
+/// The search text the picker passes when its favorites are opened: an empty `String` and whether to count the visit.
+#[repr(C)]
+struct EmptySearch {
+    capacity: usize,
+    text: *const u8,
+    len: usize,
+    count_visit: bool,
+}
+
+extern "C-unwind" fn load_tab_detour(this: *mut u8, query: *mut c_void, cx: *mut c_void) {
+    let (original, mode_off) = LOAD_TAB.get().expect("set before the call is redirected");
+    if this.is_null() || !settings_model::get_or("plugins.BetterGifPicker.enabled", false) {
+        return original(this, query, cx);
+    }
+    let mut search = EmptySearch {
+        capacity: 0,
+        text: std::ptr::dangling(),
+        len: 0,
+        count_visit: true,
+    };
+    // SAFETY: `this` is the `GifTab` its constructor borrows, and this is what a click on Favorites does. The query it
+    // replaces is `None`, which owns nothing.
+    unsafe { this.add(*mode_off).write(TAB_FAVORITES) };
+    original(this, (&raw mut search).cast(), cx);
+}
+
+fn install_gif_tab(image: &Image) -> String {
+    let result = locate_gif_tab(image).and_then(|targets| {
+        crate::utils::hook::replace_direct_call(
+            image,
+            targets.site,
+            targets.load_favorites,
+            load_tab_detour as *const () as usize,
+            || {
+                // SAFETY: located from its spawned closure, and reads these three arguments.
+                let original = unsafe { std::mem::transmute::<usize, LoadTab>(targets.load_favorites) };
+                LOAD_TAB
+                    .set((original, targets.mode_off))
+                    .map_err(|_| "GifTab already hooked")
+            },
+        )?;
+        Ok(targets)
+    });
+    match result {
+        Ok(t) => format!(
+            "GifTab: opens on favorites from {:#x} (mode=+{:#x})",
+            t.site - image.base,
+            t.mode_off
+        ),
+        Err(error) => format!("GifTab: {error}"),
+    }
+}
+
 /// # Safety
 /// The caller supplies a live, exclusively borrowed GifPicker and its located mode field.
 pub(crate) unsafe fn set_favorites_mode(view: *mut u8, mode_offset: usize) {
@@ -183,7 +315,7 @@ extern "C-unwind" fn gif_load_favs_detour(this: *mut u8, query: *mut c_void, tra
 }
 
 #[cfg(target_arch = "aarch64")]
-pub fn install(image: &Image) -> String {
+fn install_picker(image: &Image) -> String {
     match locate_better_gif_picker(image) {
         Ok(targets) => {
             GIF_PICKER_NEW_START.store(targets.gif_picker_new_start, Ordering::Release);
@@ -213,8 +345,12 @@ pub fn install(image: &Image) -> String {
     }
 }
 
-#[cfg(target_arch = "x86_64")]
 pub fn install(image: &Image) -> String {
+    format!("{}; {}", install_picker(image), install_gif_tab(image))
+}
+
+#[cfg(target_arch = "x86_64")]
+fn install_picker(image: &Image) -> String {
     match locate_better_gif_picker(image) {
         Ok(t) => match hookable(image, &t) {
             Ok(()) => {
@@ -276,6 +412,13 @@ mod tests {
             pins.pin("load_favorites", gif.map(|t| at(t.load_favorites)));
             pins.pin("new", gif.map(|t| at(t.gif_picker_new_start)));
             pins.pin("mode_offset", gif.map(|t| Offset(t.mode_off)));
+            let tab = locate_gif_tab(&image);
+            if variable == "EQUICORD_TEST_PE" {
+                let tab = tab.as_ref().expect("GifTab");
+                assert!(image.call_refs(tab.load_favorites).contains(&tab.site));
+            }
+            pins.pin("tab_site", tab.as_ref().ok().map(|t| at(t.site)));
+            pins.pin("tab_mode_offset", tab.as_ref().ok().map(|t| Offset(t.mode_off)));
         }
     }
 

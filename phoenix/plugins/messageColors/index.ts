@@ -1,87 +1,63 @@
 import { definePluginSettings } from "@api/Settings";
-import { registerStyle } from "@api/Styles";
 import { EquicordDevs } from "@utils/constants";
 import definePlugin, { OptionType } from "@utils/types";
 
-const STYLE_ID = "message-colors";
-const STYLE_CSS = `
-.vc-color-block {
-    aspect-ratio: 1/1;
-    background: var(--color);
-    height: 1rem;
-    vertical-align: middle;
-    margin-bottom: 0.2rem;
-    border-radius: 4px;
-    display: inline-block;
-    user-select: none;
-    box-sizing: border-box;
-}
-.vc-color-bg {
-    background: var(--color);
-}
-.theme-dark .vc-color-bg.vc-color-bg-invert,
-.theme-light .vc-color-bg:not(.vc-color-bg-invert) {
-    color: var(--background-secondary-alt);
-}
-`;
+const COLOR = /#(?:[0-9a-f]{6}|[0-9a-f]{3})(?![\w-])|\brgb\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}\s*\)|\bhsl\(\s*\d{1,3}(?:deg)?\s*,\s*\d{1,3}%\s*,\s*\d{1,3}%\s*\)/gi;
+const MAX_COLORS = 12;
 
-let removeStyle: (() => void) | null = null;
+const hex = (parts: number[]) => "#" + parts.map(part => Math.max(0, Math.min(255, Math.round(part))).toString(16).padStart(2, "0")).join("");
 
-const RenderType = {
-    BLOCK: 0,
-    FOREGROUND: 1,
-    BACKGROUND: 2,
-} as const;
-
-const BlockDisplayType = {
-    LEFT: 0,
-    RIGHT: 1,
-    BOTH: 2,
-} as const;
+function toHex(color: string): string | undefined {
+    if (color.startsWith("#")) {
+        if (color.length === 7) return color.toLowerCase();
+        return settings.store.enableShortHexCodes ? "#" + [...color.slice(1).toLowerCase()].map(digit => digit + digit).join("") : undefined;
+    }
+    const [a, b, c] = color.match(/\d+/g)!.map(Number);
+    if (/^rgb/i.test(color)) return a > 255 || b > 255 || c > 255 ? undefined : hex([a, b, c]);
+    if (a > 360 || b > 100 || c > 100) return undefined;
+    const light = c / 100;
+    const reach = b / 100 * Math.min(light, 1 - light);
+    const part = (n: number) => {
+        const k = (n + a / 30) % 12;
+        return 255 * (light - reach * Math.max(-1, Math.min(k - 3, 9 - k, 1)));
+    };
+    return hex([part(0), part(8), part(4)]);
+}
 
 const settings = definePluginSettings({
-    renderType: {
-        type: OptionType.SELECT,
-        description: "How to render colors",
-        default: RenderType.FOREGROUND,
-        options: [
-            { label: "Text color", value: RenderType.FOREGROUND, default: true },
-            { label: "Block nearby", value: RenderType.BLOCK },
-            { label: "Background color", value: RenderType.BACKGROUND },
-        ],
-    },
     enableShortHexCodes: {
         type: OptionType.BOOLEAN,
         description: "Enable 3 char hex-code like #39f",
         default: true,
-        restartNeeded: true,
-    },
-    blockView: {
-        type: OptionType.SELECT,
-        description: "Where to display colored block",
-        default: BlockDisplayType.RIGHT,
-        options: [
-            { label: "Right side", value: BlockDisplayType.RIGHT, default: true },
-            { label: "Left side", value: BlockDisplayType.LEFT },
-            { label: "Both sides", value: BlockDisplayType.BOTH },
-        ],
-        disabled: (): boolean => settings.store.renderType !== RenderType.BLOCK,
     },
 });
 
 definePlugin({
     name: "MessageColors",
-    description: "Displays color codes like #FF0042 inside of messages",
+    description: "Shows the color of codes like #FF0042 below the message",
     tags: ["Appearance", "Chat"],
     authors: [EquicordDevs.Hen],
     settings,
 
-    start() {
-        removeStyle = registerStyle(STYLE_ID, STYLE_CSS);
-    },
-
-    stop() {
-        removeStyle?.();
-        removeStyle = null;
+    renderMessageAccessory({ message }) {
+        if (typeof message.content !== "string") return null;
+        // The ids in mentions and links are not colors.
+        const text = message.content.replace(/<[^>]*>|https?:\/\/\S+/g, " ");
+        const colors = new Map<string, string>();
+        for (const written of text.match(COLOR) ?? []) {
+            const color = toHex(written);
+            if (color && !colors.has(color)) colors.set(color, written);
+        }
+        if (!colors.size) return null;
+        return {
+            type: "row", gap: 10, wrap: true,
+            children: [...colors].slice(0, MAX_COLORS).map(([color, written]) => ({
+                type: "row" as const, gap: 5, align: "center" as const,
+                children: [
+                    { type: "stack" as const, width: 16, height: 16, radius: 4, background: color, children: [] },
+                    { type: "text" as const, text: written, size: 13, color: "muted" },
+                ],
+            })),
+        };
     },
 });

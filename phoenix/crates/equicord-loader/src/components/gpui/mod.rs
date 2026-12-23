@@ -2711,6 +2711,15 @@ impl Gpui {
                 if active { Some([0.65, 0.72, 0.60, 0.20]) } else { None },
             ),
             "muted" => ([0.0, 0.0, 0.52, 1.0], [0.0, 0.0, 0.82, 1.0], None),
+            // The other names and the `#rrggbb` that every other text and icon takes.
+            _ if let own = crate::components::plugin_modal::parse_color(Some(color), [f32::NAN; 4])
+                && own[0].is_finite()
+                && !matches!(color, "" | "default" | "text" | "secondary") =>
+            {
+                let [hue, saturation, light, alpha] = own;
+                let hover = [hue, saturation, (light + 0.1).min(1.0), alpha];
+                (own, hover, active.then_some([hue, saturation, light, 0.18]))
+            }
             _ if active => (
                 [0.65, 0.86, 0.68, 1.0],
                 [0.0, 0.0, 1.0, 1.0],

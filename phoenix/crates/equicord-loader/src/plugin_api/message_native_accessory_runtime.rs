@@ -120,6 +120,8 @@ enum HostedContent {
     Accessory(AccessoryView),
     Decorations(HeaderDecorations),
     Icon(&'static str, f32, [f32; 4]),
+    #[cfg(all(windows, target_arch = "x86_64"))]
+    Text(String),
     #[cfg(any(
         all(target_arch = "x86_64", any(windows, target_os = "linux")),
         all(target_os = "macos", target_arch = "aarch64")
@@ -227,6 +229,14 @@ unsafe extern "C-unwind" fn eq_accessory_render(
             g.into_any(g.hover_icon(path, *size, *color, *color), out.cast());
             return out;
         }
+        #[cfg(all(windows, target_arch = "x86_64"))]
+        HostedContent::Text(text) => {
+            let text = g.style(g.text_raw(text, 12.0, 500.0, [0.0, 0.0, 0.73, 1.0]), |style| {
+                style.px::<1>(style.layout.padding + 24, 8.0);
+            });
+            g.into_any(text, out.cast());
+            return out;
+        }
         HostedContent::Popover(entries, row) => {
             g.into_any(popover_bar(&g, entries, *row), out.cast());
             return out;
@@ -331,6 +341,35 @@ impl PreparedView {
 ))]
 pub(crate) fn append_nickname_icons(node: usize, icons: Vec<crate::plugin_api::nickname_icons::Icon>) -> usize {
     append_view(node, HostedContent::Nickname(icons))
+}
+
+/// Small gray text after what the box already holds.
+#[cfg(all(windows, target_arch = "x86_64"))]
+pub(crate) fn append_text(node: usize, text: String) -> usize {
+    append_view(node, HostedContent::Text(text))
+}
+
+/// Where a function that is only a jump leads.
+#[cfg(all(windows, target_arch = "x86_64"))]
+fn past_jump(image: &Image, function: usize) -> usize {
+    match image.read(function, 5) {
+        Some(&[0xe9, a, b, c, d]) => (function + 5).wrapping_add_signed(i32::from_le_bytes([a, b, c, d]) as isize),
+        _ => function,
+    }
+}
+
+/// Whether a constructor makes the same boxes that text is added to.
+#[cfg(all(windows, target_arch = "x86_64"))]
+pub(crate) fn is_empty_box(image: &Image, constructor: usize) -> bool {
+    TARGETS
+        .get()
+        .is_some_and(|targets| past_jump(image, targets.empty_box as usize) == past_jump(image, constructor))
+}
+
+#[cfg(all(windows, target_arch = "x86_64", test))]
+pub(crate) fn makes_the_same_box(image: &Image, constructor: usize) -> bool {
+    let (_, targets) = prepare(image).unwrap_or_else(|error| panic!("{error}"));
+    past_jump(image, targets.empty_box as usize) == past_jump(image, constructor)
 }
 
 pub(crate) fn append_icon(node: usize, path: &'static str, size: f32, color: [f32; 4]) -> usize {

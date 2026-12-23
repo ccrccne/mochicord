@@ -36,12 +36,7 @@ definePlugin({
     isVencord: true,
     tags: ["Media", "Appearance"],
 
-    gatewayBefore: {
-        MESSAGE_CREATE(msg: Record<string, any>) {
-            return keepImageLinkVisible(msg, false);
-        },
-        MESSAGE_UPDATE(msg: Record<string, any>) {
-            return keepImageLinkVisible(msg, true);
-        },
+    rewriteMessage(message) {
+        return keepImageLinkVisible(message, true);
     },
 });

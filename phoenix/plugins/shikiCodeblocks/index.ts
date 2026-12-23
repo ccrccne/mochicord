@@ -257,6 +257,7 @@ const settings = definePluginSettings({
 
 definePlugin({
     name: "ShikiCodeblocks",
+    normalOnly: true,
     description: "Brings vscode-style codeblocks into Discord, powered by Shiki",
     tags: ["Appearance", "Chat", "Customisation"],
     authors: [Devs.Vap],

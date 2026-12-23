@@ -5,11 +5,11 @@ const { stores } = equicord;
 
 export const UserStore = Object.freeze({ getCurrentUser: stores.me, getUser: stores.user });
 export const GuildStore = Object.freeze({ getGuild: stores.guild, getGuilds: stores.guilds });
-export const ChannelStore = Object.freeze({ getChannel: stores.channel, getChannels: stores.channels });
+export const ChannelStore = Object.freeze({ getChannel: stores.channel, getChannels: stores.channels, getViewDeniedChannels: stores.viewDeniedChannels, getPrivateChannels: stores.privateChannels });
 export const SelectedChannelStore = Object.freeze({ getChannelId: stores.activeChannelId });
 export const WindowStore = Object.freeze({ isFocused: stores.windowFocused });
 export const RelationshipStore = Object.freeze({ getRelationship: stores.relationship, getFriends: stores.friends, getBlocked: stores.blocked });
-export const VoiceStateStore = Object.freeze({ getVoiceStateForUser: stores.voiceState, getVoiceStatesForChannel: stores.voiceChannelUsers });
+export const VoiceStateStore = Object.freeze({ getVoiceStateForUser: stores.voiceState, getVoiceStatesForChannel: stores.voiceChannelUsers, voiceStates: stores.voiceStates });
 export const PresenceStore = Object.freeze({ getPresence: stores.presence, getStatus: stores.status });
 export const MessageStore = Object.freeze({ getMessage: stores.message, getMessages: stores.messages });
 export const FrecencyStore = Object.freeze({ getCurrentValue: stores.frecency, load: stores.loadFrecency });
@@ -81,10 +81,20 @@ function toBits(value: unknown): bigint {
     }
 }
 
+type Known = { id: string; at: number; value: Record<string, any> | undefined; };
+let lastGuild: Known | undefined;
+
+/** Plugins check many channels of a server in a row, and its roles take a while to read. */
+function guildForChecks(id: string): Record<string, any> | undefined {
+    const now = Date.now();
+    if (lastGuild?.id !== id || now - lastGuild.at > 250) lastGuild = { id, at: now, value: stores.guild(id) };
+    return lastGuild.value;
+}
+
 function computePermissions(context: Record<string, any>, userId?: string): bigint | undefined {
     const isChannel = typeof context.type === "number";
     const guildId = isChannel ? context.guild_id : context.id;
-    const guild = typeof guildId === "string" ? stores.guild(guildId) : undefined;
+    const guild = typeof guildId === "string" ? guildForChecks(guildId) : undefined;
     const uid = userId ?? stores.me()?.id;
     if (!guild || !uid) return undefined;
     if (String(guild.owner_id ?? "") === uid) return ALL_PERMISSIONS;

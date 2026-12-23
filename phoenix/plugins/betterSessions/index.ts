@@ -4,6 +4,7 @@ import { RestAPI } from "@api/RestAPI";
 import { definePluginSettings } from "@api/Settings";
 import { UserStore } from "@api/Stores";
 import { Devs } from "@utils/constants";
+import { t } from "@utils/i18n";
 import definePlugin, { OptionType } from "@utils/types";
 
 interface SavedSession {
@@ -32,13 +33,16 @@ async function checkNewSessions(): Promise<void> {
         savedSessions = await DataStore.get<Record<string, SavedSession>>(dataKey) ?? {};
         loadedUserId = userId;
     }
+    // The first time every device is new to the plugin, and none of them is news.
+    const firstLook = !Object.keys(savedSessions).length;
     const { body } = await RestAPI.get<{ user_sessions: AuthSession[]; }>({ url: "/auth/sessions" });
     for (const session of body.user_sessions) {
         if (savedSessions[session.id_hash]) continue;
-        savedSessions[session.id_hash] = { name: "", isNew: true };
+        savedSessions[session.id_hash] = { name: "", isNew: !firstLook };
+        if (firstLook) continue;
         showNotification({
             title: "BetterSessions",
-            body: `New session:\n${session.client_info.os} · ${session.client_info.platform} · ${session.client_info.location}`,
+            body: `${t("New session")}:\n${session.client_info.os} · ${session.client_info.platform} · ${session.client_info.location}`,
             permanent: true,
         });
     }
@@ -83,7 +87,7 @@ definePlugin({
 
     gateway: {
         READY() {
-            if (!loadedUserId) void checkNewSessions().catch(() => { });
+            if (loadedUserId !== UserStore.getCurrentUser()?.id) void checkNewSessions().catch(() => { });
         },
     },
 });

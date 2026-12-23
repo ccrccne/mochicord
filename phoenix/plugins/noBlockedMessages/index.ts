@@ -242,6 +242,10 @@ definePlugin({
         },
     },
 
+    rewriteMessage(message) {
+        if (shouldHideMessage(message, false)) return false;
+    },
+
     gatewayBefore: {
         MESSAGE_CREATE(data: Record<string, any>) {
             if (!data) return;
@@ -251,7 +255,6 @@ definePlugin({
         MESSAGE_UPDATE(data: Record<string, any>) {
             if (!data) return;
             if (data.author?.id) cacheMessageAuthor(data.id, data.author.id);
-            if (shouldHideMessage(data, false)) return false;
         },
     },
 });

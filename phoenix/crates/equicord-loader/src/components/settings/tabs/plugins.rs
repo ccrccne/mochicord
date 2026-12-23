@@ -268,6 +268,7 @@ fn set(name: &'static str, enabled: bool) {
     let Some(plugin) = plugins::all().into_iter().find(|plugin| plugin.name == name) else {
         return;
     };
+    super::super::keep_outer_scroll();
     settings_model::set(&plugin.key(), enabled);
     if plugin.restart_needed {
         RESTART.store(true, Ordering::Relaxed);
@@ -707,7 +708,18 @@ fn card_content(g: &Gpui, plugin: &Plugin, controls: Div, height: f32, fixed: bo
         style.flex_shrink(0.0);
     });
     let header = g.child(g.child(header, title), controls);
-    let note = g.style(g.text(plugin.description, 13.0, 0.0, MUTED), |style| {
+    let description = if plugin.normal_only {
+        let first = crate::i18n::tr("For now it only works in the normal Discord.");
+        g.text_raw(
+            &format!("{first} {}", crate::i18n::tr(plugin.description)),
+            13.0,
+            0.0,
+            MUTED,
+        )
+    } else {
+        g.text(plugin.description, 13.0, 0.0, MUTED)
+    };
+    let note = g.style(description, |style| {
         style.px::<1>(style.layout.line_height, 16.25);
         style.px::<1>(style.layout.min_size + 8, 40.0);
         style.put(style.layout.overflow, [2u8; 2]);
@@ -725,7 +737,7 @@ fn card_content(g: &Gpui, plugin: &Plugin, controls: Div, height: f32, fixed: bo
         style.flex_shrink(0.0);
     });
     let card = g.child(g.child(card, header), note);
-    if !plugin.required {
+    if !plugin.required && !plugin.normal_only {
         return card;
     }
     g.style(card, |style| {
@@ -1124,6 +1136,32 @@ fn component_slide(arg: &str, fraction: f32, _: *mut c_void) {
     let _ = redraw_view();
 }
 
+fn scalar_str(value: &Value) -> Option<String> {
+    match value {
+        Value::String(text) => Some(text.clone()),
+        Value::Number(number) => Some(number.to_string()),
+        Value::Bool(on) => Some(on.to_string()),
+        _ => None,
+    }
+}
+
+/// A `select` node of a plugin modal. `choose` gets a place that [`modal_pick`] turns into the action and value.
+pub(in crate::components) fn modal_select(g: &Gpui, id: &'static str, node: &Value, choose: fn(&'static str)) -> Div {
+    let pick = SelectPick {
+        plugin: String::new(),
+        key: String::new(),
+        action: node["action"].as_str().unwrap_or("select").to_owned(),
+        value: scalar_str(&node["value"]).unwrap_or_default(),
+    };
+    let options = node["options"].as_array().map_or(&[][..], Vec::as_slice);
+    let (choices, current) = select_choices(id, &pick, options, scalar_str);
+    g.select(id, &choices, current, node["disabled"] == true, choose)
+}
+
+pub(in crate::components) fn modal_pick(place: &str) -> Option<(String, String)> {
+    picked(place).map(|pick| (pick.action, pick.value))
+}
+
 fn component_select(place: &'static str) {
     if let Some(pick) = picked(place) {
         bridge::ui_action(&pick.plugin, &pick.key, &pick.action, Some(pick.value));
@@ -1241,7 +1279,8 @@ fn ext_node_switch(token: &str, checked: bool) {
 
 const MAX_UI_NODE_DEPTH: usize = 32;
 const MOST_SELECTS: usize = 256;
-const MOST_SELECT_OPTIONS: usize = 64;
+// A server list needs a place for each of the 200 servers an account can join.
+const MOST_SELECT_OPTIONS: usize = 208;
 static OPTION_PLACES: Places<{ MOST_SELECTS * MOST_SELECT_OPTIONS }> = Places::new();
 static SELECTS: Mutex<Selects> = Mutex::new(Selects {
     slots: BTreeMap::new(),
@@ -1578,7 +1617,7 @@ fn render_extension_node_at(
                 g.button_for_icon_owned(g.div(), place, &token, label, variant, SMALL, icon, ext_node_button)
             }
         }
-        _ => g.div(),
+        _ => crate::components::plugin_modal::render_passive(g, node),
     }
 }
 
@@ -1841,14 +1880,6 @@ pub(in crate::components::settings) fn render_ui_node(
                 return g.div();
             };
             let action = node["action"].as_str().unwrap_or_default();
-            let scalar_str = |v: &Value| -> Option<String> {
-                match v {
-                    Value::String(s) => Some(s.clone()),
-                    Value::Number(n) => Some(n.to_string()),
-                    Value::Bool(b) => Some(b.to_string()),
-                    _ => None,
-                }
-            };
             let value = scalar_str(&node["value"]).unwrap_or_default();
             let disabled = node["disabled"].as_bool().unwrap_or(false);
             let pick = SelectPick {
@@ -1968,7 +1999,7 @@ pub(in crate::components::settings) fn render_ui_node(
             }
             g.child(list, spacer(g, (total_rows - rows.end) as f32 * ICON_ROW_STRIDE))
         }
-        _ => g.div(),
+        _ => crate::components::plugin_modal::render_passive(g, node),
     }
 }
 
@@ -2509,8 +2540,13 @@ pub fn render(g: &Gpui) -> Div {
         &search,
         "Search for a plugin...",
         |_, text| {
-            *SEARCH.lock().unwrap_or_else(|err| err.into_inner()) = text.to_owned();
-            super::super::reset_outer_scroll();
+            let old = std::mem::replace(
+                &mut *SEARCH.lock().unwrap_or_else(|err| err.into_inner()),
+                text.to_owned(),
+            );
+            if old != text {
+                super::super::reset_outer_scroll();
+            }
         },
     ) {
         filters = g.child(filters, input);
@@ -2520,8 +2556,10 @@ pub fn render(g: &Gpui) -> Div {
     let controls = halves(
         g,
         g.select("plugin-status", statuses, status, false, |status| {
-            *STATUS.lock().unwrap_or_else(|err| err.into_inner()) = status;
-            super::super::reset_outer_scroll();
+            let old = std::mem::replace(&mut *STATUS.lock().unwrap_or_else(|err| err.into_inner()), status);
+            if old != status {
+                super::super::reset_outer_scroll();
+            }
         }),
         g.select_many("plugin-tags", tags, &picked, "Filter by Tags", |tag| {
             let mut tags = TAGS.lock().unwrap_or_else(|err| err.into_inner());

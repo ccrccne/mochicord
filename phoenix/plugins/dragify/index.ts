@@ -65,6 +65,7 @@ const settings = definePluginSettings({
 
 definePlugin({
     name: "Dragify",
+    normalOnly: true,
     description: "Drop users, channels, or servers into chat to insert mentions or invites.",
     tags: ["Chat", "Servers", "Utility", "Voice"],
     authors: [EquicordDevs.justjxke],

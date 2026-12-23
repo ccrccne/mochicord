@@ -10,6 +10,7 @@ use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
+use crate::i18n;
 use crate::log;
 use crate::plugin_api::commands;
 use crate::utils::arguments;
@@ -123,11 +124,11 @@ fn options_of(entry: &commands::CommandEntry) -> Option<&'static [BuiltInOption]
             .iter()
             .map(|option| {
                 let kind = match option.kind {
-                    4..=10 if !option.choices => option.kind,
+                    4..=10 if option.choices.is_empty() => option.kind,
                     ATTACHMENT if CONVERT_TRAMP.load(Ordering::Acquire) != 0 => ATTACHMENT,
                     _ => STRING,
                 };
-                (option.name.as_str(), option.description.clone(), option.required, kind)
+                (option.name.as_str(), option.shown_description(), option.required, kind)
             })
             .collect(),
         None if entry.usage.trim() != format!("/{}", entry.name) => {
@@ -177,10 +178,10 @@ fn options_of(entry: &commands::CommandEntry) -> Option<&'static [BuiltInOption]
 
 fn is_valid_command_name(name: &str) -> bool {
     !name.is_empty()
-        && name.len() <= 32
+        && name.chars().count() <= 32
         && name
-            .bytes()
-            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-' || b == b'_')
+            .chars()
+            .all(|c| c == '-' || c == '_' || (c.is_alphanumeric() && !c.is_uppercase()))
 }
 
 fn combined_table(orig_start: usize, orig_end: usize) -> Option<Arc<Vec<BuiltInCommand>>> {
@@ -227,7 +228,7 @@ fn combined_table(orig_start: usize, orig_end: usize) -> Option<Arc<Vec<BuiltInC
         let desc_text = if cmd.description.trim().is_empty() {
             format!("[Mochicord: {}]", cmd.owner)
         } else {
-            format!("{} ({})", cmd.description.trim(), cmd.owner)
+            format!("{} ({})", i18n::tr(cmd.description.trim()), cmd.owner)
         };
         let desc = COMMAND_TEXTS.get(&desc_text).unwrap_or(name);
         let cmd_id = FIRST_EQUICORD_ID + (added % MAX_EQUICORD_COMMANDS) as u8;

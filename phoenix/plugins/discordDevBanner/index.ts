@@ -113,6 +113,7 @@ const settings = definePluginSettings({
 
 definePlugin({
     name: "DiscordDevBanner",
+    normalOnly: true,
     description: "Enables the Discord developer banner, in which displays the build-ID",
     tags: ["Appearance", "Console", "Developers"],
     authors: [EquicordDevs.KrystalSkull, Devs.thororen],

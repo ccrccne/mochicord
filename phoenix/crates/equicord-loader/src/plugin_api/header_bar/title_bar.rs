@@ -5,7 +5,7 @@ use core::ffi::c_void;
 use std::collections::BTreeMap;
 use std::ops::ControlFlow;
 use std::sync::OnceLock;
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 
 use crate::components::gpui::{self, Div, Gpui};
 use crate::plugin_api::header_bar::registry::Placement;
@@ -197,11 +197,22 @@ fn install_title_scope(image: &Image) -> String {
     }
 }
 
+static TITLE_VIEW: AtomicU64 = AtomicU64::new(0);
+
+/// Draws the title bar again. It is a view of its own, so notifying the workspace is not enough.
+pub(crate) fn redraw() {
+    let _ = crate::plugin_api::notifications::on_app(|app| {
+        Gpui::notify_view(app, TITLE_VIEW.load(Ordering::Relaxed));
+        Gpui::notify_current_view(app);
+    });
+}
+
 extern "C" fn title_post(out: *mut Div, closure: usize) {
     if !gpui::is_ready() {
         return;
     }
     CLOSURE.store(closure, Ordering::Relaxed);
+    TITLE_VIEW.store(Gpui::active_render_view_id(), Ordering::Relaxed);
     // SAFETY: the native builder initialized the Div at out, and render reads it only when it adds buttons.
     let row = super::render(&Gpui, Placement::HeaderBar, || unsafe { out.read() });
     CLOSURE.store(0, Ordering::Relaxed);

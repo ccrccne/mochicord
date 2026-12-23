@@ -184,6 +184,7 @@ function syncProfileSection(): void {
 
 definePlugin({
     name: "ProfileSets",
+    normalOnly: true,
     description: "Allows you to save and load different profile presets.",
     tags: ["Appearance", "Customisation", "Utility"],
     authors: [EquicordDevs.omaw, EquicordDevs.justjxke],

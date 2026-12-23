@@ -528,11 +528,6 @@ definePlugin({
     start() {
         const me = UserStore.getCurrentUser();
         if (me?.id) selfId = String(me.id);
-        for (const ch of ChannelStore.getChannels()) {
-            if (typeof ch?.id === "string" && typeof ch?.guild_id === "string") {
-                channelGuilds.set(ch.id, ch.guild_id);
-            }
-        }
     },
 
     stop() {

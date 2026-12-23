@@ -1,6 +1,7 @@
 import { ChannelStore, RelationshipStore, UserStore } from "@api/Stores";
 import { Devs } from "@utils/constants";
 import { openChannel } from "@utils/native";
+import { t } from "@utils/i18n";
 import definePlugin from "@utils/types";
 
 function recipientIds(channel: Record<string, any>): string[] {
@@ -22,7 +23,7 @@ function snowflakeOrder(value: unknown): bigint {
 }
 
 function findMutualGroupDMs(userId: string): Record<string, any>[] {
-    return ChannelStore.getChannels()
+    return ChannelStore.getPrivateChannels()
         .filter(channel => channel.type === 3 && recipientIds(channel).includes(userId))
         .sort((a, b) => {
             const bi = snowflakeOrder(b.last_message_id ?? b.id);
@@ -59,7 +60,7 @@ definePlugin({
                 type: "stack",
                 gap: 6,
                 children: [
-                    { type: "text", text: `${count === 0 ? "No" : count} Mutual Group${count !== 1 ? "s" : ""}`, size: 12, weight: 600 },
+                    { type: "text", text: count === 0 ? t("No Mutual Groups") : count === 1 ? t("1 Mutual Group") : t("{} Mutual Groups", count), size: 12, weight: 600 },
                     ...(count === 0
                         ? [{ type: "text", text: "You don't have any group chats in common", color: "muted" } as Equicord.UiNode]
                         : gdms.map(channel => ({
@@ -68,7 +69,7 @@ definePlugin({
                             align: "center",
                             children: [
                                 { type: "button", id: `mutual-gdm-${channel.id}`, label: getGroupDMName(channel), size: "small", action: `open:${channel.id}` },
-                                { type: "text", text: `${recipientIds(channel).length + 1} Members`, color: "muted" },
+                                { type: "text", text: t("{} members", recipientIds(channel).length + 1), color: "muted" },
                             ],
                         } as Equicord.UiNode))),
                 ],

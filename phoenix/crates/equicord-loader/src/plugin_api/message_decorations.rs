@@ -46,6 +46,10 @@ pub(crate) use native_accessories::runtime::append_icon;
 pub(crate) use native_accessories::runtime::append_nickname_icons;
 #[cfg(any(target_arch = "x86_64", all(target_os = "macos", target_arch = "aarch64")))]
 pub(crate) use native_accessories::runtime::hosts_views;
+#[cfg(all(windows, target_arch = "x86_64", test))]
+pub(crate) use native_accessories::runtime::makes_the_same_box;
+#[cfg(all(windows, target_arch = "x86_64"))]
+pub(crate) use native_accessories::runtime::{append_text, empty_box, is_empty_box};
 
 static MESSAGE_ROW_TRAMP: AtomicUsize = AtomicUsize::new(0);
 static ROW_THEME_TRAMP: AtomicUsize = AtomicUsize::new(0);
@@ -83,6 +87,35 @@ pub(crate) fn remember_rendered(channel_id: u64, message_id: u64) {
     }
 }
 
+static SHOWN_ROWS: Mutex<[(u64, u64); ROW_ID_SLOTS]> = Mutex::new([(0, 0); ROW_ID_SLOTS]);
+
+/// Tells plugins about a message the first time its row is drawn, and again after its channel loaded a new page.
+fn tell_shown(channel_id: u64, message_id: u64) {
+    const EVENT: &str = "equicord:message-shown";
+    if channel_id == 0 || message_id == 0 || !crate::api::gateway::has_after(EVENT) {
+        return;
+    }
+    let Ok(mut rows) = SHOWN_ROWS.lock() else { return };
+    let row = &mut rows[message_id as usize % ROW_ID_SLOTS];
+    if std::mem::replace(row, (channel_id, message_id)) == (channel_id, message_id) {
+        return;
+    }
+    drop(rows);
+    crate::bridge::dispatch_event(
+        EVENT,
+        json!({ "channelId": channel_id.to_string(), "messageId": message_id.to_string() }),
+    );
+}
+
+/// The rows of this channel count as new once more: its page replaced what plugins had changed.
+pub(crate) fn forget_shown(channel_id: u64) {
+    if let Ok(mut rows) = SHOWN_ROWS.lock() {
+        rows.iter_mut()
+            .filter(|(channel, _)| *channel == channel_id)
+            .for_each(|row| *row = (0, 0));
+    }
+}
+
 static REDRAW_QUEUED: AtomicBool = AtomicBool::new(false);
 
 pub(crate) fn request_redraw() {
@@ -96,6 +129,7 @@ pub(crate) fn request_redraw() {
 fn redraw_accessories(app: *mut c_void) {
     REDRAW_QUEUED.store(false, Ordering::Release);
     Gpui::notify_current_view(app);
+    Gpui::notify_row_views(app);
     #[cfg(any(target_arch = "x86_64", all(target_os = "macos", target_arch = "aarch64")))]
     if gpui::workspace_id() == 0 {
         // Channel navigation can supply the Workspace before settings has
@@ -181,6 +215,12 @@ impl RowKind {
 static ROW_MSG_IDS: [AtomicU64; ROW_ID_SLOTS] = [const { AtomicU64::new(0) }; ROW_ID_SLOTS];
 static ROW_CH_IDS: [AtomicU64; ROW_ID_SLOTS] = [const { AtomicU64::new(0) }; ROW_ID_SLOTS];
 static HOVERED_ROW_MSG_ID: AtomicU64 = AtomicU64::new(0);
+
+/// Whether `message` is the id of a row that was drawn lately.
+#[cfg(all(windows, target_arch = "x86_64"))]
+pub(crate) fn is_row(message: u64) -> bool {
+    message != 0 && ROW_MSG_IDS[message as usize % ROW_ID_SLOTS].load(Ordering::Relaxed) == message
+}
 
 /// Returns the snowflake of the `MessageRow` currently under the pointer, or `0` when none.
 pub fn hovered_message_id() -> u64 {
@@ -1417,6 +1457,7 @@ fn extract_row_ids(row_self: *const u8) -> (u64, u64) {
 fn eq_message_row_pre(row_self: *const u8) -> bool {
     let (row_msg_id, row_ch_id) = extract_row_ids(row_self);
     remember_rendered(row_ch_id, row_msg_id);
+    tell_shown(row_ch_id, row_msg_id);
     if row_msg_id == 0 {
         return false;
     }

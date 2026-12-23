@@ -85,10 +85,7 @@ function recordDmChannel(ch: Record<string, any>): void {
 
 function hydrateFromStores(): void {
     for (const g of GuildStore.getGuilds()) recordGuild(g);
-    for (const ch of ChannelStore.getChannels()) {
-        if (typeof ch?.id === "string" && typeof ch?.guild_id === "string") {
-            channelToGuild.set(ch.id, ch.guild_id);
-        }
+    for (const ch of ChannelStore.getPrivateChannels()) {
         if (ch?.type === 1 || ch?.type === 3 || Array.isArray(ch?.recipients) || Array.isArray(ch?.recipient_ids)) {
             recordDmChannel(ch);
         }

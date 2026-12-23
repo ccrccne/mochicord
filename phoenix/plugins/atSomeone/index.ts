@@ -113,7 +113,7 @@ definePlugin({
         const me = UserStore.getCurrentUser();
         if (typeof me?.id === "string") selfId = me.id;
         for (const g of GuildStore.getGuilds()) recordGuild(g);
-        for (const ch of ChannelStore.getChannels()) recordChannel(ch);
+        for (const ch of ChannelStore.getPrivateChannels()) recordChannel(ch);
     },
 
     stop() {

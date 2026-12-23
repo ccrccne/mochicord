@@ -28,6 +28,7 @@ const settings = definePluginSettings({
 
 definePlugin({
     name: "TypingTweaks",
+    normalOnly: true,
     description: "Show avatars and role colours in the typing indicator",
     tags: ["Appearance", "Customisation"],
     authors: [Devs.zt, Devs.sadan, EquicordDevs.MrDiamond],

@@ -126,13 +126,7 @@ definePlugin({
                 }
             }
         }
-        for (const ch of ChannelStore.getChannels()) {
-            if (typeof ch?.id === "string" && (ch.type === 2 || ch.type === 13)) {
-                for (const vs of VoiceStateStore.getVoiceStatesForChannel(ch.id)) {
-                    if (typeof vs?.user_id === "string") updateOccupant(vs.user_id, ch.id);
-                }
-            }
-        }
+        for (const vs of VoiceStateStore.voiceStates()) updateOccupant(vs.user_id, vs.channel_id);
         if (selfId) {
             const myCh = userChannel.get(selfId) ?? VoiceStateStore.getVoiceStateForUser(selfId)?.channel_id;
             if (typeof myCh === "string") startTracking(myCh);

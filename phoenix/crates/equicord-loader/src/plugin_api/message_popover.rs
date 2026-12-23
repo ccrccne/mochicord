@@ -422,6 +422,9 @@ extern "C-unwind" fn detour(
 
 pub fn install(image: &Image) -> String {
     use crate::utils::hook::Hook;
+    // It reads the bar's builders, so it goes before they are hooked.
+    #[cfg(all(windows, target_arch = "x86_64"))]
+    crate::log(&crate::plugin_api::message_actions::install(image));
     let target = match entry(image) {
         Ok(t) => t,
         Err(err) => return format!("message_popover: {err}"),

@@ -3,6 +3,7 @@ import definePlugin from "@utils/types";
 
 definePlugin({
     name: "SearchFix",
+    normalOnly: true,
     description: 'Fixes the annoying "We dropped the magnifying glass!" error.',
     tags: ["Utility"],
     settingsAboutComponent: () => ({

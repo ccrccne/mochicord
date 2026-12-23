@@ -139,17 +139,9 @@ definePlugin({
             if (typeof id === "string") blocked.add(id);
         }
         for (const g of GuildStore.getGuilds()) recordGuild(g);
-        for (const ch of ChannelStore.getChannels()) {
-            if (typeof ch?.id === "string") {
-                if (ch.type === 2 || ch.type === 13) {
-                    for (const vs of VoiceStateStore.getVoiceStatesForChannel(ch.id)) {
-                        if (typeof vs?.user_id === "string") {
-                            userVoiceChannel.set(vs.user_id, ch.id);
-                            if (vs.user_id === selfId) selfVoiceChannel = ch.id;
-                        }
-                    }
-                }
-            }
+        for (const vs of VoiceStateStore.voiceStates()) {
+            userVoiceChannel.set(vs.user_id, vs.channel_id);
+            if (vs.user_id === selfId) selfVoiceChannel = vs.channel_id;
         }
     },
 
@@ -248,7 +240,7 @@ definePlugin({
                     }
                 }
 
-                const dmChannelId = ChannelStore.getChannels().find(ch => ch?.type === 1
+                const dmChannelId = ChannelStore.getPrivateChannels().find(ch => ch?.type === 1
                     && (ch.recipient_ids?.includes(userId) || ch.recipients?.some((r: any) => r?.id === userId)))?.id;
                 if (!dmChannelId) return;
                 const user = UserStore.getUser(userId);

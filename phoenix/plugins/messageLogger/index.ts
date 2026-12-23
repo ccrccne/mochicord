@@ -977,7 +977,7 @@ definePlugin({
             if (isUserContext) {
                 if (!event.userId) return;
                 const dmChannelIds = new Set<string>();
-                for (const ch of ChannelStore.getChannels()) {
+                for (const ch of ChannelStore.getPrivateChannels()) {
                     if (
                         ch?.type === 1
                         && ch?.id
@@ -1073,7 +1073,7 @@ definePlugin({
                 after: ["Mark as Read", "Mark As Read"],
                 render({ userId }) {
                     if (!userId) return null;
-                    const dmChannelIds = new Set(ChannelStore.getChannels()
+                    const dmChannelIds = new Set(ChannelStore.getPrivateChannels()
                         .filter((ch: any) => ch?.type === 1 && (ch.recipient_ids?.includes(userId) || ch.recipients?.some((u: any) => String(u?.id ?? "") === userId)))
                         .map((ch: any) => String(ch.id)));
                     return [...cache.values()].some(entry => (entry.authorId === userId || dmChannelIds.has(entry.channelId)) && doesHaveHistory(entry)) ? {} : null;

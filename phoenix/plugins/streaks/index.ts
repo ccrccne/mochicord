@@ -92,7 +92,7 @@ function dmRecipient(channel: Record<string, any> | undefined): string | undefin
 }
 
 function dmChannelFor(userId: string) {
-    return ChannelStore.getChannels().find(c => c?.type === 1 && dmRecipient(c) === userId);
+    return ChannelStore.getPrivateChannels().find(c => c?.type === 1 && dmRecipient(c) === userId);
 }
 
 function setStreak(recipientId: string, streak: RemoteStreak) {

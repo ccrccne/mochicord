@@ -161,6 +161,7 @@ impl Engine {
             required: source.required,
             vencord: source.vencord,
             modified: source.modified,
+            normal_only: source.normal_only,
             enabled_by_default: source.enabled,
             userplugin: source.userplugin,
             ..plugins::Plugin::DEFAULT

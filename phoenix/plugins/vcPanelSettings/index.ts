@@ -83,6 +83,7 @@ const settings = definePluginSettings({
 
 definePlugin({
     name: "VCPanelSettings",
+    normalOnly: true,
     description: "Control voice settings right from the voice panel",
     tags: ["Utility", "Voice"],
     authors: [Devs.nin0dev],

@@ -70,12 +70,7 @@ definePlugin({
     isVencord: true,
     tags: ["Media", "Accessibility", "Customisation"],
 
-    gatewayBefore: {
-        MESSAGE_CREATE(msg: Record<string, any>) {
-            if (improveGifAlt(msg)) return msg;
-        },
-        MESSAGE_UPDATE(msg: Record<string, any>) {
-            if (improveGifAlt(msg)) return msg;
-        },
+    rewriteMessage(message) {
+        if (improveGifAlt(message)) return message;
     },
 });

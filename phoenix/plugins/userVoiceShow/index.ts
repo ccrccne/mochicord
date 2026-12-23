@@ -1,57 +1,46 @@
 import { sendGatewayPayload } from "@api/Gateway";
 import { refreshMemberListDecorators } from "@api/MemberListDecorators";
-import { addMessageDecoration } from "@api/MessageDecorations";
-import { addProfileSection } from "@api/ProfileSections";
+import { refreshMessageDecorations } from "@api/MessageDecorations";
 import { definePluginSettings, Settings } from "@api/Settings";
 import { ChannelStore, GuildStore, PermissionStore, UserStore, VoiceStateStore } from "@api/Stores";
 import { Devs, EquicordDevs, PermissionsBits } from "@utils/constants";
+import { t } from "@utils/i18n";
+import { findChannel } from "@utils/channels";
 import { confirmAction } from "@utils/modal";
 import { openChannel, showToast } from "@utils/native";
 import definePlugin, { OptionType } from "@utils/types";
-import { getContextMessage } from "../viewRaw/messageContext";
 
 const settings = definePluginSettings({
     showInUserProfileModal: {
         type: OptionType.BOOLEAN,
         description: "Show a user's Voice Channel indicator in their profile next to the name",
         default: true,
-        restartNeeded: true,
+        onChange: () => refresh(),
     },
     showInMemberList: {
         type: OptionType.BOOLEAN,
         description: "Show a user's Voice Channel indicator in the member and DMs list",
         default: true,
-        restartNeeded: true,
+        onChange: () => refresh(),
     },
     showInMessages: {
         type: OptionType.BOOLEAN,
         description: "Show a user's Voice Channel indicator in messages",
         default: true,
-        restartNeeded: true,
+        onChange: () => refresh(),
     },
 });
 
-async function handleVoiceIndicatorClick(event: Equicord.UiClickEvent): Promise<void> {
-    let userId = event.userId;
-    let fallbackAuthorName: string | undefined;
-    if (!userId && event.messageId) {
-        const msg = await getContextMessage(event);
-        userId = msg?.author?.id;
-        fallbackAuthorName = msg?.author?.global_name || msg?.author?.username;
-    }
-    if (!userId) {
-        showToast?.("UserVoiceShow: no user selected.", "warning");
-        return;
-    }
+function openCall(userId: string): void {
     const user = UserStore.getUser(userId);
-    const displayName = user?.global_name || user?.username || fallbackAuthorName || userId;
+    const displayName = user?.global_name || user?.username || userId;
     const vs = VoiceStateStore.getVoiceStateForUser(userId);
     if (!vs?.channel_id) {
-        showToast?.(`${displayName} is not currently in a tracked voice channel.`, "info");
+        showToast?.(t("{} is not in a voice channel now.", displayName), "info");
         return;
     }
     const channelId = String(vs.channel_id);
-    const ch = ChannelStore.getChannel(channelId);
+    const ch = findChannel(channelId);
     const guild = vs.guild_id ? GuildStore.getGuild(String(vs.guild_id)) : undefined;
     const occupants = VoiceStateStore.getVoiceStatesForChannel(channelId);
     const occupantNames = occupants
@@ -62,24 +51,24 @@ async function handleVoiceIndicatorClick(event: Equicord.UiClickEvent): Promise<
             return u?.global_name || u?.username || uid;
         })
         .filter(Boolean);
-    const overflow = occupants.length > 13 ? ` +${occupants.length - 13} more` : "";
+    const overflow = occupants.length > 13 ? ` +${occupants.length - 13}` : "";
     const flags: string[] = [];
-    if (vs.self_mute || vs.mute) flags.push("Muted");
-    if (vs.self_deaf || vs.deaf) flags.push("Deafened");
-    if (vs.self_stream) flags.push("Streaming");
-    if (vs.self_video) flags.push("Camera On");
+    if (vs.self_mute || vs.mute) flags.push(t("Muted"));
+    if (vs.self_deaf || vs.deaf) flags.push(t("Deafened"));
+    if (vs.self_stream) flags.push(t("Streaming"));
+    if (vs.self_video) flags.push(t("Camera on"));
     const chName = ch?.name || channelId;
     const lines = [
-        `Channel: ${chName}${guild?.name ? ` (${guild.name})` : ""}`,
-        `Participants (${occupants.length}): ${occupantNames.length ? `${occupantNames.join(", ")}${overflow}` : occupants.length}`,
-        ...(flags.length ? [`Status: ${flags.join(", ")}`] : []),
+        `${t("Channel")}: ${chName}${guild?.name ? ` (${guild.name})` : ""}`,
+        `${t("People")} (${occupants.length}): ${occupantNames.length ? `${occupantNames.join(", ")}${overflow}` : occupants.length}`,
+        ...(flags.length ? [`${t("Status")}: ${flags.join(", ")}`] : []),
     ];
     confirmAction({
-        title: `${displayName} - Voice Channel`,
+        title: `${displayName}: ${t("Voice Channel")}`,
         body: lines.join("\n"),
         confirmText: "Join Voice Channel",
         onConfirm() {
-            if (ch && ch.type !== 1 && ch.type !== 3 && !PermissionStore.can(PermissionsBits.CONNECT, ch)) {
+            if (ch && ChannelStore.getChannel(channelId) && !isPrivate(ch) && !PermissionStore.can(PermissionsBits.CONNECT, ch)) {
                 showToast?.("You cannot join the user's Voice Channel", "critical");
                 return;
             }
@@ -91,112 +80,32 @@ async function handleVoiceIndicatorClick(event: Equicord.UiClickEvent): Promise<
                 self_mute: Boolean(myVs?.self_mute),
                 self_deaf: Boolean(myVs?.self_deaf),
             });
-            showToast?.(`Joining ${chName}…`, "success");
+            showToast?.(t("Joining {}…", chName), "success");
         },
     });
 }
 
-const MAX_TRACKED_USERS = 200;
+const isPrivate = (channel: Record<string, any>) => channel.type === 1 || channel.type === 3;
 
-let running = false;
-const userDisposers = new Map<string, (() => void)[]>();
-
-function clearUserVoice(userId: string): void {
-    const disposers = userDisposers.get(userId);
-    if (!disposers) return;
-    for (const dispose of disposers) dispose();
-    userDisposers.delete(userId);
-}
-
-function clearAllUserVoice(): void {
-    for (const disposers of userDisposers.values()) {
-        for (const dispose of disposers) dispose();
-    }
-    userDisposers.clear();
-}
-
-function syncUserVoice(userId: string, channelId: string | null | undefined): void {
-    clearUserVoice(userId);
-    if (!running || !userId || !channelId) return;
-    if (!settings.store.showInMessages && !settings.store.showInUserProfileModal) return;
-
-    while (userDisposers.size >= MAX_TRACKED_USERS) {
-        const oldest = userDisposers.keys().next().value;
-        if (!oldest) break;
-        clearUserVoice(oldest);
-    }
-
-    const ch = ChannelStore.getChannel(channelId);
-    if (ch && ch.type !== 1 && ch.type !== 3 && !PermissionStore.can(PermissionsBits.VIEW_CHANNEL, ch) && !Settings.plugins.ShowHiddenChannels?.enabled) return;
-    const chName = ch?.name ? `#${ch.name}` : "a voice channel";
-    const meta: Equicord.UiSlotMeta = {
-        icon: "icons/VoiceNormal.svg",
-        label: "Voice Channel",
-        tooltip: `In voice: ${chName}`,
-        iconOnly: true,
-        userId,
-        authorId: userId,
-        onClick(event) {
-            void handleVoiceIndicatorClick({ ...event, userId: event.userId || userId });
-        },
+/** The call someone is in, when you can see its channel. */
+function callOf(userId: string | undefined) {
+    const voice = userId ? VoiceStateStore.getVoiceStateForUser(userId) : undefined;
+    if (!userId || !voice?.channel_id) return undefined;
+    const channel = findChannel(voice.channel_id, refreshAll);
+    if (!channel) return undefined;
+    if (!isPrivate(channel) && ChannelStore.getChannel(channel.id) && !PermissionStore.can(PermissionsBits.VIEW_CHANNEL, channel) && !Settings.plugins.ShowHiddenChannels?.enabled) return undefined;
+    return {
+        channel,
+        icon: voice.deaf || voice.self_deaf ? "icons/HeadphonesSlash.svg" : voice.mute || voice.self_mute ? "icons/MicrophoneSlash.svg" : "icons/VoiceNormal.svg",
+        text: channel.name ? t("In voice: {}", `#${channel.name}`) : t("In a voice channel"),
     };
-
-    const disposers: (() => void)[] = [];
-    if (settings.store.showInMessages) {
-        disposers.push(addMessageDecoration(`user-voice-show-msg-${userId}`, meta, userId));
-    }
-    if (settings.store.showInUserProfileModal) {
-        disposers.push(
-            addProfileSection(
-                `user-voice-show-profile-${userId}`,
-                {
-                    ...meta,
-                    label: `In Voice: ${chName}`,
-                    iconOnly: false,
-                },
-                userId,
-            ),
-        );
-    }
-    if (disposers.length) {
-        userDisposers.set(userId, disposers);
-    }
 }
 
-function hydrateGuildVoiceStates(guild: Record<string, any> | undefined): void {
-    if (!running || !guild || !Array.isArray(guild.voice_states)) return;
-    for (const vs of guild.voice_states) {
-        if (typeof vs?.user_id === "string" && typeof vs?.channel_id === "string" && vs.channel_id) {
-            syncUserVoice(vs.user_id, vs.channel_id);
-        }
-    }
-}
+const refreshAll = () => refresh();
 
-function hydrateAllVoiceStates(clearFirst = true): void {
-    if (clearFirst) clearAllUserVoice();
-    if (!running) return;
-    const allVoiceStates = (VoiceStateStore as { voiceStates?: () => Record<string, any>[] }).voiceStates?.();
-    if (Array.isArray(allVoiceStates)) {
-        for (const vs of allVoiceStates) {
-            if (typeof vs?.user_id === "string" && typeof vs?.channel_id === "string" && vs.channel_id) {
-                syncUserVoice(vs.user_id, vs.channel_id);
-            }
-        }
-    }
-    for (const g of GuildStore.getGuilds()) {
-        hydrateGuildVoiceStates(g);
-    }
-    for (const ch of ChannelStore.getChannels()) {
-        if (typeof ch?.id !== "string") continue;
-        const t = Number(ch.type);
-        if (t !== 2 && t !== 13) continue;
-        for (const vs of VoiceStateStore.getVoiceStatesForChannel(ch.id)) {
-            const uid = String(vs?.user_id ?? vs?.id ?? "");
-            if (uid && !userDisposers.has(uid)) {
-                syncUserVoice(uid, ch.id);
-            }
-        }
-    }
+function refresh(userId?: string): void {
+    refreshMemberListDecorators(userId);
+    refreshMessageDecorations(userId);
 }
 
 definePlugin({
@@ -207,50 +116,44 @@ definePlugin({
     isVencord: true,
     settings,
 
-    start() {
-        running = true;
-        hydrateAllVoiceStates();
-    },
-
-    stop() {
-        running = false;
-        clearAllUserVoice();
-    },
-
     renderMemberListDecorator({ user }) {
-        if (!settings.store.showInMemberList || !user) return null;
-        const vs = VoiceStateStore.getVoiceStateForUser(user.id);
-        const channel = vs?.channel_id ? ChannelStore.getChannel(vs.channel_id) : undefined;
-        if (!vs || !channel) return null;
-        if (channel.type !== 1 && channel.type !== 3 && !PermissionStore.can(PermissionsBits.VIEW_CHANNEL, channel) && !Settings.plugins.ShowHiddenChannels?.enabled) return null;
-        return {
-            icon: vs.deaf || vs.self_deaf ? "icons/HeadphonesSlash.svg" : vs.mute || vs.self_mute ? "icons/MicrophoneSlash.svg" : "icons/VoiceNormal.svg",
-            tooltip: channel.name ? `In voice: #${channel.name}` : "In voice",
-            onClick: () => void openChannel?.(channel.id, channel.guild_id),
-        };
+        const call = settings.store.showInMemberList ? callOf(user?.id) : undefined;
+        return call ? { icon: call.icon, tooltip: call.text, onClick: () => void openChannel?.(call.channel.id, call.channel.guild_id) } : null;
+    },
+
+    renderMessageDecoration({ message }) {
+        const call = settings.store.showInMessages ? callOf(message.author?.id) : undefined;
+        return call ? { type: "icon", icon: call.icon, size: 16, color: "muted" } : null;
+    },
+
+    renderProfileSection: {
+        render({ userId }) {
+            const call = settings.store.showInUserProfileModal ? callOf(userId) : undefined;
+            if (!call) return null;
+            const guild = call.channel.guild_id ? GuildStore.getGuild(call.channel.guild_id)?.name : undefined;
+            return {
+                type: "row",
+                gap: 8,
+                align: "center",
+                children: [
+                    { type: "icon", icon: call.icon, size: 18, color: "muted" },
+                    { type: "button", id: "user-voice-show", label: guild ? `${call.text} · ${guild}` : call.text, size: "small", action: `call:${userId}` },
+                ],
+            };
+        },
     },
 
     gateway: {
-        READY(data: { guilds?: Record<string, any>[] }) {
-            clearAllUserVoice();
-            if (Array.isArray(data?.guilds)) {
-                for (const g of data.guilds) hydrateGuildVoiceStates(g);
-            }
-            hydrateAllVoiceStates(false);
+        READY_SUPPLEMENTAL() {
+            // The stores know who is in a call once this event is through.
+            setTimeout(refreshAll, 500);
         },
-        READY_SUPPLEMENTAL(data: { guilds?: Record<string, any>[] }) {
-            if (Array.isArray(data?.guilds)) {
-                for (const g of data.guilds) hydrateGuildVoiceStates(g);
-            }
-            hydrateAllVoiceStates(false);
+        VOICE_STATE_UPDATE(voice: { user_id?: string; }) {
+            if (typeof voice?.user_id === "string") refresh(voice.user_id);
         },
-        GUILD_CREATE(guild: Record<string, any>) {
-            hydrateGuildVoiceStates(guild);
-        },
-        VOICE_STATE_UPDATE(vs: { user_id?: string; channel_id?: string | null }) {
-            if (typeof vs?.user_id !== "string") return;
-            syncUserVoice(vs.user_id, typeof vs.channel_id === "string" ? vs.channel_id : null);
-            refreshMemberListDecorators(vs.user_id);
+        "equicord:extension-click"(payload: { slot?: string; owner?: string; action?: string; }) {
+            if (payload?.slot !== "profile_section" || payload.owner !== "UserVoiceShow" || !payload.action?.startsWith("call:")) return;
+            openCall(payload.action.slice(5));
         },
     },
 });

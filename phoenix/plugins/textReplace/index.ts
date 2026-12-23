@@ -589,9 +589,8 @@ definePlugin({
         },
     },
 
-    gatewayBefore: {
-        MESSAGE_CREATE: modifyIncoming,
-        MESSAGE_UPDATE: modifyIncoming,
+    rewriteMessage(message) {
+        return modifyIncoming(message);
     },
 
     onBeforeMessageSend(channelId, msg) {

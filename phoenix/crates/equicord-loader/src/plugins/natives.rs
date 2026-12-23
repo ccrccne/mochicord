@@ -193,6 +193,10 @@ fn translate(args: &Value) -> Result<Value, String> {
     Ok(Value::String(crate::i18n::tr(text).into_owned()))
 }
 
+fn locale(_args: &Value) -> Result<Value, String> {
+    Ok(Value::from(crate::i18n::native::code()))
+}
+
 fn read_clipboard(_args: &Value) -> Result<Value, String> {
     use crate::components::gpui::{Gpui, click_app};
 
@@ -558,6 +562,7 @@ pub fn register_os() {
     register("copyToClipboard", copy_to_clipboard);
     register("readClipboard", read_clipboard);
     register("translate", translate);
+    register("locale", locale);
     register("getDebugInfo", get_debug_info);
     register("relaunch", relaunch);
     register("listPluginSettings", list_plugin_settings);

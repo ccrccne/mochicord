@@ -2,6 +2,7 @@ import { addMemberListItem, updateMemberListItem } from "@api/MemberList";
 import { definePluginSettings } from "@api/Settings";
 import { ChannelStore, GuildStore, PermissionStore, SelectedChannelStore, VoiceStateStore } from "@api/Stores";
 import { Devs, PermissionsBits } from "@utils/constants";
+import { t } from "@utils/i18n";
 import definePlugin, { OptionType } from "@utils/types";
 
 const settings = definePluginSettings({
@@ -56,30 +57,36 @@ function formatCount(value?: number): string {
     }
 }
 
+function countVoice(guildId: string): number {
+    const inChannel = new Map<string, number>();
+    for (const { channel_id } of VoiceStateStore.voiceStates(guildId)) inChannel.set(channel_id, (inChannel.get(channel_id) ?? 0) + 1);
+    let voice = 0;
+    for (const [id, people] of inChannel) {
+        const channel = ChannelStore.getChannel(id);
+        if (!channel || PermissionStore.can(PermissionsBits.VIEW_CHANNEL, channel)) voice += people;
+    }
+    return voice;
+}
+
 function getCounts(guildId: string) {
     const guild = GuildStore.getGuild(guildId);
     const live = counts.get(guildId);
     const total: number | undefined = live?.total ?? guild?.member_count ?? undefined;
     const online = live?.online ?? (typeof guild?.approximate_presence_count === "number" ? guild.approximate_presence_count : undefined);
-    const voice = settings.store.voiceActivity
-        ? ChannelStore.getChannels(guildId)
-            .filter(channel => (channel.type === 2 || channel.type === 13) && PermissionStore.can(PermissionsBits.VIEW_CHANNEL, channel))
-            .reduce((sum, channel) => sum + VoiceStateStore.getVoiceStatesForChannel(channel.id).length, 0)
-        : 0;
-    return { total, online, voice };
+    return { total, online, voice: settings.store.voiceActivity ? countVoice(guildId) : 0 };
 }
 
 function describe(guildId: string, includeVoice = settings.store.voiceActivity): string {
     const { online, total, voice } = getCounts(guildId);
-    const voiceText = includeVoice && voice > 0 ? ` · ${formatCount(voice)} in voice` : "";
-    return `${formatCount(online)} online · ${formatCount(total)} members${voiceText}`;
+    const voiceText = includeVoice && voice > 0 ? ` · ${t("{} in voice", formatCount(voice))}` : "";
+    return `${t("{} online", formatCount(online))} · ${t("{} members", formatCount(total))}${voiceText}`;
 }
 
 function buildGuildMemberListMeta(guildId: string): Omit<Equicord.UiSlotMeta, "onClick"> {
     const { online, total, voice } = getCounts(guildId);
     const children: Equicord.UiNode[] = [
         { type: "notice", icon: ICON, text: `${formatCount(online)} online` },
-        { type: "text", text: `${formatCount(total)} total`, color: "muted" },
+        { type: "text", text: t("{} total", formatCount(total)), color: "muted" },
     ];
     if (settings.store.voiceActivity && voice > 0) {
         children.push({ type: "notice", icon: VOICE_ICON, text: formatCount(voice) });
@@ -129,17 +136,25 @@ function clearGuildSlots(): void {
     }
 }
 
-function refreshLabel(targetGuildId?: string): void {
+/** Servers whose count changed and is on screen, or was. */
+const changed = new Set<string>();
+let refreshTimer: ReturnType<typeof setTimeout> | undefined;
+
+function refreshChanged(): void {
+    refreshTimer = undefined;
+    for (const guildId of changed) if (guildSlotCleanups.has(guildId)) syncGuildSlot(guildId);
+    changed.clear();
+}
+
+/** Voice and member events come in bursts from every server, so only the ones that were opened are counted, together. */
+function refreshLabel(guildId?: string): void {
     if (!hasMemberListSlot) return;
-    if (targetGuildId) {
-        syncGuildSlot(targetGuildId);
-        return;
+    if (!guildId) {
+        for (const id of guildSlotCleanups.keys()) changed.add(id);
+    } else if (guildSlotCleanups.has(guildId)) {
+        changed.add(guildId);
     }
-    const current = resolveActiveGuildId();
-    if (current) syncGuildSlot(current);
-    for (const gid of guildSlotCleanups.keys()) {
-        if (gid !== current) syncGuildSlot(gid);
-    }
+    if (changed.size) refreshTimer ??= setTimeout(refreshChanged, 500);
 }
 
 definePlugin({
@@ -160,7 +175,6 @@ definePlugin({
                 if (total !== undefined || online !== undefined) {
                     counts.set(g.id, { online, total });
                 }
-                syncGuildSlot(g.id);
             }
             const current = resolveActiveGuildId();
             if (current) syncGuildSlot(current);
@@ -168,6 +182,9 @@ definePlugin({
     },
 
     stop() {
+        clearTimeout(refreshTimer);
+        refreshTimer = undefined;
+        changed.clear();
         clearGuildSlots();
         while (cleanups.length) cleanups.pop()?.();
         hasMemberListSlot = false;
@@ -189,7 +206,6 @@ definePlugin({
                     if (total !== undefined || online !== undefined) {
                         counts.set(guildId, { online, total });
                     }
-                    syncGuildSlot(guildId);
                 }
             }
             const current = resolveActiveGuildId();
@@ -219,7 +235,8 @@ definePlugin({
             const total = typeof data.member_count === "number" ? data.member_count : current?.total;
             counts.set(guildId, { online, total });
             activeGuildId = guildId;
-            refreshLabel(guildId);
+            if (guildSlotCleanups.has(guildId)) refreshLabel(guildId);
+            else syncGuildSlot(guildId);
         },
         ONLINE_GUILD_MEMBER_COUNT_UPDATE(data) {
             const guildId = data?.guild_id ?? data?.guildId;

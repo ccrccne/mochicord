@@ -64,13 +64,11 @@ definePlugin({
     isVencord: true,
     tags: ["Utility", "Chat"],
 
+    rewriteMessage(message) {
+        if (scrubMessage(message)) return message;
+    },
+
     gatewayBefore: {
-        MESSAGE_CREATE(data: any) {
-            if (scrubMessage(data)) return data;
-        },
-        MESSAGE_UPDATE(data: any) {
-            if (scrubMessage(data)) return data;
-        },
         USER_UPDATE(data: any) {
             if (clearSpammerFlag(data)) return data;
         },

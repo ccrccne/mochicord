@@ -56,7 +56,7 @@ function showAsset(title: string, url?: string) {
     }
     openModal({
         size: "xl",
-        body: { type: "image", src: url, width: 720, height: 720 },
+        body: { type: "image", src: url, width: 720, height: 480 },
         footer: [{ label: "Open in Browser", variant: "secondary", action: "open" }],
         onAction: action => action === "open" && openExternal?.(url.replace(/(?<=[?&]size=)\d+/, "4096")),
     });

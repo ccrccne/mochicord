@@ -1080,14 +1080,39 @@
         return parsed === null ? undefined : parsed;
     };
 
+    // The lists of a server weigh megabytes over all servers, so each one is parsed when a plugin looks at it.
+    const withLists = guild => {
+        for (const key of guild.lists) {
+            Object.defineProperty(guild, key, {
+                configurable: true,
+                enumerable: true,
+                get() {
+                    const value = queryStore("guildList", guild.id, key) ?? [];
+                    guild[key] = value;
+                    return value;
+                },
+                set(value) {
+                    Object.defineProperty(guild, key, { value, configurable: true, enumerable: true, writable: true });
+                },
+            });
+        }
+        delete guild.lists;
+        return guild;
+    };
+
     const stores = Object.freeze({
         me: () => queryStore("me"),
         status: () => queryStore("status") ?? { status: "online", activities: [] },
         user: id => queryStore("user", String(id)),
-        guild: id => queryStore("guild", String(id)),
-        guilds: () => queryStore("guilds") ?? [],
+        guild: id => {
+            const guild = queryStore("guildSummary", String(id));
+            return guild && withLists(guild);
+        },
+        guilds: () => (queryStore("guilds") ?? []).map(withLists),
         channel: id => queryStore("channel", String(id)),
+        viewDeniedChannels: (guildId, nameless) => queryStore("viewDeniedChannels", String(guildId), nameless ? "all" : "") ?? [],
         channels: guildId => queryStore("channels", guildId ? String(guildId) : "") ?? [],
+        privateChannels: () => queryStore("privateChannels") ?? [],
         cachedDmSummaries: () => queryStore("cachedDmSummaries") ?? [],
         unreadChannels: batch => queryStore("unreadChannels", batch === undefined ? "" : JSON.stringify(batch)) ?? [],
         activeChannelId: () => queryStore("activeChannelId") ?? null,
@@ -1096,6 +1121,7 @@
         friends: () => queryStore("relationships", "1") ?? [],
         blocked: () => queryStore("relationships", "2") ?? [],
         voiceState: userId => queryStore("voiceState", String(userId)),
+        voiceStates: guildId => queryStore("voiceStates", guildId ? String(guildId) : "") ?? [],
         voiceChannelUsers: channelId => queryStore("voiceChannelUsers", String(channelId)) ?? [],
         presence: userId => queryStore("presence", String(userId)),
         messages: (channelId, limit = 50) => queryStore("messages", String(channelId), String(limit)) ?? [],
@@ -1617,8 +1643,8 @@
             const ids = new Set(matches.map(match => match[4]));
             const me = stores.me();
             const channel = stores.channel(message.channelId);
-            const guilds = stores.guilds();
-            const destination = guilds.find(guild => guild.id === channel?.guild_id);
+            const guilds = (queryStore("emojiGuilds", JSON.stringify([...ids])) ?? []).map(id => stores.guild(id)).filter(Boolean);
+            const destination = channel?.guild_id ? stores.guild(channel.guild_id) : undefined;
             resolved = Boolean(me && channel && (!channel.guild_id || destination));
             const self = me && destination?.members?.find(member => (member.user?.id ?? member.user_id) === me.id);
             let external = true;
@@ -1754,10 +1780,14 @@
                     get defaultPrevented() { return Boolean(payload.flags & 1); },
                     preventDefault() { payload.flags |= 1; },
                     stopPropagation() { payload.flags |= 2; },
+                    reply() { payload.flags = payload.flags & ~8 | 4; },
+                    edit() { payload.flags = payload.flags & ~4 | 8; },
                 });
                 return payload;
             }),
             sendBotMessage,
+            /** Asks rewriteMessage again about the messages already shown. */
+            refreshRewrites: () => rewriteAgain(),
             updateMessage(channelId, messageId, patch = {}) {
                 return Boolean(host.updateMessage(String(channelId), String(messageId), JSON.stringify(patch ?? {})));
             },
@@ -2734,6 +2764,7 @@
                 gifPicker: makeSlot("gif_picker"),
                 chatButtons: makeSlot("chat_button"),
                 userArea: makeSlot("user_area"),
+                voicePanel: makeSlot("voice_panel"),
                 overlay: {
                     viewport: () => JSON.parse(host.overlay("")),
                     draw: items => host.overlay(JSON.stringify(items)) === "true",
@@ -3385,6 +3416,117 @@
     };
     defineLazy("Intl", buildIntl);
 
+    // What rewriteMessage changed in the messages on screen, to put them back when the plugin stops or its settings change.
+    const rewritten = new Map();
+    const seenMessages = new Map();
+    const pendingRewrites = new Map();
+    let rewriteTimer;
+    const askRewrite = message => {
+        const next = JSON.parse(JSON.stringify(message));
+        const answer = guard("rewriteMessage", () => plugin.rewriteMessage(next));
+        return answer === undefined || answer === null || answer === true ? undefined : answer;
+    };
+    const flushRewrites = () => {
+        rewriteTimer = undefined;
+        let left = 16;
+        for (const [id, { channelId, patch, tries }] of pendingRewrites) {
+            if (!left--) break;
+            pendingRewrites.delete(id);
+            if (!equicord.messages.updateMessage(channelId, id, patch) && tries < 5) {
+                pendingRewrites.set(id, { channelId, patch, tries: tries + 1 });
+            }
+        }
+        if (pendingRewrites.size) rewriteTimer = setTimeout(flushRewrites, 60);
+    };
+    // At once, so that the next plugin asked about this message sees the change.
+    const patchShown = (channelId, id, patch) => {
+        if (equicord.messages.updateMessage(channelId, id, patch)) return;
+        pendingRewrites.set(id, { channelId, patch, tries: 0 });
+        rewriteTimer ??= setTimeout(flushRewrites, 60);
+    };
+    const rewriteShown = (channelId, id) => {
+        const message = stores.message(channelId, id);
+        if (!message) return;
+        seenMessages.delete(id);
+        seenMessages.set(id, channelId);
+        if (seenMessages.size > 512) seenMessages.delete(seenMessages.keys().next().value);
+        const known = rewritten.get(id);
+        if (known) {
+            if (known.hidden) return;
+            const same = Object.entries(known.patch).every(([key, value]) => JSON.stringify(message[key]) === JSON.stringify(value));
+            if (same) return;
+        }
+        const answer = askRewrite({ ...message, id, channel_id: channelId });
+        if (answer === undefined) {
+            if (known) rewritten.delete(id);
+            return;
+        }
+        if (answer === false) {
+            rewritten.set(id, { channelId, hidden: true, original: { __equicordHidden: false } });
+            patchShown(channelId, id, { __equicordHidden: true });
+        } else {
+            const patch = {};
+            const original = {};
+            for (const [key, value] of Object.entries(answer)) {
+                if (JSON.stringify(value) === JSON.stringify(message[key])) continue;
+                patch[key] = value;
+                original[key] = message[key] ?? null;
+            }
+            if (!Object.keys(patch).length) return;
+            rewritten.set(id, { channelId, patch, original });
+            patchShown(channelId, id, patch);
+        }
+        if (rewritten.size > 512) rewritten.delete(rewritten.keys().next().value);
+    };
+    const restoreRewritten = () => {
+        clearTimeout(rewriteTimer);
+        rewriteTimer = undefined;
+        pendingRewrites.clear();
+        for (const [id, { channelId, original }] of rewritten) equicord.messages.updateMessage(channelId, id, original);
+        rewritten.clear();
+    };
+    const rewriteAgain = () => {
+        const seen = [...seenMessages];
+        restoreRewritten();
+        for (const [id, channelId] of seen) rewriteShown(channelId, id);
+    };
+    const startRewriting = () => {
+        const live = (data, event) => {
+            if (!data) return;
+            const answer = askRewrite(data);
+            if (typeof data.id !== "string" || typeof data.channel_id !== "string") return answer;
+            // An edited message is already on screen, so it is hidden there instead of keeping its old text.
+            if (answer === false && event === "MESSAGE_UPDATE") {
+                rewritten.set(data.id, { channelId: data.channel_id, hidden: true, original: { __equicordHidden: false } });
+                patchShown(data.channel_id, data.id, { __equicordHidden: true });
+                return;
+            }
+            if (answer && answer !== true) {
+                const patch = {};
+                const original = {};
+                for (const [key, value] of Object.entries(answer)) {
+                    if (JSON.stringify(value) === JSON.stringify(data[key])) continue;
+                    patch[key] = value;
+                    original[key] = data[key] ?? null;
+                }
+                if (!Object.keys(patch).length) return;
+                rewritten.set(data.id, { channelId: data.channel_id, patch, original });
+            }
+            return answer;
+        };
+        listen("before")("MESSAGE_CREATE", live);
+        listen("before")("MESSAGE_UPDATE", live);
+        listen("after")("equicord:message-shown", ({ channelId, messageId }) => rewriteShown(channelId, messageId));
+        let again;
+        watchSettings("prefix", `plugins.${manifest.name}`, () => {
+            clearTimeout(again);
+            again = setTimeout(rewriteAgain, 300);
+        });
+        for (const id of stores.activeChannelId() ? [stores.activeChannelId()] : []) {
+            for (const message of stores.messages(id, 50)) rewriteShown(id, String(message.id));
+        }
+    };
+
     return {
         toolboxLabels() {
             const { toolboxActions: source } = plugin ?? {};
@@ -3496,10 +3638,18 @@
             if (plugin.renderMemberListDecorator) addMemberListDecorator(manifest.name, plugin.renderMemberListDecorator.bind(plugin));
             const result = plugin.start?.();
             if (result instanceof Promise) result.catch(error => log.error("start:", error));
+            // What start loads, such as a list of words, decides the answers.
+            if (plugin.rewriteMessage) {
+                startRewriting();
+                // What it read while it started may change what it answers.
+                if (result instanceof Promise) result.then(() => surfaceProvidersRunning && rewriteAgain(), () => {});
+            }
             return !!plugin.settingsTab;
         },
         stop() {
             guard("stop", () => plugin.stop?.());
+            restoreRewritten();
+            seenMessages.clear();
             surfaceProvidersRunning = false;
             surfaceProviders.clear();
             for (const id of surfaceRefs.keys()) setSurfaceRef("", id, undefined);

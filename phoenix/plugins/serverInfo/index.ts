@@ -1,11 +1,17 @@
 import { findGroupChildrenByChildId, NavContextMenuPatchCallback } from "@api/ContextMenu";
+import { sendGatewayPayload } from "@api/Gateway";
 import { RestAPI } from "@api/RestAPI";
 import { definePluginSettings } from "@api/Settings";
 import { ChannelStore, GuildStore, RelationshipStore, UserStore } from "@api/Stores";
 import { Devs, EquicordDevs } from "@utils/constants";
+import { t } from "@utils/i18n";
 import { openModal, showAlert } from "@utils/modal";
 import definePlugin, { OptionType } from "@utils/types";
 import { timestampFromSnowflake } from "../shared/snowflake";
+
+const REQUEST_GUILD_MEMBERS = 8;
+// Discord answers for this many people at a time.
+const MOST_ASKED = 100;
 
 const VERIFICATION_LEVELS = ["None", "Low", "Medium", "High", "Highest"] as const;
 
@@ -32,6 +38,9 @@ const settings = definePluginSettings({
 
 const ignoredUserIds = new Set<string>();
 
+/** The open window, told who of the people it asked about is in its server. */
+let watching: { guildId: string; found(members: Record<string, any>[]): void; } | undefined;
+
 function syncRelationship(rel: Record<string, any>) {
     const id = rel?.id ? String(rel.id) : "";
     if (!id) return;
@@ -49,13 +58,7 @@ function getIgnoredRelationships(): Record<string, any>[] {
     return result;
 }
 
-function safeFormatDateTime(d: Date): string {
-    try {
-        return d.toLocaleString();
-    } catch {
-        return d.toISOString();
-    }
-}
+const formatDateTime = (date: Date) => `<t:${Math.floor(date.getTime() / 1000)}:f>`;
 
 function identifyMember(member: Record<string, any>): string {
     return String(member?.user?.id ?? member?.user_id ?? "");
@@ -102,7 +105,9 @@ async function openGuildInfoModal(guildId: string): Promise<void> {
     const createdAt = isSnowflake
         ? new Date(timestampFromSnowflake(guildId))
         : null;
-    const joinedAtRaw = cachedGuild?.joined_at ?? guild.joined_at;
+    const members: Record<string, any>[] = Array.isArray(cachedGuild?.members) ? cachedGuild.members : [];
+    const meId = String(UserStore.getCurrentUser()?.id ?? "");
+    const joinedAtRaw = cachedGuild?.joined_at ?? guild.joined_at ?? members.find(member => identifyMember(member) === meId)?.joined_at;
     const joinedAt = joinedAtRaw ? new Date(joinedAtRaw) : null;
     const vanity = guild.vanity_url_code ?? cachedGuild?.vanity_url_code;
     const locale = guild.preferred_locale ?? cachedGuild?.preferred_locale ?? "-";
@@ -116,7 +121,6 @@ async function openGuildInfoModal(guildId: string): Promise<void> {
     const iconUrl = icon && `https://cdn.discordapp.com/icons/${guildId}/${icon}.${icon.startsWith("a_") ? "gif" : "webp"}?size=512`;
     const bannerUrl = banner && `https://cdn.discordapp.com/banners/${guildId}/${banner}.${banner.startsWith("a_") ? "gif" : "webp"}?size=1024`;
 
-    const members: Record<string, any>[] = Array.isArray(cachedGuild?.members) ? cachedGuild.members : [];
     const memberIds = new Set(members.map(identifyMember).filter(Boolean));
 
     const matchRelationships = (rels: Record<string, any>[]) =>
@@ -126,25 +130,20 @@ async function openGuildInfoModal(guildId: string): Promise<void> {
                 .map(rel => UserStore.getUser(String(rel.id)) ?? rel.user ?? rel),
         );
 
-    const friendsList = matchRelationships(RelationshipStore.getFriends());
-    const blockedList = matchRelationships(RelationshipStore.getBlocked());
-    const ignoredList = matchRelationships(getIgnoredRelationships());
+    const relationships = () => [RelationshipStore.getFriends(), RelationshipStore.getBlocked(), getIgnoredRelationships()];
+    let [friendsList, blockedList, ignoredList] = relationships().map(matchRelationships);
 
-    const meId = UserStore.getCurrentUser()?.id ? String(UserStore.getCurrentUser()!.id) : "";
-    const allGuilds = GuildStore.getGuilds();
-    const mutualMembers: Array<{ user: Record<string, any>; count: number; }> = [];
-    for (const uid of memberIds) {
-        if (!uid || uid === meId) continue;
-        let mutualCount = 0;
-        for (const g of allGuilds) {
-            const gMembers: any[] = Array.isArray(g?.members) ? g.members : [];
-            if (gMembers.some(m => identifyMember(m) === uid)) mutualCount++;
-        }
-        if (mutualCount > 1) {
-            mutualMembers.push({ user: UserStore.getUser(uid) ?? { id: uid }, count: mutualCount });
+    const shared = new Map<string, number>();
+    for (const other of GuildStore.getGuilds()) {
+        for (const member of Array.isArray(other?.members) ? other.members : []) {
+            const id = identifyMember(member);
+            if (id !== meId && memberIds.has(id)) shared.set(id, (shared.get(id) ?? 0) + 1);
         }
     }
-    mutualMembers.sort((a, b) => b.count - a.count);
+    const mutualMembers = [...shared]
+        .filter(([, count]) => count > 1)
+        .map(([id, count]) => ({ user: UserStore.getUser(id) ?? { id }, count }))
+        .sort((a, b) => b.count - a.count);
 
     type TabId = "info" | "friends" | "mutual" | "blocked" | "ignored";
     let currentTab: TabId = "info";
@@ -154,8 +153,8 @@ async function openGuildInfoModal(guildId: string): Promise<void> {
         gap: 2,
         flexGrow: 1,
         children: [
-            { type: "text", text: label, size: 12, weight: 600, color: "muted" },
-            { type: "text", text: value, size: 14, color: "text" },
+            { type: "text", text: t(label), size: 12, weight: 600, color: "muted" },
+            { type: "markdown", text: value, size: 14 },
         ],
     });
 
@@ -165,7 +164,7 @@ async function openGuildInfoModal(guildId: string): Promise<void> {
                 type: "stack",
                 align: "center",
                 paddingY: 36,
-                children: [{ type: "text", text: emptyText, size: 14, color: "muted" }],
+                children: [{ type: "text", text: t(emptyText), size: 14, color: "muted" }],
             };
         }
         return {
@@ -240,8 +239,8 @@ async function openGuildInfoModal(guildId: string): Promise<void> {
                         type: "row",
                         gap: 16,
                         children: [
-                            statField("Created At", createdAt ? safeFormatDateTime(createdAt) : "-"),
-                            statField("Joined At", joinedAt && !Number.isNaN(joinedAt.getTime()) ? safeFormatDateTime(joinedAt) : "-"),
+                            statField("Created At", createdAt ? formatDateTime(createdAt) : "-"),
+                            statField("Joined At", joinedAt && !Number.isNaN(joinedAt.getTime()) ? formatDateTime(joinedAt) : "-"),
                         ],
                     },
                     {
@@ -256,8 +255,8 @@ async function openGuildInfoModal(guildId: string): Promise<void> {
                         type: "row",
                         gap: 16,
                         children: [
-                            statField("Verification Level", String(verificationLevel)),
-                            statField("Server Boosts", `${boostCount} (Level ${boostTier})`),
+                            statField("Verification Level", t(verificationLevel)),
+                            statField("Server Boosts", t(`{} (Level ${boostTier})`, boostCount)),
                         ],
                     },
                     {
@@ -276,7 +275,7 @@ async function openGuildInfoModal(guildId: string): Promise<void> {
                     ? renderUserList(
                         mutualMembers.map(m => ({ ...m.user, _mutualCount: m.count })),
                         "No cached mutual members in this server.",
-                        u => `${u._mutualCount} mutual servers`,
+                        u => t("{} mutual servers", u._mutualCount),
                     )
                     : currentTab === "blocked"
                         ? renderUserList(blockedList, "No blocked users in this server.")
@@ -318,11 +317,11 @@ async function openGuildInfoModal(guildId: string): Promise<void> {
                     active: currentTab,
                     action: "tab",
                     items: [
-                        { id: "info", label: "Server Info" },
-                        { id: "friends", label: `Friends (${friendsList.length})` },
-                        { id: "mutual", label: `Mutual Users (${mutualMembers.length})` },
-                        { id: "blocked", label: `Blocked Users (${blockedList.length})` },
-                        { id: "ignored", label: `Ignored Users (${ignoredList.length})` },
+                        { id: "info", label: t("Server Info") },
+                        { id: "friends", label: t("Friends ({})", friendsList.length) },
+                        { id: "mutual", label: t("Mutual Users ({})", mutualMembers.length) },
+                        { id: "blocked", label: t("Blocked Users ({})", blockedList.length) },
+                        { id: "ignored", label: t("Ignored Users ({})", ignoredList.length) },
                     ],
                 },
                 tabContent,
@@ -342,7 +341,26 @@ async function openGuildInfoModal(guildId: string): Promise<void> {
                 }
             }
         },
+        onClose() {
+            if (watching === mine) watching = undefined;
+        },
     });
+
+    const mine = {
+        guildId,
+        found(found: Record<string, any>[]) {
+            const before = memberIds.size;
+            for (const member of found) memberIds.add(identifyMember(member));
+            if (memberIds.size === before) return;
+            [friendsList, blockedList, ignoredList] = relationships().map(matchRelationships);
+            modal.update({ body: buildBody() });
+        },
+    };
+    watching = mine;
+    const unknown = [...new Set(relationships().flat().map(rel => String(rel.id)))].filter(id => !memberIds.has(id));
+    for (let start = 0; start < unknown.length; start += MOST_ASKED) {
+        sendGatewayPayload(REQUEST_GUILD_MEMBERS, { guild_id: [guildId], user_ids: unknown.slice(start, start + MOST_ASKED), presences: false });
+    }
 }
 
 definePlugin({
@@ -360,10 +378,14 @@ definePlugin({
     },
 
     stop() {
+        watching = undefined;
         ignoredUserIds.clear();
     },
 
     gateway: {
+        GUILD_MEMBERS_CHUNK({ guild_id: guildId, members }: Record<string, any>) {
+            if (watching && watching.guildId === guildId && members?.length) watching.found(members);
+        },
         READY(data: { relationships?: Record<string, any>[]; }) {
             ignoredUserIds.clear();
             if (Array.isArray(data?.relationships)) {

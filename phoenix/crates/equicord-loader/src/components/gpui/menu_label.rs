@@ -28,7 +28,7 @@ pub(crate) fn colored(text: &str, meta: &serde_json::Value) -> Option<SharedStri
 }
 
 pub(crate) fn label(text: &str, meta: &serde_json::Value) -> SharedString {
-    colored(text, meta).unwrap_or_else(|| SharedString::owned(text))
+    colored(text, meta).unwrap_or_else(|| SharedString::label(text))
 }
 
 pub(super) fn install(target: usize) -> Result<(), String> {

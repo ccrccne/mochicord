@@ -175,16 +175,99 @@ pub struct Dispatch {
 
 impl Dispatch {
     pub fn finish(self) {
+        let batch = self.event == VOICE_BATCH;
+        let (single, parts) = match self.event.as_str() {
+            VOICE_BATCH => ("VOICE_STATE_UPDATE", batched_voices(&self.data).unwrap_or_default()),
+            REACTION_BATCH => (
+                "MESSAGE_REACTION_ADD",
+                batched_reactions(&self.data).unwrap_or_default(),
+            ),
+            event => (
+                "VOICE_STATE_UPDATE",
+                crate::api::state::passive_voices(event, &self.data),
+            ),
+        };
         if self.ingest_state {
             crate::api::state::ingest(&self.event, &self.data);
         }
         for handler in self.after {
             handler(&self.event, &self.data);
         }
+        // Servers that are not open tell who joined and left a call in bulk. Plugins hear it as if they were open.
+        for part in parts {
+            for handler in handlers(single) {
+                match handler {
+                    // `inbound` already asked these about a batch.
+                    Handler::Before(_) if batch => {}
+                    Handler::Before(handler) => drop(handler(single, &part)),
+                    Handler::After(handler) => handler(single, &part),
+                }
+            }
+        }
     }
 }
 
-pub const LOCAL_EVENTS: [&str; 8] = [
+/// Discord sends who joins, leaves or mutes in groups under this name, even when it is one person.
+const VOICE_BATCH: &str = "VOICE_STATE_UPDATE_BATCH";
+
+/// Reactions of busy messages come together too, with only the ids of the people.
+const REACTION_BATCH: &str = "MESSAGE_REACTION_ADD_MANY";
+
+fn batched_reactions(data: &str) -> Option<Vec<String>> {
+    let mut one: Map<String, Value> = serde_json::from_str(data).ok()?;
+    let reactions = one.remove("reactions")?;
+    let mut parts = Vec::new();
+    for reaction in reactions.as_array()? {
+        one.insert("emoji".to_owned(), reaction["emoji"].clone());
+        for user in reaction["users"].as_array().into_iter().flatten() {
+            one.insert("user_id".to_owned(), user.clone());
+            parts.push(serde_json::to_string(&one).ok()?);
+        }
+    }
+    Some(parts)
+}
+
+fn batched_voices(data: &str) -> Option<Vec<String>> {
+    let batch: BTreeMap<&str, &RawValue> = serde_json::from_str(data).ok()?;
+    let voices: Vec<&RawValue> = serde_json::from_str(batch.get("voice_states")?.get()).ok()?;
+    Some(voices.into_iter().map(|voice| voice.get().to_owned()).collect())
+}
+
+/// Asks the plugins that change or hide a `VOICE_STATE_UPDATE` about each one of a batch. `None` when none of them does.
+fn changed_batch(data: &str) -> Option<String> {
+    let mut asked = handlers("VOICE_STATE_UPDATE");
+    asked.retain(|handler| matches!(handler, Handler::Before(_)));
+    if asked.is_empty() {
+        return None;
+    }
+    let mut changed = false;
+    let mut kept = Vec::new();
+    'voices: for mut voice in batched_voices(data)? {
+        for handler in &asked {
+            let Handler::Before(handler) = handler else { continue };
+            match handler("VOICE_STATE_UPDATE", &voice) {
+                Verdict::Pass => {}
+                Verdict::Replace(next) if serde_json::from_str::<&RawValue>(&next).is_ok() => {
+                    voice = next;
+                    changed = true;
+                }
+                Verdict::Replace(_) => log("gateway: a handler returned invalid JSON for VOICE_STATE_UPDATE"),
+                Verdict::Drop => {
+                    changed = true;
+                    continue 'voices;
+                }
+            }
+        }
+        kept.push(voice);
+    }
+    let kept = RawValue::from_string(format!("[{}]", kept.join(","))).ok()?;
+    let mut batch: BTreeMap<&str, &RawValue> = serde_json::from_str(data).ok()?;
+    batch.insert("voice_states", &kept);
+    changed.then(|| serde_json::to_string(&batch).ok()).flatten()
+}
+
+pub const LOCAL_EVENTS: [&str; 9] = [
+    "CHANNEL_UPDATE",
     "MESSAGE_CREATE",
     "MESSAGE_UPDATE",
     "MESSAGE_DELETE",
@@ -545,6 +628,12 @@ pub fn inbound(frame: &[u8]) -> Option<Dispatch> {
             },
         }
     }
+    if event == VOICE_BATCH
+        && let Some(next) = changed_batch(&data)
+    {
+        data = next;
+        changed = true;
+    }
     let frame = if changed {
         let raw = RawValue::from_string(data.clone()).ok()?;
         envelope.insert("d", &raw);
@@ -750,6 +839,48 @@ mod tests {
     use crate::api::settings_model::tests::LOCK;
 
     const FRAME: &[u8] = br#"{"t":"TEST_EVENT","s":7,"op":0,"d":{"id":"123456789012345678","n":1}}"#;
+
+    #[test]
+    fn a_batch_of_reactions_is_one_for_each_person() {
+        let data = r#"{"channel_id":"1","message_id":"2","reactions":[{"emoji":{"name":"a"},"users":["3","4"]},{"emoji":{"name":"b"},"users":["3"]}]}"#;
+        let parts = batched_reactions(data).unwrap();
+        assert_eq!(parts.len(), 3);
+        let last: Value = serde_json::from_str(&parts[2]).unwrap();
+        assert_eq!(
+            last,
+            json!({ "channel_id": "1", "message_id": "2", "emoji": { "name": "b" }, "user_id": "3" })
+        );
+    }
+
+    #[test]
+    fn plugins_hear_every_voice_of_a_batch() {
+        let _lock = LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        crate::api::state::reset();
+        let heard = Arc::new(Mutex::new(Vec::new()));
+        let log = heard.clone();
+        let owner = Owner::new();
+        let after = after(owner, "VOICE_STATE_UPDATE", move |_, data| {
+            let voice: Value = serde_json::from_str(data).unwrap();
+            log.lock().unwrap().push(voice["user_id"].as_str().unwrap().to_owned());
+        });
+        let before = before(owner, "VOICE_STATE_UPDATE", |_, data| {
+            if data.contains(r#""2""#) {
+                Verdict::Drop
+            } else {
+                Verdict::Pass
+            }
+        });
+        let frame = br#"{"t":"VOICE_STATE_UPDATE_BATCH","s":7,"op":0,"d":{"voice_states":[{"user_id":"1","channel_id":"9"},{"user_id":"2","channel_id":"9"},{"user_id":"3","channel_id":"9"}]}}"#;
+        let dispatch = inbound(frame).unwrap();
+        let sent: Value = serde_json::from_slice(dispatch.frame.as_ref().unwrap()).unwrap();
+        assert_eq!(sent["d"]["voice_states"].as_array().unwrap().len(), 2);
+        assert_eq!(sent["s"], 7);
+        dispatch.finish();
+        assert_eq!(*heard.lock().unwrap(), ["1", "3"]);
+        assert_ne!(crate::api::state::query("voiceState", "3", ""), Value::Null);
+        remove(before);
+        remove(after);
+    }
 
     #[test]
     fn frames_nobody_listens_to_are_untouched() {

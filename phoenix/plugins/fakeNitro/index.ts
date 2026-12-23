@@ -350,6 +350,18 @@ function recordGuild(g: Record<string, any>): void {
     if (stickers) recordGuildStickers(g.id, stickers);
 }
 
+let run = 0;
+
+/** One server at a time, so the other plugins get to work in between. */
+async function recordAll(current: number): Promise<void> {
+    for (const { id } of GuildStore.getGuilds()) {
+        const guild = GuildStore.getGuild(id);
+        if (guild) recordGuild(guild);
+        await new Promise(resolve => setTimeout(resolve, 0));
+        if (current !== run) return;
+    }
+}
+
 function markSoundboardAvailable(data: any): boolean {
     if (!data || typeof data !== "object") return false;
     let changed = false;
@@ -387,15 +399,11 @@ definePlugin({
                 capturedRealPremium = true;
             }
         }
-        for (const g of GuildStore.getGuilds()) recordGuild(g);
-        for (const ch of ChannelStore.getChannels()) {
-            if (typeof ch?.id === "string" && typeof ch?.guild_id === "string") {
-                channelToGuild.set(ch.id, ch.guild_id);
-            }
-        }
+        void recordAll(++run);
     },
 
     stop() {
+        run++;
         // Keep `originalPremiumType` and `didSpoofPremium` so toggling FakeNitro off/on
         // does not treat our previously spoofed `stores.me().premium_type = 2` as real Nitro.
         realPremiumType = originalPremiumType ?? 0;

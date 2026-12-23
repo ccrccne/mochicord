@@ -3,6 +3,7 @@ import definePlugin from "@utils/types";
 
 definePlugin({
     name: "MutedServersActivityBadge",
+    normalOnly: true,
     description: "Keeps the servers activity badge visible even when server is muted.",
     tags: ["Servers", "Appearance", "Activity", "Voice"],
     authors: [Devs.NiNoX],

@@ -39,6 +39,8 @@ enum PlaceKind {
     Scroll,
     Info,
     Input,
+    Select,
+    Switch,
     Button,
     Footer,
 }
@@ -49,6 +51,8 @@ impl PlaceKind {
             PlaceKind::Scroll => "scroll",
             PlaceKind::Info => "info",
             PlaceKind::Input => "input",
+            PlaceKind::Select => "select",
+            PlaceKind::Switch => "switch",
             PlaceKind::Button => "button",
             PlaceKind::Footer => "footer",
         }
@@ -279,6 +283,18 @@ fn on_modal_input(place: &'static str, value: &str) {
     }
 }
 
+fn on_modal_select(place: &'static str) {
+    if let Some((action, value)) = super::settings::tabs::plugins::modal_pick(place) {
+        dispatch_modal_action(&action, Some(&value));
+    }
+}
+
+fn on_modal_switch(place: &'static str, on: bool) {
+    if let Some(action) = input_action(place) {
+        dispatch_modal_action(&action, Some(if on { "true" } else { "false" }));
+    }
+}
+
 fn input_action(place: &str) -> Option<String> {
     INPUT_ACTIONS
         .lock()
@@ -334,7 +350,12 @@ fn button_place(kind: PlaceKind, name: &str, action: &str) -> Option<&'static st
 }
 
 fn input_place(id: &str, action: &str) -> Option<&'static str> {
-    let place = place(PlaceKind::Input, id)?;
+    action_place(PlaceKind::Input, id, action)
+}
+
+/// A place that remembers the action of its node, for controls whose callback only gets the place.
+fn action_place(kind: PlaceKind, id: &str, action: &str) -> Option<&'static str> {
+    let place = place(kind, id)?;
     INPUT_ACTIONS
         .lock()
         .unwrap_or_else(|e| e.into_inner())
@@ -408,6 +429,91 @@ pub fn open_custom(id: u64, owner: String, title: String, size: Option<&str>, bo
 #[cfg(test)]
 pub(crate) static OPENED: Mutex<Vec<Value>> = Mutex::new(Vec::new());
 
+/// The dates and times of every language but American English, written as Windows writes them in that language.
+#[cfg(windows)]
+mod regional {
+    use std::ptr::null;
+
+    #[link(name = "kernel32")]
+    unsafe extern "system" {
+        fn GetLocaleInfoEx(locale: *const u16, kind: u32, out: *mut u16, len: i32) -> i32;
+        fn GetDateFormatEx(
+            locale: *const u16,
+            flags: u32,
+            date: *const [u16; 8],
+            format: *const u16,
+            out: *mut u16,
+            len: i32,
+            calendar: *const u16,
+        ) -> i32;
+        fn GetTimeFormatEx(
+            locale: *const u16,
+            flags: u32,
+            time: *const [u16; 8],
+            format: *const u16,
+            out: *mut u16,
+            len: i32,
+        ) -> i32;
+    }
+
+    const LONG_DATE: u32 = 0x20;
+    const DATE_SHORT: u32 = 1;
+    const TIME_NO_SECONDS: u32 = 2;
+
+    fn wide(text: &str) -> Vec<u16> {
+        text.encode_utf16().chain([0]).collect()
+    }
+
+    fn read(call: impl FnOnce(*mut u16, i32) -> i32) -> Option<String> {
+        let mut out = [0u16; 128];
+        let len = call(out.as_mut_ptr(), out.len() as i32);
+        (len > 1).then(|| String::from_utf16_lossy(&out[..len as usize - 1]))
+    }
+
+    /// The long date pattern of a language without its day of the week.
+    pub(super) fn without_weekday(pattern: &str) -> String {
+        pattern
+            .replace("dddd", "")
+            .trim_matches(|c: char| c == ',' || c == '\u{60c}' || c.is_whitespace())
+            .to_owned()
+    }
+
+    pub(super) fn format(
+        locale: &str,
+        [year, month, day, hour, minute]: [u16; 5],
+        second: u16,
+        style: &str,
+    ) -> Option<String> {
+        if locale == "en-US" {
+            return None;
+        }
+        let locale = wide(locale);
+        let when = [year, month, 0, day, hour, minute, second, 0];
+        // SAFETY: every pointer below is to a live terminated string, a whole SYSTEMTIME or a buffer of `len` units.
+        let time = |flags| read(|out, len| unsafe { GetTimeFormatEx(locale.as_ptr(), flags, &when, null(), out, len) });
+        let date = |flags, format: Option<&str>| {
+            let format = format.map(wide);
+            let format = format.as_ref().map_or(null(), |format| format.as_ptr());
+            // SAFETY: as above.
+            read(|out, len| unsafe { GetDateFormatEx(locale.as_ptr(), flags, &when, format, out, len, null()) })
+        };
+        // SAFETY: as above.
+        let pattern = || read(|out, len| unsafe { GetLocaleInfoEx(locale.as_ptr(), LONG_DATE, out, len) });
+        let long = || date(0, Some(&without_weekday(&pattern()?)));
+        Some(match style {
+            "t" => time(TIME_NO_SECONDS)?,
+            "T" => time(0)?,
+            "d" => date(DATE_SHORT, None)?,
+            "D" => long()?,
+            "f" => format!("{} {}", long()?, time(TIME_NO_SECONDS)?),
+            "F" => format!("{} {}", date(0, Some(&pattern()?))?, time(TIME_NO_SECONDS)?),
+            "s" => format!("{} {}", date(DATE_SHORT, None)?, time(TIME_NO_SECONDS)?),
+            "S" => format!("{} {}", date(DATE_SHORT, None)?, time(0)?),
+            _ => return None,
+        })
+    }
+}
+
 fn format_timestamp_tags(text: &str, now: u64, local: fn(u64) -> [u16; 5]) -> String {
     let mut out = String::with_capacity(text.len());
     let mut rest = text;
@@ -422,7 +528,13 @@ fn format_timestamp_tags(text: &str, now: u64, local: fn(u64) -> [u16; 5]) -> St
             rest = &rest[3..];
             continue;
         };
-        let [year, month, day, hour, minute] = local(seconds);
+        let moment @ [year, month, day, hour, minute] = local(seconds);
+        #[cfg(windows)]
+        if let Some(text) = regional::format(crate::i18n::native::code(), moment, (seconds % 60) as u16, style) {
+            out.push_str(&text);
+            rest = &rest[end + 1..];
+            continue;
+        }
         let hour12 = if hour % 12 == 0 { 12 } else { hour % 12 };
         let noon = if hour < 12 { "AM" } else { "PM" };
         let time = format!("{hour12}:{minute:02} {noon}");
@@ -458,11 +570,12 @@ fn format_timestamp_tags(text: &str, now: u64, local: fn(u64) -> [u16; 5]) -> St
                     27_648_000..47_347_200 => "a year".to_owned(),
                     _ => format!("{} years", (days * 100 + 18_262) / 36_525),
                 };
-                if seconds < now {
+                let relative = if seconds < now {
                     format!("{span} ago")
                 } else {
                     format!("in {span}")
-                }
+                };
+                crate::i18n::tr_relative(&relative)
             }
         };
         out.push_str(&formatted);
@@ -648,6 +761,30 @@ pub fn on_closed() {
     emit_modal_close(closed);
 }
 
+/// Text with its timestamp tags shown as Discord shows them.
+fn markdown(g: &Gpui, node: &Value) -> Div {
+    let now = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_secs();
+    let text = format_timestamp_tags(
+        node["text"].as_str().unwrap_or_default(),
+        now,
+        super::settings::tabs::equicord::local_time,
+    );
+    let size = node["size"].as_f64().unwrap_or(14.0) as f32;
+    let weight = node["weight"].as_f64().unwrap_or(0.0) as f32;
+    let color = parse_color(node["color"].as_str(), TEXT);
+    let mut lines = g.stack(0.0);
+    for line in text.lines() {
+        lines = g.child(
+            lines,
+            g.text_raw(if line.is_empty() { " " } else { line }, size, weight, color),
+        );
+    }
+    lines
+}
+
 pub(crate) fn apply_box_style(g: &Gpui, mut div: Div, node: &Value) -> Div {
     let active = node["active"].as_bool() == Some(true);
     let hover = node["hover"].as_bool() == Some(true) || node["action"].as_str().is_some();
@@ -782,6 +919,15 @@ fn json_spans<'a>(mut line: &'a str, remaining: &mut usize) -> impl Iterator<Ite
     })
 }
 
+/// What a node without controls looks like in a window, for the places that draw nodes outside one.
+pub(crate) fn render_passive(g: &Gpui, node: &Value) -> Div {
+    match node["type"].as_str() {
+        Some("avatar" | "badge" | "code" | "dot" | "image" | "markdown") => render_node(g, node, 0),
+        Some("user_mention") => g.text(node["name"].as_str().unwrap_or_default(), 14.0, 600.0, TEXT),
+        _ => g.div(),
+    }
+}
+
 fn render_node(g: &Gpui, node: &Value, depth: usize) -> Div {
     if depth >= MAX_NODE_DEPTH {
         return g.div();
@@ -889,7 +1035,7 @@ fn render_node(g: &Gpui, node: &Value, depth: usize) -> Div {
                 let label = item["label"].as_str().unwrap_or(item_id);
                 let is_active = item_id == active_id;
                 let text_color = if is_active { BRAND } else { MUTED };
-                let tab_text = g.text_raw(label, 14.0, if is_active { 600.0 } else { 500.0 }, text_color);
+                let tab_text = g.text(label, 14.0, if is_active { 600.0 } else { 500.0 }, text_color);
                 let indicator = g.style(g.div(), |style| {
                     style.px::<1>(style.layout.size, 56.0);
                     style.px::<1>(style.layout.size + 8, 2.5);
@@ -976,9 +1122,9 @@ fn render_node(g: &Gpui, node: &Value, depth: usize) -> Div {
         }
         "heading" => {
             let title = node["title"].as_str().unwrap_or_default();
-            let mut box_div = g.child(g.stack(4.0), g.text_raw(title, 15.0, 700.0, TEXT));
+            let mut box_div = g.child(g.stack(4.0), g.text(title, 15.0, 700.0, TEXT));
             if let Some(desc) = node["description"].as_str().filter(|s| !s.is_empty()) {
-                box_div = g.child(box_div, g.text_raw(desc, 13.0, 0.0, MUTED));
+                box_div = g.child(box_div, g.text(desc, 13.0, 0.0, MUTED));
             }
             box_div
         }
@@ -987,7 +1133,11 @@ fn render_node(g: &Gpui, node: &Value, depth: usize) -> Div {
             let size = node["size"].as_f64().unwrap_or(14.0) as f32;
             let weight = node["weight"].as_f64().unwrap_or(0.0) as f32;
             let color = parse_color(node["color"].as_str(), TEXT);
-            let label = g.text_raw(text, size, weight, color);
+            let label = if node["own"] == true {
+                g.text(text, size, weight, color)
+            } else {
+                g.text_raw(text, size, weight, color)
+            };
             let width = node["width"].as_f64().filter(|&w| w > 0.0);
             let grow = node["flexGrow"].as_f64().is_some_and(|v| v > 0.0);
             if width.is_some() || grow {
@@ -1175,28 +1325,7 @@ fn render_node(g: &Gpui, node: &Value, depth: usize) -> Div {
             }
             block
         }
-        "markdown" => {
-            let now = SystemTime::now()
-                .duration_since(UNIX_EPOCH)
-                .unwrap_or_default()
-                .as_secs();
-            let text = format_timestamp_tags(
-                node["text"].as_str().unwrap_or_default(),
-                now,
-                super::settings::tabs::equicord::local_time,
-            );
-            let size = node["size"].as_f64().unwrap_or(14.0) as f32;
-            let weight = node["weight"].as_f64().unwrap_or(0.0) as f32;
-            let color = parse_color(node["color"].as_str(), TEXT);
-            let mut lines = g.stack(0.0);
-            for line in text.lines() {
-                lines = g.child(
-                    lines,
-                    g.text_raw(if line.is_empty() { " " } else { line }, size, weight, color),
-                );
-            }
-            lines
-        }
+        "markdown" => markdown(g, node),
         "notice" => {
             let text = node["text"].as_str().unwrap_or_default();
             let (icon, color) = match node["color"].as_str() {
@@ -1251,6 +1380,34 @@ fn render_node(g: &Gpui, node: &Value, depth: usize) -> Div {
             );
             g.slider(value as f32, &marks, disabled, &value.to_string(), &arg, on_modal_slide)
         }
+        "select" => {
+            let action = node["action"].as_str().unwrap_or("select");
+            let id = node["id"].as_str().filter(|id| !id.is_empty()).unwrap_or(action);
+            let Some(place) = place(PlaceKind::Select, id) else {
+                return g.div();
+            };
+            let select = super::settings::tabs::plugins::modal_select(g, place, node, on_modal_select);
+            if node["grow"] == true {
+                let holder = g.style(g.div(), |style| {
+                    style.flex_grow(1.0);
+                    style.px::<1>(style.layout.min_size, 0.0);
+                });
+                g.child(holder, select)
+            } else {
+                select
+            }
+        }
+        "switch" => {
+            let action = node["action"].as_str().unwrap_or("switch");
+            let id = node["id"].as_str().filter(|id| !id.is_empty()).unwrap_or(action);
+            let Some(place) = action_place(PlaceKind::Switch, id, action) else {
+                return g.div();
+            };
+            let label = node["label"].as_str().unwrap_or_default();
+            let description = node["description"].as_str().unwrap_or_default();
+            let on = node["value"] == true;
+            g.switch_with(place, label, description, on, node["disabled"] == true, on_modal_switch)
+        }
         "color" => {
             let value = node["value"].as_str().unwrap_or_default();
             let swatch = g.style(g.div(), |style| {
@@ -1288,7 +1445,13 @@ fn render_node(g: &Gpui, node: &Value, depth: usize) -> Div {
             }
             modal_button(g, place, action, label, variant, size, disabled, g.valid_icon(node))
         }
-        _ => g.div(),
+        kind => {
+            static LOGGED: AtomicBool = AtomicBool::new(false);
+            if !kind.is_empty() && !LOGGED.swap(true, Ordering::Relaxed) {
+                crate::log(&format!("plugin modal: a {kind:?} node cannot be shown"));
+            }
+            g.div()
+        }
     }
 }
 
@@ -1468,6 +1631,27 @@ mod tests {
             (1_798_000_000 - 157_680_000, "in 5 years"),
         ] {
             assert_eq!(format_timestamp_tags("<t:1798000000:R>", now, utc), relative);
+        }
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn dates_follow_the_language_of_discord() {
+        let moment = [2026, 12, 23, 14, 6];
+        let spanish = |style| regional::format("es-ES", moment, 40, style).unwrap();
+        assert_eq!(spanish("t"), "14:06");
+        assert_eq!(spanish("d"), "23/12/2026");
+        assert_eq!(spanish("f"), "23 de diciembre de 2026 14:06");
+        assert!(spanish("F").starts_with("mi\u{e9}rcoles"), "{}", spanish("F"));
+        assert_eq!(regional::format("en-US", moment, 40, "t"), None);
+        assert_eq!(regional::format("es-ES", moment, 40, "R"), None);
+        for locale in ["de", "ja", "pt-BR", "ko", "ar", "es-419"] {
+            for style in ["t", "T", "d", "D", "f", "F", "s", "S"] {
+                assert!(
+                    regional::format(locale, moment, 40, style).is_some(),
+                    "{locale} {style}"
+                );
+            }
         }
     }
 

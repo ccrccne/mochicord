@@ -1,4 +1,5 @@
 import { addMessageAccessoryButton } from "@api/MessageAccessories";
+import { MessageStore } from "@api/Stores";
 import { definePluginSettings } from "@api/Settings";
 import { EquicordDevs } from "@utils/constants";
 import { showAlert } from "@utils/modal";
@@ -203,6 +204,10 @@ definePlugin({
     },
 
     gateway: {
+        "equicord:message-shown"({ channelId, messageId }: { channelId: string; messageId: string; }) {
+            const message = accessoryDisposers.has(messageId) ? undefined : MessageStore.getMessage(channelId, messageId);
+            if (message) attachToneAccessory({ ...message, id: messageId });
+        },
         MESSAGE_CREATE(msg: Record<string, any>) {
             attachToneAccessory(msg);
         },

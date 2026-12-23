@@ -1,6 +1,7 @@
 import { updateMessage } from "@api/MessageUpdater";
 import { MessageStore, UserStore } from "@api/Stores";
 import { EquicordDevs } from "@utils/constants";
+import { t } from "@utils/i18n";
 import definePlugin from "@utils/types";
 
 function handlePollVoteDelta(data: { channel_id?: string; message_id?: string; answer_id?: number; user_id?: string; }, delta: 1 | -1): void {
@@ -51,7 +52,7 @@ definePlugin({
                 align: "center",
                 children: [
                     { type: "text", text: ans.poll_media.text },
-                    { type: "text", text: `${n} ${n === 1 ? "vote" : "votes"}, ${total > 0 ? Math.round((n / total) * 100) : 0}%`, color: "muted" },
+                    { type: "text", text: `${n === 1 ? t("1 vote") : t("{} votes", n)}, ${total > 0 ? Math.round((n / total) * 100) : 0}%`, color: "muted" },
                 ],
             });
         }

@@ -45,17 +45,19 @@ export async function picture(args: Equicord.CommandArgument[], channelId: strin
     return { bytes: await download(avatarUrl(user as { id: string; avatar?: string; }, 1024)), name: user.username };
 }
 
-/** Sends a GIF to a channel. */
-export async function sendGif(channelId: string, filename: string, bytes: Uint8Array) {
+/** Sends a picture to a channel. */
+export async function sendPicture(channelId: string, filename: string, bytes: Uint8Array, type: string) {
     const { body } = await RestAPI.post<{ attachments: { upload_url: string; upload_filename: string; }[]; }>({
         url: `/channels/${channelId}/attachments`,
         body: { files: [{ id: "0", filename, file_size: bytes.length, is_clip: false }] },
     });
     const [target] = body.attachments;
-    const uploaded = await fetch(target.upload_url, { method: "PUT", headers: { "Content-Type": "image/gif" }, body: bytes });
+    const uploaded = await fetch(target.upload_url, { method: "PUT", headers: { "Content-Type": type }, body: bytes });
     if (!uploaded.ok) throw new Error(`The upload answered ${uploaded.status}`);
     await RestAPI.post({
         url: `/channels/${channelId}/messages`,
         body: { content: "", nonce: generateId(), attachments: [{ id: "0", filename, uploaded_filename: target.upload_filename }] },
     });
 }
+
+export const sendGif = (channelId: string, filename: string, bytes: Uint8Array) => sendPicture(channelId, filename, bytes, "image/gif");

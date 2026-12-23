@@ -167,7 +167,7 @@ mod native {
             // SAFETY: the closure's first word is the row's props, which hold the user id at the offset read there.
             let user = unsafe { closure.read().add(targets.user_id).cast::<u64>().read() };
             BUILDING.set(Some((user, app)));
-            super::super::drew_friends(Gpui::rendered_views(window));
+            Gpui::drew_rows(window);
         }
         let built = original(out, closure, window, app);
         BUILDING.set(None);

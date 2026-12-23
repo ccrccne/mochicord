@@ -1,20 +1,14 @@
-import { addContextMenuItem } from "@api/ContextMenu";
+import { addContextMenuItem, NavContextMenuPatchCallback } from "@api/ContextMenu";
 import { RestAPI } from "@api/RestAPI";
 import { definePluginSettings } from "@api/Settings";
-import { ChannelStore, GuildStore, PermissionStore, SelectedChannelStore } from "@api/Stores";
+import { ChannelStore, GuildStore, MessageStore, PermissionStore, SelectedChannelStore } from "@api/Stores";
 import { copyToClipboard } from "@utils/clipboard";
 import { Devs, PermissionsBits } from "@utils/constants";
+import { emojiUrl, messageExpressions, stickerUrl } from "@utils/expressions";
 import { confirmAction, openModal } from "@utils/modal";
 import { openExternal, showToast } from "@utils/native";
 import definePlugin, { OptionType } from "@utils/types";
 import { getContextMessage } from "../viewRaw/messageContext";
-
-const STICKER_EXT_MAP: Record<number, string> = {
-    1: "png",
-    2: "png",
-    3: "json",
-    4: "gif",
-};
 
 interface FoundExpression {
     kind: "emojis" | "stickers";
@@ -97,9 +91,7 @@ function expressionAction(run: (target: FoundExpression) => void, mode: "edit" |
                 const item = guild[kind].find((entry: any) => String(entry?.id) === id);
                 if (!item) continue;
                 const formatType = Number(item.format_type ?? 1);
-                const url = stickerId
-                    ? `https://media.discordapp.net/stickers/${id}.${STICKER_EXT_MAP[formatType] ?? "png"}?size=512&lossless=true&animated=true`
-                    : `https://cdn.discordapp.com/emojis/${id}.webp?size=128&lossless=true&animated=true`;
+                const url = stickerId ? stickerUrl(id, formatType) : emojiUrl(id);
                 expressions.set(context, { kind, id, name: item.name || id, url, guildId: guild.id, formatType });
                 break;
             }
@@ -114,6 +106,31 @@ function expressionAction(run: (target: FoundExpression) => void, mode: "edit" |
         return { onClick: () => run(target) };
     };
 }
+
+/** One row for one thing, and a row that lists them for several. */
+function rowFor<T extends { id: string; name: string; }>(id: string, label: string, items: T[], run: (item: T) => void): Equicord.ContextMenuRow[] {
+    if (!items.length) return [];
+    if (items.length === 1) return [{ id, label, onClick: () => run(items[0]) }];
+    return [{ id, label, children: items.map(item => ({ id: `${id}-${item.id}`, label: item.name, onClick: () => run(item) })) }];
+}
+
+// Phoenix draws the menu of its emoji picker by itself, so what a message holds is offered in the menu of the message.
+const messageMenu: NavContextMenuPatchCallback = (children, { channelId, messageId }) => {
+    if (!channelId || !messageId) return;
+    const found = messageExpressions(MessageStore.getMessage(channelId, messageId));
+    const emojis = found.filter(({ kind }) => kind === "emojis");
+    const stickers = found.filter(({ kind, lottie }) => kind === "stickers" && !lottie);
+    const rows = [
+        ...rowFor("vc-em-clone-from-message", "Clone Emoji", emojis, ({ url, name }) => openExpressionModal(url, name)),
+        ...settings.store.stickerCopyAndOpen ? [
+            ...rowFor("vc-copy-sticker-link-from-message", "Copy Sticker Link", stickers, ({ url }) => {
+                if (copyToClipboard?.(url)) showToast?.("Link copied!", "success");
+            }),
+            ...rowFor("vc-open-sticker-link-from-message", "Open Sticker Link", stickers, ({ url }) => void openExternal?.(url)),
+        ] : [],
+    ];
+    if (rows.length) children.splice(-1, 0, rows);
+};
 
 const cleanups: (() => void)[] = [];
 
@@ -242,6 +259,10 @@ definePlugin({
     authors: [Devs.Ven, Devs.Nuckyz, Devs.scattagain, Devs.sadan],
     isVencord: true,
     settings,
+
+    contextMenus: {
+        "message": messageMenu,
+    },
 
     start() {
         registerMenus();

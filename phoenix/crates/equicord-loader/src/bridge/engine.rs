@@ -35,7 +35,8 @@ const TASK_LIMIT: Duration = Duration::from_secs(2);
 // How long past a time limit the jobs still queued keep being run. Each one is
 // interrupted at its next check, so this only has to outlast a long queue.
 const FLUSH_LIMIT: Duration = TASK_LIMIT;
-const MEMORY_LIMIT: usize = 256 << 20;
+// Every bundled plugin at once takes about 250 MB, and past the limit they all fail to read events.
+const MEMORY_LIMIT: usize = 1 << 30;
 const UPLOAD_CHUNK: u64 = 4 << 20;
 const STACK_LIMIT: usize = 1 << 20;
 // A plugin that keeps hitting the time limit is stopped.
@@ -1457,6 +1458,11 @@ impl Engine {
         })
     }
 
+    #[cfg(test)]
+    pub(super) fn memory_mb(&self) -> i64 {
+        self.runtime.memory_usage().malloc_size / (1 << 20)
+    }
+
     fn new_runtime(shared: &Rc<Shared>) -> Result<Runtime, String> {
         let runtime = Runtime::new().map_err(|err| err.to_string())?;
         runtime.set_memory_limit(MEMORY_LIMIT);
@@ -1700,6 +1706,7 @@ impl Engine {
             required: source.required,
             vencord: source.vencord,
             modified: source.modified,
+            normal_only: source.normal_only,
             enabled_by_default: source.enabled,
             userplugin: source.userplugin,
             settings: settings(&source.name, &defined),

@@ -17,6 +17,7 @@ const settings = definePluginSettings({
 
 definePlugin({
     name: "UnreadCountBadge",
+    normalOnly: true,
     description: "Shows unread message count badges on channels in the channel list",
     tags: ["Appearance", "Customisation", "Servers"],
     authors: [Devs.Joona],

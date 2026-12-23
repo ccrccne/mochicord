@@ -9,6 +9,7 @@ import { showNotification } from "@api/Notifications";
 import { RestAPI } from "@api/RestAPI";
 import { ChannelStore, GuildStore, UserStore, VoiceStateStore } from "@api/Stores";
 import { playAudio } from "@api/AudioPlayer";
+import { findChannel } from "@utils/channels";
 import { t } from "@utils/i18n";
 import { log } from "@utils/Logger";
 import { confirmAction, openModal } from "@utils/modal";
@@ -22,8 +23,6 @@ const STORE_KEY = "CallLog_v1";
 const ALIVE_KEY = "CallLog_alive";
 const PAGE = 60;
 const DAY = 86_400_000;
-const VOICE = 2;
-const STAGE = 13;
 
 type Range = "today" | "yesterday" | "week" | "all";
 const RANGES: [Range, string][] = [["today", "Today"], ["yesterday", "Yesterday"], ["week", "7 days"], ["all", "Everything"]];
@@ -34,6 +33,7 @@ const tracker = new Tracker();
 const states = new Map<string, VS>();
 const sounds = new Map<string, Promise<Map<string, { name: string; emoji?: string; }>>>();
 let guilds: string[] | null = null; // null until your servers are known
+let picked = false; // you added or removed a server yourself
 let notify = false;
 let lastAlive: number | null = null;
 let unseen = 0;
@@ -53,7 +53,7 @@ let shown: Ev[] = [];
 const myId = () => UserStore.getCurrentUser()?.id as string | undefined;
 const watched = (guildId: unknown): guildId is string => typeof guildId === "string" && !!guilds?.includes(guildId);
 
-const save = () => DataStore.set(STORE_KEY, { events: tracker.events, open: tracker.open, guilds, notify, lastAlive, unseen });
+const save = () => DataStore.set(STORE_KEY, { events: tracker.events, open: tracker.open, guilds, picked, notify, lastAlive, unseen });
 
 function changed() {
     saveTimer ??= setTimeout(() => {
@@ -79,12 +79,9 @@ const who = (guildId: string, userId: string, nick?: string | null): Who => ({
 function currentCalls(): Map<string, Call> {
     const now = new Map<string, Call>();
     for (const g of guilds ?? []) {
-        for (const channel of ChannelStore.getChannels(g)) {
-            if (channel.type !== VOICE && channel.type !== STAGE) continue;
-            for (const state of VoiceStateStore.getVoiceStatesForChannel(channel.id)) {
-                const u = state.user_id;
-                now.set(key(g, u), { g, u, c: channel.id, who: who(g, u), vs: stateOf(state) });
-            }
+        for (const state of VoiceStateStore.voiceStates(g)) {
+            const u = state.user_id;
+            now.set(key(g, u), { g, u, c: state.channel_id, who: who(g, u), vs: stateOf(state) });
         }
     }
     return now;
@@ -101,7 +98,8 @@ function sync() {
 
 function begin() {
     if (!loaded || !myId()) return;
-    guilds ??= GuildStore.getGuilds().filter(guild => guild.owner_id === myId()).map(guild => guild.id);
+    // Discord can send your servers without their owner at first, so an empty list is not kept as your choice.
+    if (!picked && !guilds?.length) guilds = GuildStore.getGuilds().filter(guild => guild.owner_id === myId()).map(guild => guild.id);
     ready = true;
     sync();
     // Noted every minute, to know how long Discord was closed.
@@ -120,6 +118,7 @@ function beginSoon() {
 function setGuilds(next: string[]) {
     const added = next.filter(id => !guilds?.includes(id));
     guilds = next;
+    picked = true;
     for (const id of Object.keys(tracker.open)) if (!watched(id.split(":")[0])) delete tracker.open[id];
     for (const [id, call] of currentCalls()) {
         states.set(id, call.vs);
@@ -131,7 +130,10 @@ function setGuilds(next: string[]) {
     changed();
 }
 
-const roomName = (id: string | undefined) => id && ChannelStore.getChannel(id)?.name || t("deleted channel");
+function roomName(id: string | undefined): string {
+    const channel = findChannel(id, changed);
+    return channel?.name || (channel === undefined ? t("a voice channel") : t("deleted channel"));
+}
 
 function added(events: Ev[]) {
     if (!events.length) return;
@@ -262,7 +264,7 @@ function eventRow(event: Ev, index: number): Equicord.UiNode {
 function live(): Equicord.UiNode {
     const rooms = new Map<string, [string, Call][]>();
     for (const entry of currentCalls()) rooms.set(entry[1].c, [...rooms.get(entry[1].c) ?? [], entry]);
-    if (!rooms.size) return { type: "card", padding: 10, children: [muted(t("Nobody is in a call now."), 13)] };
+    if (!rooms.size) return { type: "card", padding: 10, children: [muted(guilds?.length ? t("Nobody is in a call now.") : t("Add a server to start noting its calls."), 13)] };
     return {
         type: "card", padding: 10, gap: 6,
         children: [...rooms].flatMap(([room, calls]): Equicord.UiNode[] => [
@@ -484,6 +486,7 @@ definePlugin({
         tracker.events = saved?.events ?? [];
         tracker.open = saved?.open ?? {};
         guilds = saved?.guilds ?? null;
+        picked = saved?.picked ?? false;
         notify = saved?.notify ?? false;
         lastAlive = Math.max(saved?.lastAlive ?? 0, await DataStore.get<number>(ALIVE_KEY) ?? 0) || null;
         unseen = saved?.unseen ?? 0;

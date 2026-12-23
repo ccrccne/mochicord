@@ -44,6 +44,8 @@ pub struct Plugin {
     pub required: bool,
     pub vencord: bool,
     pub modified: bool,
+    /// Works in the normal Discord, and has nothing to change in Phoenix yet.
+    pub normal_only: bool,
     pub enabled_by_default: bool,
     pub userplugin: bool,
     pub header_bar_button: Option<HeaderBarButtonData>,
@@ -62,6 +64,7 @@ impl Plugin {
         required: false,
         vencord: false,
         modified: false,
+        normal_only: false,
         enabled_by_default: false,
         userplugin: false,
         settings: &[],

@@ -55,6 +55,7 @@ const settings = definePluginSettings({
 
 definePlugin({
     name: "ChannelBadges",
+    normalOnly: true,
     description: "Adds badges to channels based on their type",
     tags: ["Appearance", "Customisation", "Servers"],
     authors: [Devs.creations, Devs.thororen],

@@ -5,6 +5,7 @@ import { RestAPI } from "@api/RestAPI";
 import { definePluginSettings } from "@api/Settings";
 import { MessageStore } from "@api/Stores";
 import { Devs } from "@utils/constants";
+import { t } from "@utils/i18n";
 import { openModal } from "@utils/modal";
 import { showToast } from "@utils/native";
 import definePlugin, { OptionType } from "@utils/types";
@@ -14,18 +15,37 @@ import { getContextMessage } from "../viewRaw/messageContext";
 const BUTTON_ID = "translate";
 const ICON = "icons/Language.svg";
 
-function languageOptions(source: boolean) {
+/** Stands for the language Discord is shown in, whichever that is when the message is translated. */
+const DISCORD_LANGUAGE = "discord";
+
+function targetLanguage(chosen: string): string {
+    if (chosen !== DISCORD_LANGUAGE) return chosen;
     const provider = settings.store.service;
     const languages = provider === "kagi" ? KagiLanguages : provider === "google" ? GoogleLanguages : DeeplLanguages;
-    return Object.entries(languages)
+    const locale = (equicord.native.locale?.() ?? "en").toLowerCase();
+    const codes = Object.keys(languages);
+    const wanted = [locale, locale.split("-")[0], ...provider.startsWith("deepl") && locale.startsWith("en") ? ["en-us"] : []];
+    for (const want of wanted) {
+        const code = codes.find(known => known.toLowerCase() === want);
+        if (code) return code;
+    }
+    return codes.find(known => known.toLowerCase().startsWith(wanted[1] + "-")) ?? "en";
+}
+
+function languageOptions(source: boolean, received = false) {
+    const provider = settings.store.service;
+    const languages = provider === "kagi" ? KagiLanguages : provider === "google" ? GoogleLanguages : DeeplLanguages;
+    const own = received && !source ? [{ label: "Discord's language", value: DISCORD_LANGUAGE }] : [];
+    return own.concat(Object.entries(languages)
         .filter(([value]) => source || (value !== "auto" && value !== ""))
-        .map(([value, label]) => ({ label, value }));
+        .map(([value, label]) => ({ label, value })));
 }
 
 function resetLanguageDefaults() {
     const deepL = settings.store.service.startsWith("deepl");
     settings.store.receivedInput = settings.store.sentInput = deepL ? "" : "auto";
-    settings.store.receivedOutput = settings.store.sentOutput = deepL ? "en-us" : "en";
+    settings.store.receivedOutput = DISCORD_LANGUAGE;
+    settings.store.sentOutput = deepL ? "en-us" : "en";
 }
 
 interface TranslationResult {
@@ -167,7 +187,7 @@ const settings = definePluginSettings({
     receivedOutput: {
         type: OptionType.STRING,
         description: "Language incoming messages are translated to",
-        default: "en",
+        default: DISCORD_LANGUAGE,
         hidden: true,
     },
     sentInput: {
@@ -236,8 +256,8 @@ function openTranslateModal() {
         gap: 12,
         children: [
             ...keys.flatMap((key): Equicord.UiNode[] => [
-                { type: "text", text: settings.def[key].description, weight: 600 },
-                { type: "select", id: `tr-${key}`, value: settings.store[key], options: languageOptions(key.endsWith("Input")), grow: true, action: key },
+                { type: "text", text: t(settings.def[key].description), weight: 600 },
+                { type: "select", id: `tr-${key}`, value: settings.store[key], options: languageOptions(key.endsWith("Input"), key === "receivedOutput"), grow: true, action: key },
             ]),
             { type: "divider" },
             { type: "switch", id: "tr-auto", label: "Auto Translate", description: settings.def.autoTranslate.description, value: settings.store.autoTranslate, action: "autoTranslate" },
@@ -279,7 +299,7 @@ function setAutoTranslate(active: boolean) {
             ],
         });
         const modal = openModal({
-            title: "Equicord Auto-Translate Enabled",
+            title: "Mochicord Auto-Translate Enabled",
             size: "md",
             body: body(),
             footer: [
@@ -329,7 +349,7 @@ async function translateMessage(event: Equicord.UiClickEvent) {
         if (!message) return;
         const text = getMessageContent(message);
         if (!text?.trim()) return;
-        const result = await translateTextWithMeta(text, settings.store.receivedInput, settings.store.receivedOutput);
+        const result = await translateTextWithMeta(text, settings.store.receivedInput, targetLanguage(settings.store.receivedOutput));
         if (!running) return;
         const existing = translationAccessories.get(messageId);
         if (existing) {
@@ -347,7 +367,7 @@ async function translateMessage(event: Equicord.UiClickEvent) {
             `translation-${messageId}`,
             {
                 icon: ICON,
-                label: `Translated from ${result.sourceLanguage}`,
+                label: t("Translated from {}", t(result.sourceLanguage)),
                 text: result.text,
                 tooltip: "Click to dismiss translation",
                 onClick() {

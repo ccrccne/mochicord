@@ -98,12 +98,7 @@ definePlugin({
         flaggedWords = [];
     },
 
-    gatewayBefore: {
-        MESSAGE_CREATE(data: Record<string, any>) {
-            return maskTriggeredMessage(data);
-        },
-        MESSAGE_UPDATE(data: Record<string, any>) {
-            return maskTriggeredMessage(data);
-        },
+    rewriteMessage(message) {
+        return maskTriggeredMessage(message);
     },
 });

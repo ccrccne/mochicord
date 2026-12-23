@@ -15,7 +15,7 @@ import definePlugin from "@utils/types";
 import { type Change, createTracker, fromRaw } from "./tracker";
 
 const STORE_KEY = "NameHistory_v1";
-const SAVE_EVERY = 15_000;
+const SAVE_EVERY = 60_000;
 
 let loaded = false;
 let saveTimer: number | undefined;
@@ -55,9 +55,12 @@ function ready(data: Record<string, any>) {
     });
 }
 
-function known() {
+async function known() {
     for (const guild of GuildStore.getGuilds()) {
         for (const one of guild.members ?? []) member(guild.id, one);
+        // Lets the other plugins work between two servers.
+        await new Promise(resolve => setTimeout(resolve, 0));
+        if (!loaded) return;
     }
     for (const relation of RelationshipStore.getFriends()) person(relation.user ?? UserStore.getUser(relation.id));
 }
@@ -152,7 +155,7 @@ definePlugin({
         tracker.setData(await DataStore.get(STORE_KEY) ?? {});
         loaded = true;
         for (const run of waiting.splice(0)) run();
-        known();
+        void known();
     },
 
     stop() {

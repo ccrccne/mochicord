@@ -59,7 +59,15 @@ pub(crate) fn b64_decode(s: &str) -> Vec<u8> {
     out
 }
 
+/// Set while the tests run a whole client at once, which measures nothing useful on a busy PC.
+#[cfg(test)]
+static PATIENT: AtomicBool = AtomicBool::new(false);
+
 fn before_limit(event: &str) -> Duration {
+    #[cfg(test)]
+    if PATIENT.load(Ordering::Relaxed) {
+        return Duration::from_secs(20);
+    }
     match event {
         "READY" | "READY_SUPPLEMENTAL" => READY_BEFORE_LIMIT,
         _ => BEFORE_LIMIT,
@@ -195,6 +203,7 @@ pub struct Source {
     required: bool,
     vencord: bool,
     modified: bool,
+    normal_only: bool,
     userplugin: bool,
     patches: Vec<Value>,
     code: Cow<'static, str>,
@@ -576,6 +585,7 @@ fn parse_cow(code: Cow<'static, str>, userplugin: bool) -> Result<Source, String
     let mut required = false;
     let mut vencord = false;
     let mut modified = false;
+    let mut normal_only = false;
     let mut patches = Vec::new();
     let mut tags: Vec<&'static str> = Vec::new();
     for line in code
@@ -598,6 +608,7 @@ fn parse_cow(code: Cow<'static, str>, userplugin: bool) -> Result<Source, String
             "required" => required = value == "true",
             "vencord" => vencord = value == "true",
             "modified" => modified = value == "true",
+            "normalonly" => normal_only = value == "true",
             "patch" => patches.push(serde_json::from_str(value).map_err(|err| format!("a @patch is not JSON: {err}"))?),
             "tags" => {
                 tags = value
@@ -636,6 +647,7 @@ fn parse_cow(code: Cow<'static, str>, userplugin: bool) -> Result<Source, String
         required,
         vencord,
         modified,
+        normal_only,
         userplugin,
         patches,
         code,

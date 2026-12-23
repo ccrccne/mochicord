@@ -57,6 +57,7 @@ function updateStyles(): void {
 
 definePlugin({
     name: "WigglyText",
+    normalOnly: true,
     description: "Adds a new markdown formatting that makes text wiggly.",
     tags: ["Appearance", "Customisation", "Fun"],
     authors: [EquicordDevs.nexpid],

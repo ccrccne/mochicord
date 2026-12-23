@@ -3,6 +3,7 @@ import definePlugin from "@utils/types";
 
 definePlugin({
     name: "DragFavoriteEmotes",
+    normalOnly: true,
     description: "Adds the ability to change the order of your favorite emotes",
     tags: ["Customisation", "Chat", "Emotes"],
     authors: [EquicordDevs.PWall],

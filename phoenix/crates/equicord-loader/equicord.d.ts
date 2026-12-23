@@ -32,6 +32,8 @@ declare namespace Equicord {
         required?: boolean;
         isVencord?: boolean;
         isModified?: boolean;
+        /** Phoenix has nothing this plugin could change yet. Its card says so. */
+        normalOnly?: boolean;
         /** Read at build time and applied by Rust before Phoenix runs, so they can't be computed at runtime. */
         patches?: Patch[];
     }
@@ -351,9 +353,11 @@ declare namespace Equicord {
          * included, starts or stops speaking.
          * "equicord:draft-change" is sent with { channelId: string, draft: string } when a chat input's text changes.
          * "equicord:channel-select" is sent with { channelId: string, guildId: string | null } when Phoenix opens a channel.
+         * "equicord:message-shown" is sent with { channelId: string, messageId: string } the first time a message is drawn.
          * "equicord:messages-loaded" is sent with { channelId: string } when a page of a channel's history lands. */
         gateway?: Record<string, Listener>;
-        /** Runs before Discord sees the event. Keep it fast, it holds the event for at most 100 ms. */
+        /** Runs before Discord sees the event. Keep it fast, it holds the event for at most 100 ms.
+         * "equicord:open-url" is asked with { url: string } before Phoenix opens a link outside. Return false to stop it. */
         gatewayBefore?: Record<string, Interceptor>;
         /** Outbound gateway observers keyed by opcode name/number (e.g. "PRESENCE_UPDATE", "VOICE_STATE_UPDATE", "IDENTIFY", "*"). */
         gatewaySend?: Record<string, (data: any, frame: OutboundGatewayFrame) => void>;
@@ -364,6 +368,10 @@ declare namespace Equicord {
         audioProcessor?: Equicord.AudioProcessor;
         /** Runs before a message edit is saved. Change message.content to rewrite it, return { cancel: true } to stop it. */
         onBeforeMessageEdit?(channelId: string, messageId: string, message: Equicord.EditedMessage): void | Equicord.Cancel | Promise<void | Equicord.Cancel>;
+        /** Runs for each message before you read it: new ones, edited ones and those already in the channel. Return the
+         * changed message to replace it, false to hide it, nothing to leave it alone. Answer at once. When the plugin stops,
+         * the messages on screen go back to what they were. */
+        rewriteMessage?(message: Record<string, any>): Record<string, any> | false | void;
         /** Runs on a left click on a message row. */
         onMessageClick?(message: Record<string, any>, channel: Record<string, any>, event: Equicord.MessageClickEvent): void;
         /** Renders an accessory for each message. Return null to skip that message. */
@@ -557,6 +565,10 @@ declare namespace Equicord {
         readonly metaKey: boolean;
         preventDefault(): void;
         stopPropagation(): void;
+        /** Starts a reply to the message in the composer. Call it before the handler returns. */
+        reply(): void;
+        /** Starts editing the message. Call it before the handler returns. */
+        edit(): void;
     }
 
     /** A cancelled send stays in the chat as a failed message. */
@@ -816,6 +828,8 @@ declare namespace Equicord {
         copyToClipboard?(text: string): boolean;
         /** The text in Mochicord's language, or as it is when es.tsv does not have it. */
         translate?(text: string): string;
+        /** The language Discord is shown in, such as "es-419". */
+        locale?(): string;
         readClipboard?(): string;
         toggleDevTools?(): boolean;
         resolveTimeZone?(zone?: string, ms?: number): {
@@ -1489,6 +1503,8 @@ declare const equicord: {
         /** @deprecated Use chatBox. */
         readonly chatButtons: Equicord.UiSlotRegistry;
         readonly userArea: Equicord.UiSlotRegistry;
+        /** A short `label` beside "Voice Connected". */
+        readonly voicePanel: Equicord.UiSlotRegistry;
         readonly overlay: {
             viewport(): { width: number; height: number; x: number; y: number } | null;
             draw(items: Equicord.OverlayItem[]): boolean;
@@ -1555,9 +1571,15 @@ declare const equicord: {
         status(): { status: string; activities: any[]; };
         user(id: string): Record<string, any> | undefined;
         guild(id: string): Record<string, any> | undefined;
+        /** Every server. Its roles, emojis, stickers, members and channel ids are read when a plugin looks at them. */
         guilds(): Record<string, any>[];
         channel(id: string): Record<string, any> | undefined;
+        /** Every channel, or those of a server. Reading them all is slow: ask for a server, or use `privateChannels`. */
         channels(guildId?: string): Record<string, any>[];
+        /** The ids of the channels of a server that someone may not view, without the text channels whose name Discord hides unless `nameless`. */
+        viewDeniedChannels(guildId: string, nameless?: boolean): string[];
+        /** The direct messages and group chats. */
+        privateChannels(): Record<string, any>[];
         cachedDmSummaries(): { channel_id: string; id: string; authorId: string; hasQuestion: boolean; isBot: boolean; group: boolean; }[];
         /** Snapshot unread message channels, or recheck an earlier batch before sending it. */
         unreadChannels(batch?: readonly Equicord.ChannelAck[]): Equicord.ChannelAck[];
@@ -1568,6 +1590,8 @@ declare const equicord: {
         friends(): Record<string, any>[];
         blocked(): Record<string, any>[];
         voiceState(userId: string): Record<string, any> | undefined;
+        /** Everyone who is in a call, or only in those of a server. */
+        voiceStates(guildId?: string): Record<string, any>[];
         voiceChannelUsers(channelId: string): Record<string, any>[];
         presence(userId: string): Record<string, any> | undefined;
         messages(channelId: string, limit?: number): Record<string, any>[];
@@ -1653,7 +1677,7 @@ declare const equicord: {
         ): () => void;
         /** Queues an outgoing Discord Gateway frame `{"op": op, "d": d}` to send on the live session. */
         send(op: number, d?: any): void;
-        /** Feeds an event to Phoenix as if the gateway sent it: MESSAGE_CREATE, MESSAGE_UPDATE, MESSAGE_DELETE,
+        /** Feeds an event to Phoenix as if the gateway sent it: CHANNEL_UPDATE, MESSAGE_CREATE, MESSAGE_UPDATE, MESSAGE_DELETE,
          * MESSAGE_DELETE_BULK, MESSAGE_REACTION_ADD, MESSAGE_REACTION_REMOVE, TYPING_START or PRESENCE_UPDATE. */
         dispatch(event: string, data: Record<string, any>): void;
     };
@@ -1698,6 +1722,8 @@ declare const equicord: {
         /** Delivers an ephemeral local bot/system message in the channel (currently routed via toast). */
         /** Shows a message only this client sees. A title is put in bold above the content. */
         sendBotMessage(channelId: string, message: string | Record<string, any>): Record<string, any>;
+        /** Asks rewriteMessage again about the messages on screen, for when a setting changed what it answers. */
+        refreshRewrites(): void;
         /** Patches a cached message in shared stores and notifies local MESSAGE_UPDATE listeners. */
         updateMessage(channelId: string, messageId: string, patch?: Record<string, any>): boolean;
     };

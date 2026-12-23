@@ -37,6 +37,7 @@ const settings = definePluginSettings({
 
 definePlugin({
     name: "CustomStatusTimeouts",
+    normalOnly: true,
     description: "Adds configurable timeout presets to the status (presence) menu.",
     tags: ["Activity", "Utility"],
     authors: [EquicordDevs.Kiri, Devs.thororen],

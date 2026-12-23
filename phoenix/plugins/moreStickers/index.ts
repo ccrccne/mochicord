@@ -1,8 +1,15 @@
+import { addChatBarButton } from "@api/ChatButtons";
 import * as DataStore from "@api/DataStore";
 import { pickFiles, saveJson } from "@api/Files";
 import { definePluginSettings } from "@api/Settings";
+import { SelectedChannelStore } from "@api/Stores";
 import { Devs, EquicordDevs } from "@utils/constants";
+import { insertTextIntoChatInputBox } from "@utils/discord";
+import { t } from "@utils/i18n";
+import { log } from "@utils/Logger";
+import { openModal } from "@utils/modal";
 import { openExternal, showToast } from "@utils/native";
+import { sendPicture } from "@utils/pictures";
 import definePlugin, { OptionType } from "@utils/types";
 
 type Sticker = {
@@ -363,6 +370,81 @@ const settings = definePluginSettings({
     },
 });
 
+const COLUMNS = 6;
+const MAX_SHOWN = 120;
+let picker: Equicord.CustomModalHandle | undefined;
+let openPack: StickerPack | undefined;
+let removeButton: (() => void) | undefined;
+
+function pickerBody(): Equicord.UiNode {
+    if (!stickerPackMetas.length) {
+        return { type: "text", text: t("You have no sticker packs. Add one in this plugin's settings, with a link from the LINE store."), color: "muted" };
+    }
+    const stickers = openPack?.stickers.slice(0, MAX_SHOWN) ?? [];
+    const rows: Equicord.UiNode[] = [];
+    for (let i = 0; i < stickers.length; i += COLUMNS) {
+        rows.push({
+            type: "row", gap: 8,
+            children: stickers.slice(i, i + COLUMNS).map((sticker, column) => ({
+                type: "stack" as const, padding: 6, radius: 8, hover: true, action: `send:${i + column}`,
+                children: [{ type: "image" as const, src: sticker.image, size: 72 }],
+            })),
+        });
+    }
+    return {
+        type: "stack", gap: 12,
+        children: [
+            {
+                type: "select", id: "pack", value: openPack?.id ?? "", grow: true, action: "pack",
+                options: stickerPackMetas.map(({ id, title }) => ({ label: title, value: id })),
+            },
+            { type: "scroll", id: "stickers", height: 400, gap: 8, children: rows },
+        ],
+    };
+}
+
+async function showPack(id: string) {
+    openPack = await DataStore.get<StickerPack>(id);
+    picker?.update({ body: pickerBody() });
+}
+
+async function sendSticker(channelId: string, sticker: Sticker) {
+    if (settings.store.promptToUpload) return insertTextIntoChatInputBox(sticker.image);
+    try {
+        const answer = await fetch(sticker.image);
+        if (!answer.ok) throw new Error(`The sticker answered ${answer.status}`);
+        const bytes = await answer.bytes();
+        const gif = bytes[0] === 0x47 && bytes[1] === 0x49;
+        await sendPicture(channelId, gif ? "sticker.gif" : "sticker.png", bytes, gif ? "image/gif" : "image/png");
+    } catch (error) {
+        log.error("The sticker was not sent:", error);
+        showToast?.(t("The sticker could not be sent here."), "danger");
+    }
+}
+
+function openPicker() {
+    const channelId = SelectedChannelStore.getChannelId();
+    picker?.close();
+    openPack = undefined;
+    const opened = openModal({
+        title: t("Stickers"),
+        size: "lg",
+        body: pickerBody(),
+        onAction(action, value) {
+            if (action === "pack" && value) return void showPack(value);
+            const sticker = openPack?.stickers[Number(action.split(":")[1])];
+            if (!action.startsWith("send:") || !sticker || !channelId) return;
+            opened.close();
+            void sendSticker(channelId, sticker);
+        },
+        onClose() {
+            if (picker === opened) picker = undefined;
+        },
+    });
+    picker = opened;
+    if (stickerPackMetas.length) void showPack(stickerPackMetas[0].id);
+}
+
 definePlugin({
     name: "MoreStickers",
     description: "Adds sticker packs from other social media platforms. (e.g. LINE)",
@@ -371,6 +453,19 @@ definePlugin({
     settings,
 
     async start() {
+        removeButton = addChatBarButton("more-stickers", {
+            icon: "icons/Sticker.svg",
+            tooltip: t("Stickers"),
+            onClick: openPicker,
+        });
         await refreshStickerPackMetas();
+    },
+
+    stop() {
+        removeButton?.();
+        removeButton = undefined;
+        picker?.close();
+        picker = undefined;
+        openPack = undefined;
     },
 });

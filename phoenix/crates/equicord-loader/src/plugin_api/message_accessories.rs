@@ -194,6 +194,8 @@ fn render<T>(
         );
     }
 
+    #[cfg(all(windows, target_arch = "x86_64", not(test)))]
+    crate::components::gpui::Gpui::drew_rows(crate::components::gpui::Gpui::main_window() as *mut std::ffi::c_void);
     let row_id = (slot, channel, message);
     let mut guard = CACHE.lock().unwrap_or_else(|error| error.into_inner());
     let cache = guard.get_or_insert_default();

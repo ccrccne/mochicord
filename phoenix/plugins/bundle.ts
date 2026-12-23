@@ -1,4 +1,4 @@
-import { build } from "esbuild";
+import { build, type Plugin } from "esbuild";
 import { existsSync } from "fs";
 import { mkdir, readFile, readdir, rm, writeFile } from "fs/promises";
 import { join } from "path";
@@ -39,6 +39,17 @@ function metadata(dir: string, code: string): Equicord.Manifest {
     return found;
 }
 
+// Text written in a plugin is Mochicord's own and follows its language. Text a plugin puts together may be a person's.
+const ownText: Plugin = {
+    name: "own-text",
+    setup({ onLoad }) {
+        onLoad({ filter: /plugins[\\/][^\\/]+[\\/][^\\/]+\.ts$/ }, async ({ path }) => ({
+            contents: (await readFile(path, "utf8")).replace(/type: "text", (?=text: "(?:[^"\\]|\\.)*"[,\s}])/g, 'type: "text", own: true, '),
+            loader: "ts",
+        }));
+    },
+};
+
 // Nothing in dist/plugins is touched until every plugin has bundled.
 const bundles = await Promise.all(names.map(async dir => {
     const result = await build({
@@ -49,6 +60,7 @@ const bundles = await Promise.all(names.map(async dir => {
         target: "es2023",
         charset: "utf8",
         logLevel: "warning",
+        plugins: [ownText],
     });
     const code = result.outputFiles[0].text;
     const plugin = metadata(dir, code);
@@ -62,6 +74,7 @@ const bundles = await Promise.all(names.map(async dir => {
         ...plugin.required ? [["required", true]] : [],
         ...plugin.isVencord ? [["vencord", true]] : [],
         ...plugin.isModified ? [["modified", true]] : [],
+        ...plugin.normalOnly ? [["normalonly", true]] : [],
         ...(plugin.patches ?? []).map(patch => ["patch", JSON.stringify(patch)]),
     ];
     return [`${dir}.js`, header.map(([field, value]) => `// @${field} ${value}\n`).join("") + code];

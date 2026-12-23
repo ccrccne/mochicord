@@ -85,6 +85,7 @@ function roleIconFor(roleId: string, guildId?: string): { name: string; url: str
 
 definePlugin({
     name: "MentionAvatars",
+    normalOnly: true,
     description: "Shows user avatars and role icons inside mentions",
     tags: ["Appearance", "Customisation"],
     authors: [Devs.Ven, Devs.SerStars],

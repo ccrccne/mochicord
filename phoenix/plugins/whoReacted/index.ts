@@ -2,7 +2,7 @@ import { addMessageAccessory, removeMessageAccessory } from "@api/MessageAccesso
 import { updateMessage } from "@api/MessageUpdater";
 import { RestAPI } from "@api/RestAPI";
 import { definePluginSettings } from "@api/Settings";
-import { ChannelStore, PermissionStore } from "@api/Stores";
+import { ChannelStore, PermissionStore, UserStore } from "@api/Stores";
 import { Devs, PermissionsBits } from "@utils/constants";
 import definePlugin, { OptionType } from "@utils/types";
 
@@ -42,7 +42,13 @@ const MAX_MESSAGES = 300;
 
 /** What changed after the message was loaded, by message. */
 const live = new Map<string, Reaction[]>();
-const people = new Map<string, Map<string, string[]>>();
+interface Person {
+    id: string;
+    username?: string;
+    avatar?: string | null;
+}
+
+const people = new Map<string, Map<string, Person[]>>();
 const waiting = new Set<string>();
 let queue = Promise.resolve();
 let active = false;
@@ -64,9 +70,9 @@ function fetchPeople(channelId: string, messageId: string, emoji: Reaction["emoj
     queue = queue.then(async () => {
         if (!active) return;
         try {
-            const { body } = await RestAPI.get<{ id: string; }[]>(`/channels/${channelId}/messages/${messageId}/reactions/${encodeURIComponent(key)}?limit=${SHOWN}&type=0`);
+            const { body } = await RestAPI.get<Person[]>(`/channels/${channelId}/messages/${messageId}/reactions/${encodeURIComponent(key)}?limit=${SHOWN}&type=0`);
             if (!people.has(messageId)) people.set(messageId, new Map());
-            people.get(messageId)!.set(key, body.map(user => user.id));
+            people.get(messageId)!.set(key, body.map(({ id, username, avatar }) => ({ id, username, avatar })));
             forget();
             updateMessage(channelId, messageId);
         } catch {
@@ -78,6 +84,17 @@ function fetchPeople(channelId: string, messageId: string, emoji: Reaction["emoj
     });
 }
 
+const personOf = (id: string): Person => {
+    const user = UserStore.getUser(id);
+    return { id, username: user?.username, avatar: user?.avatar };
+};
+
+function avatarUrl({ id, avatar }: Person) {
+    return avatar
+        ? `https://cdn.discordapp.com/avatars/${id}/${avatar}.png?size=32`
+        : `https://cdn.discordapp.com/embed/avatars/${Number((BigInt(id) >> 22n) % 6n)}.png`;
+}
+
 function change(data: Record<string, any>, by: 1 | -1) {
     const { channel_id: channelId, message_id: messageId, user_id: userId, emoji } = data;
     const known = people.get(messageId);
@@ -87,8 +104,8 @@ function change(data: Record<string, any>, by: 1 | -1) {
     const reaction = reactions?.find(r => keyOf(r.emoji) === key);
     if (reaction) reaction.count += by;
     else if (by > 0) reactions?.push({ emoji, count: 1 });
-    const users = (known.get(key) ?? []).filter(id => id !== userId);
-    known.set(key, by > 0 ? [...users, userId].slice(0, SHOWN) : users);
+    const users = (known.get(key) ?? []).filter(user => user.id !== userId);
+    known.set(key, by > 0 ? [...users, personOf(userId)].slice(0, SHOWN) : users);
     updateMessage(channelId, messageId);
 }
 
@@ -136,7 +153,7 @@ definePlugin({
                     emoji.id
                         ? { type: "image", src: `https://cdn.discordapp.com/emojis/${emoji.id}.png?size=32`, size: 14 }
                         : { type: "text", text: emoji.name, size: 12 },
-                    ...users.map((userId): Equicord.UiNode => ({ type: "avatar", userId, size: 16 })),
+                    ...users.map((user): Equicord.UiNode => ({ type: "image", src: avatarUrl(user), size: 16, radius: 8 })),
                 ];
                 if (count > users.length) children.push({ type: "text", text: `+${count - users.length}`, size: 12, color: "muted" });
                 rows.push({ type: "row", gap: 3, align: "center", children });

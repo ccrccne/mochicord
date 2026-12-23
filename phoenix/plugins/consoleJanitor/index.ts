@@ -80,6 +80,7 @@ const settings = definePluginSettings({
 
 definePlugin({
     name: "ConsoleJanitor",
+    normalOnly: true,
     description: "Disables annoying console messages/errors",
     tags: ["Developers", "Console", "Utility"],
     authors: [Devs.Nuckyz, Devs.sadan],

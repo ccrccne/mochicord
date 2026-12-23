@@ -209,6 +209,7 @@ const guildContextPatch: NavContextMenuPatchCallback = (children, { guildId }) =
 
 definePlugin({
     name: "WhitelistedEmojis",
+    normalOnly: true,
     description: "Adds the ability to disable all message emojis except for a whitelisted set.",
     authors: [Devs.creations],
     tags: ["Chat", "Emotes"],

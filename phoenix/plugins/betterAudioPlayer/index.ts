@@ -107,6 +107,7 @@ let removeStyle: (() => void) | null = null;
 
 definePlugin({
     name: "BetterAudioPlayer",
+    normalOnly: true,
     description: "Adds a spectrograph and oscilloscope visualizer to audio attachment players.",
     tags: ["Appearance", "Media", "Voice"],
     authors: [Devs.creations],

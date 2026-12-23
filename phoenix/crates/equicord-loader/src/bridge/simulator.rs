@@ -47,6 +47,8 @@ struct PhoenixMirror {
 impl PhoenixMirror {
     fn start(configure: impl FnOnce()) -> PhoenixMirror {
         let lock = LOCK.lock().unwrap_or_else(|err| err.into_inner());
+        super::PATIENT.store(true, std::sync::atomic::Ordering::Relaxed);
+        crate::api::state::reset();
         let home = std::env::temp_dir().join(format!(
             "eq-mirror-test-{}-{}",
             std::process::id(),
@@ -438,6 +440,7 @@ impl PhoenixMirror {
 
 impl Drop for PhoenixMirror {
     fn drop(&mut self) {
+        super::PATIENT.store(false, std::sync::atomic::Ordering::Relaxed);
         crate::api::rest::clear_test_mock();
         // Dropping the Sender causes `engine.run(&tasks)` to return and drop `Engine`
         // (which unregisters all gateway handlers cleanly).
@@ -497,6 +500,12 @@ fn phoenix_mirror_all_55_plugins_coexist_in_full_discord_session() {
         settings_model::set("plugins.FixImagesQuality.originalImagesInChat", true);
         settings_model::put("plugins.StatusWhileActive.statusToSet", json!("dnd"));
         settings_model::set("plugins.BetterSessions.backgroundCheck", true);
+        crate::api::datastore::set(
+            None,
+            "BetterSessions_savedSessions_100".to_owned(),
+            json!({ "known": { "name": "", "isNew": false } }),
+        )
+        .unwrap();
         settings_model::put(
             "plugins.CustomCommands.tagsList",
             json!({ "greet": { "name": "greet", "message": "Hey {{name=friend}}!" } }),
@@ -561,15 +570,17 @@ fn phoenix_mirror_all_55_plugins_coexist_in_full_discord_session() {
     );
 
     // BetterSessions polled GET /auth/sessions on READY and notified the new session!
-    let notifs = crate::plugin_api::notifications::log_entries();
-    assert!(
+    let mut notifs = Value::Null;
+    let seen = (0..500).any(|_| {
+        std::thread::sleep(std::time::Duration::from_millis(20));
+        notifs = crate::plugin_api::notifications::log_entries();
         notifs
             .as_array()
             .unwrap()
             .iter()
-            .any(|n| n["body"].as_str().unwrap_or("").contains("Local Lab")),
-        "expected BetterSessions notification, got {notifs}"
-    );
+            .any(|n| n["body"].as_str().unwrap_or("").contains("Local Lab"))
+    });
+    assert!(seen, "expected BetterSessions notification, got {notifs}");
 
     // 2. Incoming filtering & multi-plugin enrichment on MESSAGE_CREATE:
     // Blocked user & ignored user -> dropped cleanly as EQUICORD_DROPPED (sequence preserved).

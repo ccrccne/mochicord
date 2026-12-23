@@ -20,6 +20,7 @@ use crate::api::SharedString;
 use crate::api::gateway::{self, Verdict};
 use crate::bridge;
 use crate::components::gpui;
+use crate::i18n::native;
 #[cfg(target_arch = "aarch64")]
 use crate::log;
 use crate::plugin_api::extensions;
@@ -347,7 +348,8 @@ fn js_patch_menu(
             if is_separator(entry) {
                 groups.push(Vec::new());
             } else if let Some(group) = groups.last_mut() {
-                group.push(json!({ "id": child.id, "label": child.label, "native": index }));
+                let label = child.label.as_deref().map(native::in_english);
+                group.push(json!({ "id": child.id, "label": label, "native": index }));
             }
         }
         let mut navs = vec![target];
@@ -415,9 +417,12 @@ fn js_patch_menu(
                     _ => None,
                 };
                 if let Some(item) = item
-                    && let Some(text) = row["label"].as_str().filter(|text| {
-                        !text.is_empty() && (Some(*text) != children[at].label.as_deref() || row["color"].is_string())
-                    })
+                    && let shown = children[at].label.as_deref()
+                    // Plugins get the English of the row, which is not a new text for it.
+                    && let Some(text) = row["label"]
+                        .as_str()
+                        .map(|text| shown.filter(|shown| native::in_english(shown) == text).unwrap_or(text))
+                        .filter(|text| !text.is_empty() && (Some(*text) != shown || row["color"].is_string()))
                 {
                     // SAFETY: the label is a SharedString the row owns. Phoenix frees the new one with the row. The
                     // old one gives up its count unless it is the last, which is leaked as there is no free here.
@@ -718,7 +723,7 @@ fn classify_menu(labels: &[String]) -> Option<&'static str> {
     if labels.is_empty() {
         return None;
     }
-    let has = |needle: &str| labels.iter().any(|l| l.eq_ignore_ascii_case(needle));
+    let has = |needle: &str| labels.iter().any(|l| native::is(l, needle));
     let has_sub = |needle: &str| {
         let n = needle.to_ascii_lowercase();
         labels.iter().any(|l| l.to_ascii_lowercase().contains(&n))
@@ -776,6 +781,16 @@ fn classify_menu(labels: &[String]) -> Option<&'static str> {
     }
     if has("Join Thread") || has("Leave Thread") || has("Edit Thread") || has("Delete Thread") {
         return Some("thread-context");
+    }
+    // Before the channels: the menu of a server you do not run has no "Server Settings".
+    if has("Copy Server ID")
+        || has("Leave Server")
+        || has("Mute Server")
+        || has("Unmute Server")
+        || has("Edit Server Profile")
+        || has("Edit Per-server Profile")
+    {
+        return Some("guild-context");
     }
     if has("Copy Channel ID")
         || has("Mute Channel")
@@ -1504,7 +1519,7 @@ fn find_entry_index_by_labels(entries: &[MenuEntry], needles: &[&str], last: boo
         let Some(label) = (unsafe { read_shared_string(ptr.add(off + ITEM_LABEL_OFFSET)) }) else {
             continue;
         };
-        if needles.iter().any(|n| label.eq_ignore_ascii_case(n)) {
+        if needles.iter().any(|n| native::is(&label, n)) {
             if !last {
                 return Some(i);
             }
@@ -1567,7 +1582,7 @@ fn harvest_native_styles(entries: &[MenuEntry]) {
             continue;
         };
         if need_clock
-            && label.eq_ignore_ascii_case("Create Reminder")
+            && native::is(&label, "Create Reminder")
             && unsafe { ptr.add(off).cast::<u64>().read_unaligned() } == ITEM_ICON_NAME_TAG
         {
             let icon = unsafe { ptr.add(off + ITEM_LEADING_ICON_OFFSET).cast::<u16>().read_unaligned() };
@@ -1579,21 +1594,21 @@ fn harvest_native_styles(entries: &[MenuEntry]) {
             let mut tail = [0u8; 16];
             tail.copy_from_slice(&entry.0[off + tail_at..off + tail_at + 0x10]);
             if normal_tail.is_none()
-                && (label.eq_ignore_ascii_case("Copy Text")
-                    || label.eq_ignore_ascii_case("Copy Message Link")
-                    || label.eq_ignore_ascii_case("Copy Message ID")
-                    || label.eq_ignore_ascii_case("Mark As Read")
-                    || label.eq_ignore_ascii_case("Server Settings")
-                    || label.eq_ignore_ascii_case("Profile"))
+                && (native::is(&label, "Copy Text")
+                    || native::is(&label, "Copy Message Link")
+                    || native::is(&label, "Copy Message ID")
+                    || native::is(&label, "Mark As Read")
+                    || native::is(&label, "Server Settings")
+                    || native::is(&label, "Profile"))
             {
                 normal_tail = Some(tail);
             } else if danger_tail.is_none()
-                && (label.eq_ignore_ascii_case("Report Message")
-                    || label.eq_ignore_ascii_case("Delete Message")
-                    || label.eq_ignore_ascii_case("Leave Server")
-                    || label.eq_ignore_ascii_case("Delete Channel")
-                    || label.eq_ignore_ascii_case("Remove Friend")
-                    || label.eq_ignore_ascii_case("Block"))
+                && (native::is(&label, "Report Message")
+                    || native::is(&label, "Delete Message")
+                    || native::is(&label, "Leave Server")
+                    || native::is(&label, "Delete Channel")
+                    || native::is(&label, "Remove Friend")
+                    || native::is(&label, "Block"))
             {
                 danger_tail = Some(tail);
             }
@@ -1631,7 +1646,7 @@ fn strip_menu_entries(entries: &mut Vec<MenuEntry>, remove_labels: &[&str], stri
         };
         if let Some(off) = off
             && let Some(label) = unsafe { read_shared_string(ptr.add(off + ITEM_LABEL_OFFSET)) }
-            && remove_labels.iter().any(|r| label.eq_ignore_ascii_case(r))
+            && remove_labels.iter().any(|r| native::is(&label, r))
         {
             continue;
         }
@@ -1658,6 +1673,38 @@ fn strip_menu_entries(entries: &mut Vec<MenuEntry>, remove_labels: &[&str], stri
             break;
         }
     }
+}
+
+/// # Safety
+/// `(entries, len)` is a live slice of menu entries, each `stride` bytes long, that outlives the iterator.
+unsafe fn rows(entries: *const u8, len: usize, stride: usize) -> impl Iterator<Item = MenuChild> {
+    (0..len).map(move |index| {
+        let mut entry = MenuEntry([0u8; ENTRY_LIMIT]);
+        // SAFETY: `index < len`, and the copy never drops what the entry owns.
+        unsafe { core::ptr::copy_nonoverlapping(entries.add(index * stride), entry.0.as_mut_ptr(), stride) };
+        MenuChild::read(entry)
+    })
+}
+
+/// The ids Phoenix gives to rows that only the menu of a server has, whatever the language of the labels.
+const GUILD_ROWS: [&str; 4] = ["mute-guild", "unmute-guild", "mark-guild-read", "report-guild"];
+
+/// Whom the "Copy User ID" row of a direct message menu is about.
+///
+/// # Safety
+/// `(entries, len)` is a live slice of menu entries, each `stride` bytes long.
+unsafe fn person_in_rows(entries: *const u8, len: usize, stride: usize) -> Option<u64> {
+    // SAFETY: passed on from the caller, and the iterator ends here.
+    unsafe { rows(entries, len, stride) }.find_map(|child| {
+        if !child.label.is_some_and(|label| native::is(&label, "Copy User ID")) {
+            return None;
+        }
+        let id = child.id.unwrap_or_default();
+        id.strip_prefix("devmode-copy-id-")?
+            .parse()
+            .ok()
+            .filter(|&id| extensions::is_snowflake(id))
+    })
 }
 
 /// Universal menu transformer invoked once per popup menu before `Menu::from_entries` or
@@ -1692,7 +1739,14 @@ fn transform_menu_slice(entries_ptr: *const u8, entries_len: usize) -> Option<(&
         }
         // SAFETY: `(entries_ptr, entries_len)` is Phoenix's live `&[MenuEntry]`.
         let labels = unsafe { read_slice_labels(entries_ptr, entries_len) };
-        let mut target = classify_menu(&labels)?;
+        // SAFETY: the same live `&[MenuEntry]`.
+        let of_guild = unsafe { rows(entries_ptr, entries_len, stride) }
+            .any(|row| row.id.is_some_and(|id| GUILD_ROWS.contains(&id.as_str())));
+        let mut target = if of_guild {
+            "guild-context"
+        } else {
+            classify_menu(&labels)?
+        };
         let mut ctx = extensions::live_context();
         if target == "message"
             && ctx.message_id != 0
@@ -1700,8 +1754,14 @@ fn transform_menu_slice(entries_ptr: *const u8, entries_len: usize) -> Option<(&
         {
             ctx.user_id = CHAT_MSG_AUTHOR.load(Ordering::Acquire);
         }
-        if target == "channel-context" && ctx.channel_id != 0 {
-            target = if LAST_GDM_CHANNEL_ID.load(Ordering::Acquire) == ctx.channel_id {
+        if target == "channel-context" {
+            let direct = crate::api::state::direct_recipient(ctx.channel_id)
+                // SAFETY: the same live `&[MenuEntry]` the labels came from.
+                .or_else(|| unsafe { person_in_rows(entries_ptr, entries_len, stride) });
+            target = if let Some(user) = direct {
+                ctx.user_id = user;
+                "user-context"
+            } else if ctx.channel_id != 0 && LAST_GDM_CHANNEL_ID.load(Ordering::Acquire) == ctx.channel_id {
                 "gdm-context"
             } else {
                 match crate::api::state::query("channel", &ctx.channel_id.to_string(), "")["type"].as_u64() {
@@ -1940,6 +2000,25 @@ unsafe fn read_string(field: *const usize, limit: usize) -> Option<String> {
     std::str::from_utf8(bytes).ok().map(str::to_owned)
 }
 
+/// The Rc of a Copy Role ID callback. The menus of a profile wrap every callback in one that closes the menu.
+fn role_callback([rc, vtable]: [usize; 2], known: &[usize]) -> Option<usize> {
+    use crate::utils::sys::is_plausible_ptr;
+    if !is_plausible_ptr(rc) {
+        return None;
+    }
+    if known.contains(&vtable) {
+        return Some(rc);
+    }
+    // SAFETY: a live action row holds an `Rc<dyn Fn>`, whose vtable has the size and the alignment after the drop.
+    let layout = unsafe { is_plausible_ptr(vtable).then(|| *((vtable + 8) as *const [usize; 2]))? };
+    if layout != [16, 8] {
+        return None;
+    }
+    // SAFETY: the value after the two counts has the 16 bytes its vtable says.
+    let [inner, vtable] = unsafe { *((rc + 16) as *const [usize; 2]) };
+    (known.contains(&vtable) && is_plausible_ptr(inner)).then_some(inner)
+}
+
 fn menu_subject(target: &str, entries: &[MenuEntry], role_callbacks: &[usize]) -> Option<(&'static str, u64)> {
     let target = match target {
         "guild-settings-role-context" => "dev-context",
@@ -1975,7 +2054,7 @@ fn menu_subject(target: &str, entries: &[MenuEntry], role_callbacks: &[usize]) -
         let (field, raw) = if let Some(pair) = typed_id {
             pair
         } else {
-            let field = match (target, child.label.as_deref()) {
+            let field = match (target, child.label.as_deref().map(native::in_english)) {
                 ("activity-context", Some("Copy Activity ID" | "Copy Game ID")) => "activityId",
                 ("activity-context", Some("Copy Application ID")) => "applicationId",
                 ("dev-context", Some("Copy Role ID")) => "roleId",
@@ -1987,14 +2066,13 @@ fn menu_subject(target: &str, entries: &[MenuEntry], role_callbacks: &[usize]) -
             if let Some(id) = row_id.strip_prefix("devmode-copy-id-") {
                 (field, id.to_owned())
             } else {
-                let vt = usize::from_ne_bytes(entry.0[24..32].try_into().ok()?);
-                if entry.0[..8] != 2u64.to_ne_bytes() || !role_callbacks.contains(&vt) {
+                let word = |at: usize| usize::from_ne_bytes(entry.0[at..at + 8].try_into().unwrap_or_default());
+                if entry.0[..8] != 2u64.to_ne_bytes() {
                     continue;
                 }
-                let rc = usize::from_ne_bytes(entry.0[16..24].try_into().ok()?);
-                if !crate::utils::sys::is_plausible_ptr(rc) {
-                    return None;
-                }
+                let Some(rc) = role_callback([word(16), word(24)], role_callbacks) else {
+                    continue;
+                };
                 // SAFETY: the matched Copy Role ID callback owns a String after its two Rc counts.
                 let id = unsafe { read_string((rc + 24) as *const usize, 20) }?;
                 (field, id)
@@ -4385,6 +4463,16 @@ mod tests {
             Some(("roleId", 444444444444444444))
         );
         assert_eq!(menu_subject("dev-context", &[role], &[456]), None);
+        let vtable = [0usize, 16, 8];
+        let wrapper = [1, 1, callback.as_ptr() as usize, 123];
+        let mut wrapped = role;
+        wrapped.0[16..24].copy_from_slice(&(wrapper.as_ptr() as usize).to_ne_bytes());
+        wrapped.0[24..32].copy_from_slice(&(vtable.as_ptr() as usize).to_ne_bytes());
+        assert_eq!(
+            menu_subject("dev-context", &[wrapped], &[123]),
+            Some(("roleId", 444444444444444444))
+        );
+        assert_eq!(menu_subject("dev-context", &[wrapped], &[456]), None);
         let mut picker = action("Copy Emoji ID", "copy-emoji-id");
         picker.0[16..32].copy_from_slice(&role.0[16..32]);
         assert_eq!(
@@ -4533,6 +4621,15 @@ mod tests {
         assert_eq!(
             classify_menu(&s(&["Edit Category", "Delete Category", "Copy Category ID"])),
             Some("channel-category-context")
+        );
+        assert_eq!(
+            classify_menu(&s(&[
+                "Mark As Read",
+                "Notification Settings",
+                "Invite to Server",
+                "Leave Server"
+            ])),
+            Some("guild-context")
         );
         assert_eq!(
             classify_menu(&s(&["Server Settings", "Mute Server", "Leave Server"])),

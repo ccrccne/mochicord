@@ -95,6 +95,10 @@ fn locate_dm(image: &Image) -> Result<usize, String> {
 }
 
 pub fn enter(row: Row) {
+    #[cfg(all(windows, target_arch = "x86_64"))]
+    Gpui::drew_rows(Gpui::main_window() as *mut c_void);
+    #[cfg(all(windows, target_arch = "x86_64"))]
+    super::kept::drew();
     BUILDING.set(Some(row));
 }
 
@@ -238,6 +242,8 @@ pub(super) fn dm_item(g: &Gpui, index: usize, decoration: &Decoration) -> Div {
 }
 
 extern "C" fn eq_dm_name_post(out: *mut [u64; 4], channel: u64, app: *mut c_void) {
+    #[cfg(all(windows, target_arch = "x86_64"))]
+    Gpui::drew_rows(Gpui::main_window() as *mut c_void);
     let decorations = shown(Row::Dm { channel });
     // SAFETY: the builder wrote its element to `out`.
     if decorations.is_empty() || out.is_null() || unsafe { (*out)[0] } == 0 {

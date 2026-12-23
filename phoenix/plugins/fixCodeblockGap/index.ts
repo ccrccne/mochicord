@@ -10,6 +10,7 @@ pre + br, code + br { display: none !important; }
 
 definePlugin({
     name: "FixCodeblockGap",
+    normalOnly: true,
     description: "Removes the gap between codeblocks and text below it",
     tags: ["Appearance"],
     authors: [Devs.Grzesiek11],

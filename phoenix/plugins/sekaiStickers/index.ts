@@ -12,6 +12,7 @@ const settings = definePluginSettings({
 
 definePlugin({
     name: "SekaiStickers",
+    normalOnly: true,
     description: "Sekai Stickers built in discord originally from github.com/TheOriginalAyaka",
     tags: ["Chat", "Emotes"],
     authors: [Devs.MaiKokain],

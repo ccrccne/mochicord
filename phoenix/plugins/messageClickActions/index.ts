@@ -264,11 +264,14 @@ definePlugin({
         const modifiers = [held, event.shiftKey && "SHIFT", event.ctrlKey && "CTRL", event.altKey && "ALT"].filter(Boolean);
         if (action === "NONE" || (modifier === "NONE" ? modifiers.length : !modifiers.includes(modifier))) return;
         if (count === 2 && channel.guild_id && !PermissionStore.can(PermissionsBits.SEND_MESSAGES, channel)) return;
-        if (action === "EDIT" || action === "REPLY" || action === "OPEN_THREAD") return;
+        if (action === "OPEN_THREAD") return;
+        if (action === "EDIT" && !own) return;
         if (action === "DELETE" && !own && !PermissionStore.can(PermissionsBits.MANAGE_MESSAGES, channel)
             && msg.interaction_metadata?.authorizing_integration_owners?.[1] !== me) return;
         held = "";
         event.preventDefault();
+        if (action === "REPLY") return event.reply();
+        if (action === "EDIT") return event.edit();
         const perform = async () => {
             const path = `/channels/${channel.id}/messages/${msg.id}`;
             const link = `https://discord.com/channels/${channel.guild_id ?? "@me"}/${channel.id}/${msg.id}`;

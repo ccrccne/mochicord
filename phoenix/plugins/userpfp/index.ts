@@ -82,6 +82,7 @@ async function initData(): Promise<void> {
 
 definePlugin({
     name: "UserPFP",
+    normalOnly: true,
     description: "Allows you to set local static or animated avatars for yourself and other users",
     tags: ["Appearance", "Customisation", "Servers"],
     authors: [EquicordDevs.nexpid, Devs.thororen, EquicordDevs.soapphia, EquicordDevs.sketchmyname],

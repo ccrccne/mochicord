@@ -45,6 +45,7 @@ const settings = definePluginSettings({
 
 definePlugin({
     name: "IrcColors",
+    normalOnly: true,
     description: "Makes username colors in chat unique, like in IRC clients",
     tags: ["Appearance", "Customisation"],
     authors: [Devs.Grzesiek11, Devs.jamesbt365],

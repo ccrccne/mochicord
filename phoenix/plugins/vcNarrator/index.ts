@@ -176,14 +176,6 @@ function hydrateVoiceStates(): void {
     if (Array.isArray(allVoiceStates)) {
         for (const vs of allVoiceStates) recordVoiceState(vs);
     }
-    for (const ch of ChannelStore.getChannels()) {
-        if (typeof ch?.id !== "string") continue;
-        const t = Number(ch.type);
-        if (t !== 2 && t !== 13) continue;
-        for (const vs of VoiceStateStore.getVoiceStatesForChannel(ch.id)) {
-            recordVoiceState(vs);
-        }
-    }
 }
 
 function recordGuild(g: Record<string, any>): void {
@@ -259,7 +251,6 @@ definePlugin({
             }
         }
         for (const g of GuildStore.getGuilds()) recordGuild(g);
-        for (const ch of ChannelStore.getChannels()) recordChannel(ch);
         hydrateVoiceStates();
     },
 

@@ -216,7 +216,8 @@ function onAction(action: string, value = "") {
 }
 
 function openSearch() {
-    if (modal) return;
+    // A window closed by a press outside it says nothing, so the last one may be long gone.
+    modal?.close();
     query = "";
     asking = false;
     collect();

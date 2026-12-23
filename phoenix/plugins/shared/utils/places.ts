@@ -48,7 +48,7 @@ export function directChannels(): string[] {
     const last = new Map<string, string>();
     // Phoenix may only hear about the chats that changed, its cache knows the rest.
     for (const dm of equicord.stores.cachedDmSummaries()) last.set(dm.channel_id, dm.id);
-    for (const channel of ChannelStore.getChannels()) {
+    for (const channel of ChannelStore.getPrivateChannels()) {
         if (channel.type === DM || channel.type === GROUP) last.set(channel.id, String(channel.last_message_id ?? "0"));
     }
     return [...last].sort((a, b) => compareIds(b[1], a[1])).map(([id]) => id);

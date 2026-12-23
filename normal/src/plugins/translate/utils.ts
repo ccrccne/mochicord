@@ -66,6 +66,17 @@ export const getLanguages = () => {
     }
 };
 
+/** Phoenix keeps "discord" for the language Discord is shown in, and both Discords share these settings. */
+function resolveLanguage(chosen: string): string {
+    if (chosen !== "discord") return chosen;
+    const locale = navigator.language.toLowerCase();
+    const codes = Object.keys(getLanguages());
+    return codes.find(code => code.toLowerCase() === locale)
+        ?? codes.find(code => code.toLowerCase() === locale.split("-")[0])
+        ?? codes.find(code => code.toLowerCase().startsWith(locale.split("-")[0] + "-"))
+        ?? "en";
+}
+
 export async function translate(kind: "received" | "sent", text: string): Promise<TranslationValue> {
     const translate = IS_WEB ? googleTranslate : (() => {
         switch (settings.store.service) {
@@ -82,7 +93,7 @@ export async function translate(kind: "received" | "sent", text: string): Promis
         return await translate(
             text,
             settings.store[`${kind}Input`],
-            settings.store[`${kind}Output`]
+            resolveLanguage(settings.store[`${kind}Output`])
         );
     } catch (e) {
         const userMessage = typeof e === "string"

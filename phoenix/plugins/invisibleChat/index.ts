@@ -267,12 +267,7 @@ definePlugin({
         for (const off of cleanups.splice(0)) off();
     },
 
-    gatewayBefore: {
-        MESSAGE_CREATE(msg: Record<string, any>) {
-            return attachDecryptedEmbed(msg);
-        },
-        MESSAGE_UPDATE(msg: Record<string, any>) {
-            return attachDecryptedEmbed(msg);
-        },
+    rewriteMessage(message) {
+        return attachDecryptedEmbed(message);
     },
 });

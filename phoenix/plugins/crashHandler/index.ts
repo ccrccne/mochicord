@@ -17,6 +17,7 @@ const settings = definePluginSettings({
 
 definePlugin({
     name: "CrashHandler",
+    normalOnly: true,
     description: "Utility plugin for handling and possibly recovering from crashes without a restart",
     tags: ["Utility", "Developers"],
     authors: [Devs.Nuckyz],

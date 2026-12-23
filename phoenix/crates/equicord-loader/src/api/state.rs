@@ -14,6 +14,8 @@ use std::time::{Duration, Instant};
 
 use serde_json::{Map, Value, json};
 
+use super::kept::Kept;
+use super::local_net::base64_encode;
 use super::read_states::ReadStates;
 
 const MAX_USERS: usize = 4096;
@@ -108,16 +110,16 @@ static HYDRATE_FAILURE_LOGGED: OnceLock<()> = OnceLock::new();
 static HYDRATED_GUILDS: Mutex<Option<HashMap<u64, Instant>>> = Mutex::new(None);
 const HYDRATE_TTL: Duration = Duration::from_secs(60);
 
-struct ClientState {
+pub(super) struct ClientState {
     me: Option<Box<str>>,
     me_id: Option<String>,
     status: String,
     self_activities: Box<str>,
     users: HashMap<String, Box<str>>,
     user_order: VecDeque<String>,
-    guilds: HashMap<String, Box<str>>,
-    guild_owners: HashMap<u64, u64>,
-    channels: HashMap<String, (Option<String>, Box<str>)>,
+    pub(super) guilds: HashMap<String, Box<str>>,
+    pub(super) guild_owners: HashMap<u64, u64>,
+    pub(super) channels: HashMap<String, (Option<String>, Box<str>)>,
     read_states: ReadStates,
     relationships: HashMap<String, (Option<u64>, Box<str>)>,
     voice_states: HashMap<String, (String, Box<str>)>,
@@ -296,10 +298,28 @@ fn with_state<R>(f: impl FnOnce(&ClientState) -> R) -> Option<R> {
     guard.as_ref().map(f)
 }
 
-fn compact(value: &Value) -> Box<str> {
+pub(super) fn compact(value: &Value) -> Box<str> {
     serde_json::to_string(value)
         .unwrap_or_else(|_| "null".to_owned())
         .into_boxed_str()
+}
+
+const GUILD_LISTS: [&str; 6] = ["roles", "emojis", "stickers", "members", "channel_ids", "features"];
+
+fn raw_fields(raw: &str) -> Option<std::collections::BTreeMap<&str, &serde_json::value::RawValue>> {
+    serde_json::from_str(raw).ok()
+}
+
+/// A server without its lists, which `lists` names.
+fn guild_summary(raw: &str) -> Option<String> {
+    let mut fields = raw_fields(raw)?;
+    let lists: Vec<_> = GUILD_LISTS
+        .into_iter()
+        .filter(|&list| fields.remove(list).is_some())
+        .collect();
+    let lists = serde_json::value::to_raw_value(&lists).ok()?;
+    fields.insert("lists", &lists);
+    serde_json::to_string(&fields).ok()
 }
 
 fn join_json_array<'a>(items: impl IntoIterator<Item = &'a str>) -> String {
@@ -350,10 +370,12 @@ pub fn interested(event: &str) -> bool {
             | "RELATIONSHIP_UPDATE"
             | "RELATIONSHIP_REMOVE"
             | "VOICE_STATE_UPDATE"
+            | "VOICE_STATE_UPDATE_BATCH"
             | "PRESENCE_UPDATE"
             | "GUILD_MEMBER_LIST_UPDATE"
             | "MESSAGE_CREATE"
             | "MESSAGE_ACK"
+            | "MESSAGE_REACTION_ADD_MANY"
             | "MESSAGE_UPDATE"
             | "MESSAGE_DELETE"
             | "MESSAGE_DELETE_BULK"
@@ -396,16 +418,24 @@ fn record_user(state: &mut ClientState, user: &Value) {
 }
 
 fn record_channel(state: &mut ClientState, ch: &Value, guild_id: Option<&str>) {
+    state
+        .read_states
+        .channel(ch, guild_id.or_else(|| ch.get("guild_id").and_then(Value::as_str)));
+    put_channel(state, ch, guild_id);
+}
+
+/// Keeps a channel without counting its last message as new.
+pub(super) fn put_channel(state: &mut ClientState, ch: &Value, guild_id: Option<&str>) {
     let Some(id) = ch.get("id").and_then(Value::as_str) else {
         return;
     };
     let resolved_guild = guild_id.or_else(|| ch.get("guild_id").and_then(Value::as_str));
-    state.read_states.channel(ch, resolved_guild);
     let mut entry = json!({
         "id": id,
         "type": ch.get("type").and_then(Value::as_u64).unwrap_or(0),
         "name": ch.get("name").and_then(Value::as_str).unwrap_or(""),
         "topic": ch.get("topic").and_then(Value::as_str).unwrap_or(""),
+        "position": ch.get("position").and_then(Value::as_i64).unwrap_or(0),
         "rate_limit_per_user": ch.get("rate_limit_per_user").and_then(Value::as_u64).unwrap_or(0),
         "last_message_id": ch.get("last_message_id").cloned().unwrap_or(Value::Null),
         "parent_id": ch.get("parent_id").cloned().unwrap_or(Value::Null),
@@ -415,6 +445,12 @@ fn record_channel(state: &mut ClientState, ch: &Value, guild_id: Option<&str>) {
     });
     if let Some(gid) = resolved_guild {
         entry["guild_id"] = Value::String(gid.to_owned());
+        // Whatever else Discord said, so a plugin can hand the channel back whole.
+        for (key, value) in ch.as_object().into_iter().flatten() {
+            if entry.get(key).is_none() && !matches!(key.as_str(), "recipients" | "recipient_ids") {
+                entry[key.as_str()] = value.clone();
+            }
+        }
     }
     let existing_ch: Option<Value> = state
         .channels
@@ -443,6 +479,34 @@ fn record_channel(state: &mut ClientState, ch: &Value, guild_id: Option<&str>) {
     state
         .channels
         .insert(id.to_owned(), (resolved_guild.map(str::to_owned), compact(&entry)));
+}
+
+/// Whether an overwrite of the channel takes the permission to view it from someone. Text channels that Discord sends
+/// without their name count only with `nameless`, or when ShowHiddenChannels showed them.
+fn view_denied(raw: &str, nameless: bool) -> bool {
+    const VIEW: u64 = 1 << 10;
+    const OBFUSCATED: u64 = 1 << 17;
+    if !raw.contains("\"deny\"") {
+        return false;
+    }
+    let Ok(channel) = serde_json::from_str::<Value>(raw) else {
+        return false;
+    };
+    let overwrites = channel["permission_overwrites"].as_array();
+    if overwrites
+        .and_then(|all| all.last())
+        .is_some_and(|last| last["id"] == "1" || last["id"] == "2")
+    {
+        return true;
+    }
+    let without_name =
+        channel["flags"].as_u64().unwrap_or(0) & OBFUSCATED != 0 && !matches!(channel["type"].as_u64(), Some(2 | 13));
+    (nameless || !without_name)
+        && overwrites.into_iter().flatten().any(|overwrite| {
+            let deny = &overwrite["deny"];
+            let deny = deny.as_u64().or_else(|| deny.as_str()?.parse().ok());
+            deny.unwrap_or(0) & VIEW != 0
+        })
 }
 
 fn record_guild(state: &mut ClientState, guild: &Value, self_member: Option<Value>) {
@@ -569,6 +633,7 @@ fn record_guild(state: &mut ClientState, guild: &Value, self_member: Option<Valu
         "members": members,
         "member_count": guild.get("member_count").or_else(|| existing.as_ref().and_then(|e| e.get("member_count"))).cloned().unwrap_or(Value::Null),
         "channel_ids": channel_ids,
+        "joined_at": field("joined_at").cloned().unwrap_or(Value::Null),
     });
     if let (Ok(id), Some(owner)) = (gid.parse(), summary["owner_id"].as_str().and_then(|o| o.parse().ok())) {
         state.guild_owners.insert(id, owner);
@@ -624,6 +689,11 @@ fn record_voice_state(state: &mut ClientState, vs: &Value, guild_id: Option<&str
             "self_video": vs.get("self_video").and_then(Value::as_bool).unwrap_or(false),
             "self_stream": vs.get("self_stream").and_then(Value::as_bool).unwrap_or(false),
         });
+        for key in ["connected_at", "session_id"] {
+            if !vs[key].is_null() {
+                entry[key] = vs[key].clone();
+            }
+        }
         if let Some(gid) = guild_id.or_else(|| vs.get("guild_id").and_then(Value::as_str)) {
             entry["guild_id"] = Value::String(gid.to_owned());
         }
@@ -633,6 +703,71 @@ fn record_voice_state(state: &mut ClientState, vs: &Value, guild_id: Option<&str
     } else {
         state.voice_states.remove(uid);
     }
+}
+
+/// What a bulk update of a server that is not open changes about its calls, one `VOICE_STATE_UPDATE` each.
+fn voice_changes(state: &ClientState, event: &str, data: &Value) -> Vec<Value> {
+    let Some(guild) = data["guild_id"].as_str() else {
+        return Vec::new();
+    };
+    let channel_here = |user: &str| {
+        let (channel, raw) = state.voice_states.get(user)?;
+        let known: Value = serde_json::from_str(raw).ok()?;
+        (known["guild_id"].as_str() == Some(guild)).then_some(channel.as_str())
+    };
+    let sent = |key: &str| data[key].as_array().into_iter().flatten();
+    let left = |user: &str| json!({ "user_id": user, "channel_id": null, "guild_id": guild });
+    let now: Vec<&Value> = sent("voice_states").chain(sent("updated_voice_states")).collect();
+    let mut changes: Vec<Value> = now
+        .iter()
+        .filter(|voice| {
+            voice["user_id"]
+                .as_str()
+                .is_some_and(|user| channel_here(user) != voice["channel_id"].as_str())
+        })
+        .map(|voice| {
+            let mut voice = (*voice).clone();
+            voice["guild_id"] = guild.into();
+            let member = sent("members")
+                .chain(sent("updated_members"))
+                .find(|member| member["user"]["id"] == voice["user_id"]);
+            if let Some(member) = member {
+                voice["member"] = member.clone();
+            }
+            voice
+        })
+        .collect();
+    changes.extend(
+        sent("removed_voice_states")
+            .filter_map(Value::as_str)
+            .filter(|user| channel_here(user).is_some())
+            .map(left),
+    );
+    // The first version sends everyone who is in a call.
+    if event == "PASSIVE_UPDATE_V1" && data["voice_states"].is_array() {
+        changes.extend(
+            state
+                .voice_states
+                .keys()
+                .filter(|user| channel_here(user).is_some() && !now.iter().any(|voice| voice["user_id"] == ***user))
+                .map(|user| left(user)),
+        );
+    }
+    changes
+}
+
+pub fn passive_voices(event: &str, data_json: &str) -> Vec<String> {
+    if !matches!(event, "PASSIVE_UPDATE_V1" | "PASSIVE_UPDATE_V2") || !data_json.contains("voice_states") {
+        return Vec::new();
+    }
+    let Ok(data) = serde_json::from_str::<Value>(data_json) else {
+        return Vec::new();
+    };
+    with_state(|state| voice_changes(state, event, &data))
+        .unwrap_or_default()
+        .iter()
+        .map(Value::to_string)
+        .collect()
 }
 
 fn record_presence(state: &mut ClientState, p: &Value) {
@@ -722,14 +857,19 @@ pub fn ingest(event: &str, data_json: &str) {
     let Ok(data) = serde_json::from_str::<Value>(data_json) else {
         return;
     };
-    crate::plugin_api::user_settings::ingest(event, &data);
-    crate::plugin_api::frecency::ingest(event, &data);
+    ingest_settings(event, &data);
     if event == "READY"
         && let Some(map) = HYDRATED_CHANNELS.lock().unwrap_or_else(|e| e.into_inner()).as_mut()
     {
         map.clear();
     }
-    with_state_mut(|state| apply(state, event, &data));
+    let kept = (event == "READY").then(|| Kept::read(&data)).flatten();
+    with_state_mut(|state| {
+        apply(state, event, &data);
+        if let Some(kept) = kept {
+            kept.fill(state, &data);
+        }
+    });
 }
 
 static PARKED: Mutex<Option<HashMap<u64, ClientState>>> = Mutex::new(None);
@@ -762,12 +902,29 @@ pub fn switch_account(before: u64, now: u64) {
     }
 }
 
-/// The settings Phoenix sends with READY, for an account that was in the background.
+fn ingest_settings(event: &str, data: &Value) {
+    use crate::plugin_api::{frecency, user_settings};
+    user_settings::ingest(event, data);
+    frecency::ingest(event, data);
+    if event == "READY"
+        && data["user_settings_proto"].as_str().is_none_or(str::is_empty)
+        && let Some(proto) = super::kept::settings(data)
+    {
+        user_settings::ingest(
+            event,
+            &serde_json::json!({ "user_settings_proto": base64_encode(&proto) }),
+        );
+    }
+}
+
+/// What Phoenix knows of an account that was in the background, with the READY it got.
 #[cfg(windows)]
 pub fn ingest_account_settings(ready: &str) {
     if let Ok(data) = serde_json::from_str::<Value>(ready) {
-        crate::plugin_api::user_settings::ingest("READY", &data);
-        crate::plugin_api::frecency::ingest("READY", &data);
+        ingest_settings("READY", &data);
+        if let Some(kept) = Kept::read(&data) {
+            with_state_mut(|state| kept.fill(state, &data));
+        }
     }
 }
 
@@ -787,7 +944,7 @@ pub fn friend_presences() -> String {
     format!(r#"{{"merged_presences":{{"friends":{friends},"guilds":[]}},"guilds":[]}}"#)
 }
 
-fn apply(state: &mut ClientState, event: &str, data: &Value) {
+pub(super) fn apply(state: &mut ClientState, event: &str, data: &Value) {
     match event {
         "READY" => {
             state.read_states.ready(data);
@@ -850,7 +1007,7 @@ fn apply(state: &mut ClientState, event: &str, data: &Value) {
         }
         "READY_SUPPLEMENTAL" => {
             for channel in data["lazy_private_channels"].as_array().into_iter().flatten() {
-                state.read_states.channel(channel, None);
+                record_channel(state, channel, None);
             }
             if let Some(mp) = data.get("merged_presences") {
                 if let Some(friends) = mp.get("friends").and_then(Value::as_array) {
@@ -1063,12 +1220,17 @@ fn apply(state: &mut ClientState, event: &str, data: &Value) {
             }
         }
         "VOICE_STATE_UPDATE" => record_voice_state(state, data, None),
+        "VOICE_STATE_UPDATE_BATCH" => {
+            for voice in data["voice_states"].as_array().into_iter().flatten() {
+                record_voice_state(state, voice, None);
+            }
+        }
         "PRESENCE_UPDATE" => record_presence(state, data),
         "GUILD_MEMBER_LIST_UPDATE" => {
             for op in data["ops"].as_array().into_iter().flatten() {
                 for item in op["items"].as_array().into_iter().flatten().chain(op.get("item")) {
                     let member = &item["member"];
-                    if member["user"]["bot"].as_bool() == Some(true) {
+                    if member["user"]["username"].is_string() {
                         record_user(state, &member["user"]);
                     }
                     record_presence(state, &member["presence"]);
@@ -1093,6 +1255,9 @@ fn apply(state: &mut ClientState, event: &str, data: &Value) {
                     _ => "updated_channels",
                 };
                 state.read_states.channel_updates(guild, &data[field]);
+            }
+            for voice in voice_changes(state, event, data) {
+                record_voice_state(state, &voice, None);
             }
         }
         "THREAD_MEMBERS_UPDATE" => {
@@ -1204,8 +1369,32 @@ pub fn query_json(op: &str, arg1: &str, arg2: &str) -> String {
         }
         "guild" => with_state(|s| s.guilds.get(arg1).map_or("null", |v| v.as_ref()).to_owned())
             .unwrap_or_else(|| "null".to_owned()),
-        "guilds" => {
-            with_state(|s| join_json_array(s.guilds.values().map(|v| v.as_ref()))).unwrap_or_else(|| "[]".to_owned())
+        "guildSummary" => with_state(|s| guild_summary(s.guilds.get(arg1)?))
+            .flatten()
+            .unwrap_or_else(|| "null".to_owned()),
+        "guilds" => with_state(|s| {
+            let summaries: Vec<_> = s.guilds.values().filter_map(|raw| guild_summary(raw)).collect();
+            join_json_array(summaries.iter().map(String::as_str))
+        })
+        .unwrap_or_else(|| "[]".to_owned()),
+        "guildList" => with_state(|s| Some(raw_fields(s.guilds.get(arg1)?)?.get(arg2)?.get().to_owned()))
+            .flatten()
+            .unwrap_or_else(|| "null".to_owned()),
+        "emojiGuilds" => {
+            let ids: Vec<String> = serde_json::from_str(arg1).unwrap_or_default();
+            let ids: Vec<_> = ids
+                .iter()
+                .map(|id| memchr::memmem::Finder::new(&format!("\"id\":{}", Value::from(id.as_str()))).into_owned())
+                .collect();
+            let guilds = with_state(|s| {
+                let holds = |raw: &str| ids.iter().any(|id| id.find(raw.as_bytes()).is_some());
+                s.guilds
+                    .iter()
+                    .filter(|(_, raw)| holds(raw))
+                    .map(|(id, _)| id.clone())
+                    .collect::<Vec<_>>()
+            });
+            serde_json::to_string(&guilds.unwrap_or_default()).unwrap_or_else(|_| "[]".to_owned())
         }
         "channel" => with_state(|s| s.channels.get(arg1).map_or("null", |(_, v)| v.as_ref()).to_owned())
             .unwrap_or_else(|| "null".to_owned()),
@@ -1214,6 +1403,25 @@ pub fn query_json(op: &str, arg1: &str, arg2: &str) -> String {
                 s.channels
                     .values()
                     .filter(|(gid, _)| arg1.is_empty() || gid.as_deref() == Some(arg1))
+                    .map(|(_, v)| v.as_ref()),
+            )
+        })
+        .unwrap_or_else(|| "[]".to_owned()),
+        "viewDeniedChannels" => with_state(|s| {
+            let ids: Vec<&str> = s
+                .channels
+                .iter()
+                .filter(|(_, (gid, raw))| gid.as_deref() == Some(arg1) && view_denied(raw, arg2 == "all"))
+                .map(|(id, _)| id.as_ref())
+                .collect();
+            json!(ids).to_string()
+        })
+        .unwrap_or_else(|| "[]".to_owned()),
+        "privateChannels" => with_state(|s| {
+            join_json_array(
+                s.channels
+                    .values()
+                    .filter(|(gid, _)| gid.is_none())
                     .map(|(_, v)| v.as_ref()),
             )
         })
@@ -1278,6 +1486,19 @@ pub fn query_json(op: &str, arg1: &str, arg2: &str) -> String {
         .unwrap_or_else(|| "[]".to_owned()),
         "voiceState" => with_state(|s| s.voice_states.get(arg1).map_or("null", |(_, v)| v.as_ref()).to_owned())
             .unwrap_or_else(|| "null".to_owned()),
+        "voiceStates" => with_state(|s| {
+            let here = |voice: &str| {
+                arg1.is_empty()
+                    || serde_json::from_str::<Value>(voice).is_ok_and(|voice| voice["guild_id"].as_str() == Some(arg1))
+            };
+            join_json_array(
+                s.voice_states
+                    .values()
+                    .map(|(_, v)| v.as_ref())
+                    .filter(|voice| here(voice)),
+            )
+        })
+        .unwrap_or_else(|| "[]".to_owned()),
         "voiceChannelUsers" => with_state(|s| {
             join_json_array(
                 s.voice_states
@@ -1452,6 +1673,16 @@ pub fn channel_guild_id(channel_id: u64) -> Option<u64> {
             .and_then(|gid| gid.parse::<u64>().ok())
     })
     .flatten()
+}
+
+/// The other person of a one to one direct message, `None` for every other channel.
+pub fn direct_recipient(channel_id: u64) -> Option<u64> {
+    let raw = with_state(|s| s.channels.get(&channel_id.to_string()).map(|(_, raw)| raw.clone())).flatten()?;
+    let channel: Value = serde_json::from_str(&raw).ok()?;
+    if channel["type"] != 1 {
+        return None;
+    }
+    channel["recipient_ids"][0].as_str()?.parse().ok()
 }
 
 /// Returns whether a cached guild already has full role and channel lists populated.
@@ -2729,5 +2960,59 @@ mod tests {
         assert!(!is_guild_owner(100, 1));
         ingest("GUILD_DELETE", &json!({ "id": "100" }).to_string());
         assert!(!is_guild_owner(100, 848339671629299742));
+    }
+
+    #[test]
+    fn calls_of_servers_that_are_not_open_are_followed() {
+        let _lock = LOCK.lock().unwrap_or_else(|err| err.into_inner());
+        reset();
+        ingest("READY", r#"{"user":{"id":"5"}}"#);
+        let update = |data: Value| {
+            let data = data.to_string();
+            let heard = passive_voices("PASSIVE_UPDATE_V2", &data);
+            ingest("PASSIVE_UPDATE_V2", &data);
+            heard
+        };
+        let joined = json!({
+            "guild_id": "1",
+            "updated_voice_states": [{ "user_id": "7", "channel_id": "2" }],
+            "updated_members": [{ "user": { "id": "7", "username": "mochi" } }],
+        });
+        let heard = update(joined.clone());
+        assert_eq!(heard.len(), 1);
+        let heard: Value = serde_json::from_str(&heard[0]).unwrap();
+        assert_eq!(heard["guild_id"], "1");
+        assert_eq!(heard["member"]["user"]["username"], "mochi");
+        assert!(update(joined).is_empty(), "nothing changed");
+        assert!(update(json!({ "guild_id": "9", "removed_voice_states": ["7"] })).is_empty());
+        let heard = update(json!({ "guild_id": "1", "removed_voice_states": ["7"] }));
+        assert!(heard[0].contains(r#""channel_id":null"#));
+        assert!(with_state(|state| state.voice_states.is_empty()).unwrap());
+    }
+
+    #[test]
+    fn servers_are_handed_over_without_their_lists() {
+        let _lock = LOCK.lock().unwrap_or_else(|err| err.into_inner());
+        reset();
+        ingest(
+            "READY",
+            &json!({
+                "user": { "id": "5" },
+                "guilds": [
+                    { "id": "1", "name": "one", "roles": [{ "id": "11" }], "emojis": [{ "id": "12", "name": "mochi" }] },
+                    { "id": "2", "name": "two", "roles": [], "emojis": [] },
+                ],
+            })
+            .to_string(),
+        );
+        let summary = query("guildSummary", "1", "");
+        assert_eq!(summary["name"], "one");
+        assert!(summary["roles"].is_null() && summary["emojis"].is_null());
+        assert!(summary["lists"].as_array().unwrap().contains(&json!("roles")));
+        assert_eq!(query("guildList", "1", "roles")[0]["id"], "11");
+        assert!(query("guildList", "1", "nothing").is_null());
+        assert_eq!(query("emojiGuilds", r#"["12"]"#, ""), json!(["1"]));
+        assert_eq!(query("emojiGuilds", r#"["99"]"#, ""), json!([]));
+        reset();
     }
 }

@@ -215,6 +215,11 @@ mod brand;
 #[cfg(windows)]
 mod branding;
 
+// Its test reads the result through the loader.
+#[cfg(all(windows, not(test)))]
+#[path = "../../equicord-loader/src/hidden_channels.rs"]
+mod hidden_channels;
+
 #[cfg(target_os = "linux")]
 mod desktop;
 
@@ -515,6 +520,10 @@ fn uninstall(app: &std::path::Path) -> Result<Option<Uninstalled>, SetupError> {
         None
     };
     remove_if_present(&bak, load_config::RECORD)?;
+    #[cfg(not(test))]
+    for home in [app.with_file_name("phoenix"), app.with_file_name("")] {
+        hidden_channels::restore(&home);
+    }
     Ok(outcome)
 }
 

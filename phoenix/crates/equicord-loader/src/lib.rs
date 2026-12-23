@@ -1,6 +1,7 @@
 mod api;
 mod bridge;
 mod components;
+mod hidden_channels;
 mod i18n;
 mod patches;
 mod plugin_api;
@@ -159,6 +160,7 @@ fn on_attach() {
         || "app tasks: host image not found".to_owned(),
         crate::plugin_api::notifications::install_app_tasks,
     ));
+    status.extend(host.as_ref().map(crate::i18n::native::install));
     status.push(host.as_ref().map_or_else(
         || "context_menu: host image not found".to_owned(),
         crate::plugin_api::context_menu::install,
@@ -227,6 +229,12 @@ fn on_attach() {
         || "message_row: host image not found".to_owned(),
         crate::plugin_api::message_decorations::install,
     ));
+    // After the message rows, which find the boxes that Phoenix's panels are made of.
+    #[cfg(all(windows, target_arch = "x86_64"))]
+    status.push(host.as_ref().map_or_else(
+        || "voice panel: host image not found".to_owned(),
+        crate::plugin_api::voice_panel::install,
+    ));
     status.push(host.as_ref().map_or_else(
         || "theme_engine: host image not found".to_owned(),
         components::theme_engine::install,
@@ -269,6 +277,8 @@ fn on_attach() {
         status.push(patches::clickable_roles::install(host));
         status.push(crate::plugin_api::member_list_decorators::rows::install(host));
         status.push(crate::plugin_api::member_list_decorators::friends::install(host));
+        #[cfg(all(windows, target_arch = "x86_64"))]
+        status.push(crate::plugin_api::member_list_decorators::kept::install(host));
         status.push(patches::alt_krisp_switch::install(host));
         status.push(patches::advanced_permissions::install(host));
         status.push(patches::always_expand_profiles::install(host));
@@ -337,6 +347,12 @@ fn on_attach() {
     ));
     if let (Some(host), true) = (&host, plugins::build_expiry::PLUGIN.enabled()) {
         status.push(plugins::build_expiry::disable(host));
+    }
+    // Before Phoenix opens its cache. Whoever never used the plugin has no such setting.
+    if api::settings_model::value("plugins.ShowHiddenChannels.enabled") == Some(serde_json::Value::Bool(false))
+        && let Some(home) = phoenix_home()
+    {
+        hidden_channels::restore(&home);
     }
     let mut timings = StartupTimings::new(attach_started.elapsed());
     std::thread::spawn(move || {

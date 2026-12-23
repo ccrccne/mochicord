@@ -161,6 +161,11 @@ definePlugin({
     },
 
     gateway: {
+        "equicord:messages-loaded"({ channelId }: { channelId: string; }) {
+            for (const msg of MessageStore.getMessages(channelId)) {
+                if (hydrateMentions(msg)) updateMessage(channelId, msg.id, { mentions: msg.mentions });
+            }
+        },
         USER_UPDATE(u: Record<string, any>) {
             if (u && typeof u.id === "string") cacheUser(u);
         },

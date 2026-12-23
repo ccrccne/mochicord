@@ -147,7 +147,7 @@ function channelRecipientIds(ch: Record<string, any> | undefined): string[] {
 }
 
 function findDmChannelForUser(userId: string): string | undefined {
-    const dm = ChannelStore.getChannels().find(ch => Number(ch?.type) === 1 && channelRecipientIds(ch).includes(userId));
+    const dm = ChannelStore.getPrivateChannels().find(ch => Number(ch?.type) === 1 && channelRecipientIds(ch).includes(userId));
     return dm?.id ? String(dm.id) : undefined;
 }
 

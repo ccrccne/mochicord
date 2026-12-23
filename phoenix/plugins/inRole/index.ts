@@ -64,11 +64,6 @@ function recordGuild(g: Record<string, any>): void {
 
 function hydrateFromStores(): void {
     for (const g of GuildStore.getGuilds()) recordGuild(g);
-    for (const ch of ChannelStore.getChannels()) {
-        if (typeof ch?.id === "string" && typeof ch?.guild_id === "string") {
-            channelToGuild.set(ch.id, ch.guild_id);
-        }
-    }
 }
 
 function resolveGuildId(channelId?: string, explicitGuildId?: string): string | undefined {

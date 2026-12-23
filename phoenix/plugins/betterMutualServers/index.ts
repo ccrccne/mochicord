@@ -29,6 +29,7 @@ const cleanups: (() => void)[] = [];
 
 definePlugin({
     name: "BetterMutualServers",
+    normalOnly: true,
     description: "Shows roles and join dates in the Mutual Servers list.",
     tags: ["Roles", "Servers"],
     authors: [EquicordDevs.Z1xus],

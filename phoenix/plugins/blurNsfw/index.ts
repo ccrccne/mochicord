@@ -78,12 +78,7 @@ definePlugin({
     isModified: true,
     settings,
 
-    gatewayBefore: {
-        MESSAGE_CREATE(data: Record<string, any>) {
-            return spoilerAttachments(data);
-        },
-        MESSAGE_UPDATE(data: Record<string, any>) {
-            return spoilerAttachments(data);
-        },
+    rewriteMessage(message) {
+        return spoilerAttachments(message);
     },
 });

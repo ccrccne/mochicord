@@ -27,6 +27,7 @@ const settings = definePluginSettings({
 
 definePlugin({
     name: "BetterSettings",
+    normalOnly: true,
     description: "Enhances your settings-menu-opening experience",
     tags: ["Appearance", "Customisation", "Organisation"],
     authors: [Devs.Kyuuhachi],

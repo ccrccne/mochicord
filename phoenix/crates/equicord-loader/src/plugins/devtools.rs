@@ -34,7 +34,7 @@ pub static PLUGIN: Plugin = define_plugin! {
     description: "Unlock and toggle Phoenix's developer tools.",
     authors: &[Dev { name: "thororen", id: 848339671629299742 }],
     tags: &["Developers"],
-    enabled_by_default: true,
+    enabled_by_default: false,
     restart_needed: true,
     #[cfg(windows)]
     toolbox_actions: &[crate::plugins::ToolboxAction { label: "Toggle DevTools", run: || { toggle(); } }],

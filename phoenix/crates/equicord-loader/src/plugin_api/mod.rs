@@ -14,6 +14,8 @@ pub mod images;
 pub mod local_activity;
 pub mod member_list_decorators;
 pub(crate) mod message_accessories;
+#[cfg(all(windows, target_arch = "x86_64"))]
+pub mod message_actions;
 pub(crate) mod message_content_layout;
 pub mod message_decorations;
 pub mod message_popover;
@@ -34,3 +36,5 @@ pub mod streamer_mode;
 pub(crate) mod surface_classes;
 pub mod user_area;
 pub mod user_settings;
+#[cfg(all(windows, target_arch = "x86_64"))]
+pub mod voice_panel;

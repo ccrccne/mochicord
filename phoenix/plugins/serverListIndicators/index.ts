@@ -90,6 +90,16 @@ function refreshIndicatorLabel(nextMode?: number): void {
     });
 }
 
+let refreshTimer: ReturnType<typeof setTimeout> | undefined;
+
+/** People come and go many times a second, and counting them again each time held up the other plugins. */
+function refreshSoon(): void {
+    refreshTimer ??= setTimeout(() => {
+        refreshTimer = undefined;
+        refreshIndicatorLabel();
+    }, 1000);
+}
+
 function syncJoinRequestsFromReady(data: any): void {
     pendingJoinRequestGuildIds.clear();
     const list = data?.user_guild_join_requests;
@@ -123,6 +133,8 @@ definePlugin({
     },
 
     stop() {
+        clearTimeout(refreshTimer);
+        refreshTimer = undefined;
         removeSlot?.();
         removeSlot = null;
         pendingJoinRequestGuildIds.clear();
@@ -131,32 +143,32 @@ definePlugin({
     gateway: {
         READY(data) {
             syncJoinRequestsFromReady(data);
-            refreshIndicatorLabel();
+            refreshSoon();
         },
-        READY_SUPPLEMENTAL() { refreshIndicatorLabel(); },
+        READY_SUPPLEMENTAL() { refreshSoon(); },
         GUILD_CREATE(g) {
             if (g?.id) pendingJoinRequestGuildIds.delete(String(g.id));
-            refreshIndicatorLabel();
+            refreshSoon();
         },
-        GUILD_DELETE() { refreshIndicatorLabel(); },
-        PRESENCE_UPDATE() { refreshIndicatorLabel(); },
-        RELATIONSHIP_ADD() { refreshIndicatorLabel(); },
-        RELATIONSHIP_REMOVE() { refreshIndicatorLabel(); },
-        RELATIONSHIP_UPDATE() { refreshIndicatorLabel(); },
+        GUILD_DELETE() { refreshSoon(); },
+        PRESENCE_UPDATE() { refreshSoon(); },
+        RELATIONSHIP_ADD() { refreshSoon(); },
+        RELATIONSHIP_REMOVE() { refreshSoon(); },
+        RELATIONSHIP_UPDATE() { refreshSoon(); },
         USER_GUILD_JOIN_REQUEST_UPDATE(data) {
             const guildId = String(data?.request?.guild_id ?? data?.guild_id ?? "");
             const status = String(data?.request?.application_status ?? data?.status ?? "");
             if (guildId) {
                 if (status === "APPROVED" || status === "REJECTED") pendingJoinRequestGuildIds.delete(guildId);
                 else pendingJoinRequestGuildIds.add(guildId);
-                refreshIndicatorLabel();
+                refreshSoon();
             }
         },
         USER_GUILD_JOIN_REQUEST_DELETE(data) {
             const guildId = String(data?.guild_id ?? "");
             if (guildId) {
                 pendingJoinRequestGuildIds.delete(guildId);
-                refreshIndicatorLabel();
+                refreshSoon();
             }
         },
     },

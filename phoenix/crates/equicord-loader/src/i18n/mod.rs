@@ -1,6 +1,8 @@
 //! The language of Mochicord's own menus. Texts are written in English in the code and `es.tsv` holds their Spanish, one
 //! per line as `English<tab>Spanish`. A `{}` stands for the part that changes. A text without a line stays in English.
 
+pub mod native;
+
 use std::borrow::Cow;
 use std::collections::HashMap;
 use std::sync::{Mutex, OnceLock};
@@ -133,6 +135,35 @@ pub fn tr(text: &str) -> Cow<'_, str> {
         return Cow::Borrowed(text);
     }
     spanish_for(text).unwrap_or(Cow::Borrowed(text))
+}
+
+/// "10 minutes ago" or "in 2 hours" in the language of the menus.
+pub fn tr_relative(text: &str) -> String {
+    if !spanish() {
+        return text.to_owned();
+    }
+    let (span, before) = match (text.strip_suffix(" ago"), text.strip_prefix("in ")) {
+        (Some(span), _) => (span, "hace"),
+        (_, Some(span)) => (span, "en"),
+        _ => return text.to_owned(),
+    };
+    let span = [
+        ("a few seconds", "unos segundos"),
+        ("a minute", "un minuto"),
+        ("an hour", "una hora"),
+        ("a day", "un d\u{ed}a"),
+        ("a month", "un mes"),
+        ("a year", "un a\u{f1}o"),
+        ("minutes", "minutos"),
+        ("hours", "horas"),
+        ("days", "d\u{ed}as"),
+        ("months", "meses"),
+        ("years", "a\u{f1}os"),
+    ]
+    .iter()
+    .find_map(|(english, spanish)| Some(format!("{}{spanish}", span.strip_suffix(english)?)))
+    .unwrap_or_else(|| span.to_owned());
+    format!("{before} {span}")
 }
 
 /// `tr` for texts that a person may have written, where a word such as "now" stays as it is.

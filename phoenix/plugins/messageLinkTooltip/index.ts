@@ -46,6 +46,7 @@ const settings = definePluginSettings({
 
 definePlugin({
     name: "MessageLinkTooltip",
+    normalOnly: true,
     description: "Adds a tooltip with a message preview when hovering over message links, replies, and forwarded messages.",
     tags: ["Appearance", "Chat"],
     authors: [Devs.Kyuuhachi],

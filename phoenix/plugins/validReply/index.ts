@@ -100,6 +100,14 @@ definePlugin({
     },
 
     gateway: {
+        "equicord:messages-loaded"({ channelId }: { channelId: string; }) {
+            for (const msg of MessageStore.getMessages(channelId)) {
+                // Discord answers null for a message that is gone.
+                if (msg.referenced_message === undefined && hydrateReply(msg)) {
+                    updateMessage(channelId, msg.id, { referenced_message: msg.referenced_message });
+                }
+            }
+        },
         MESSAGE_DELETE(data: { channel_id?: string; id?: string }) {
             if (typeof data?.channel_id === "string" && typeof data?.id === "string") {
                 const key = `${data.channel_id}:${data.id}`;

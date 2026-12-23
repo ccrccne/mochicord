@@ -83,21 +83,25 @@ pub fn locate(image: &Image) -> Result<Landed, String> {
     Ok(Landed { handler, pages, stride })
 }
 
-extern "C" fn seen(pages: *const [usize; 3]) {
-    let Some(found) = FOUND.get() else { return };
+fn channels(pages: *const [usize; 3]) -> Vec<u64> {
+    let Some(found) = FOUND.get() else { return Vec::new() };
     // SAFETY: `pages` is the handler's Vec of pages, laid out as capacity, pointer and length, and every page starts
     // with its channel id.
-    let channels: Vec<u64> = unsafe {
+    unsafe {
         let [_, ptr, len] = pages.read();
         if ptr == 0 || len > 1000 {
-            return;
+            return Vec::new();
         }
         (0..len)
             .map(|page| ((ptr + page * found.stride) as *const u64).read())
             .filter(|&channel| extensions::is_snowflake(channel))
             .collect()
-    };
+    }
+}
+
+fn tell(channels: Vec<u64>) {
     for channel in channels {
+        crate::plugin_api::message_decorations::forget_shown(channel);
         crate::bridge::dispatch_event("equicord:messages-loaded", json!({ "channelId": channel.to_string() }));
     }
 }
@@ -105,11 +109,14 @@ extern "C" fn seen(pages: *const [usize; 3]) {
 #[cfg(target_arch = "x86_64")]
 extern "C-unwind" fn detour(a: usize, b: usize, c: usize, d: usize, e: usize, f: usize) -> usize {
     let pages = FOUND.get().map_or(0, |found| usize::from(found.pages));
-    seen([a, b, c, d, e, f][pages] as *const [usize; 3]);
+    let landed = channels([a, b, c, d, e, f][pages] as *const [usize; 3]);
     // SAFETY: set before the entry is patched, and the locator checked that the handler reads at most six arguments.
     let original: extern "C-unwind" fn(usize, usize, usize, usize, usize, usize) -> usize =
         unsafe { std::mem::transmute(TRAMPOLINE.load(Ordering::Acquire)) };
-    original(a, b, c, d, e, f)
+    // Plugins hear about the page once Phoenix has it, or it would replace what they change.
+    let answer = original(a, b, c, d, e, f);
+    tell(landed);
+    answer
 }
 
 #[cfg(target_arch = "aarch64")]
@@ -121,7 +128,9 @@ unsafe extern "C" {
 extern "C" fn seen_argument(arguments: *const [usize; 8]) {
     let Some(found) = FOUND.get() else { return };
     // SAFETY: the entry spilled x0..x7 there.
-    seen(unsafe { arguments.read() }[usize::from(found.pages)] as *const [usize; 3]);
+    tell(channels(
+        unsafe { arguments.read() }[usize::from(found.pages)] as *const [usize; 3],
+    ));
 }
 
 #[cfg(target_arch = "aarch64")]

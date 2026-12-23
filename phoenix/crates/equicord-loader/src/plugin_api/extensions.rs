@@ -136,6 +136,7 @@ pub const VALID_SLOTS: &[&str] = &[
     "profile_section",
     "expression_picker",
     "gif_picker",
+    "voice_panel",
 ];
 
 #[derive(Clone, Debug)]
@@ -167,6 +168,7 @@ fn slot_bit(slot: &str) -> u32 {
         "profile_section" => 1 << 10,
         "expression_picker" => 1 << 11,
         "gif_picker" => 1 << 12,
+        "voice_panel" => 1 << 13,
         _ => 0,
     }
 }
@@ -242,9 +244,19 @@ pub fn register(owner: &str, slot: &str, target: &str, id: &str, meta: Value) ->
         redraw_accessories(accessory_factory || row_factory);
     }
     if slot == "header_bar" {
-        crate::components::gpui::redraw_workspace();
+        super::header_bar::title_bar::redraw();
     }
+    redraw_voice_panel(slot);
     Ok(())
+}
+
+fn redraw_voice_panel(slot: &str) {
+    #[cfg(all(windows, target_arch = "x86_64"))]
+    if slot == super::voice_panel::SLOT {
+        super::voice_panel::redraw();
+    }
+    #[cfg(not(all(windows, target_arch = "x86_64")))]
+    let _ = slot;
 }
 
 fn is_global_accessory_factory(entry: &ExtensionEntry, id: &str) -> bool {
@@ -288,6 +300,12 @@ pub fn unregister(owner: &str, slot: &str, target: &str, id: &str) -> bool {
         recompute_active_slots(&reg);
     }
     drop(reg);
+    if changed && slot == "header_bar" {
+        super::header_bar::title_bar::redraw();
+    }
+    if changed {
+        redraw_voice_panel(slot);
+    }
     if changed && slot == "chat_button" {
         crate::plugin_api::chat_buttons::sync_menu();
     }
@@ -309,6 +327,10 @@ pub fn update(owner: &str, slot: &str, target: &str, id: &str, patch: Value) -> 
     else {
         return false;
     };
+    let header_changed = slot == "header_bar"
+        && patch
+            .as_object()
+            .is_none_or(|patch| patch.iter().any(|(key, value)| entry.meta[key.as_str()] != *value));
     if let (Some(dst), Some(src)) = (entry.meta.as_object_mut(), patch.as_object()) {
         for (k, v) in src {
             dst.insert(k.clone(), v.clone());
@@ -330,6 +352,10 @@ pub fn update(owner: &str, slot: &str, target: &str, id: &str, patch: Value) -> 
     if redraw {
         crate::components::gpui::redraw_workspace();
     }
+    if header_changed {
+        super::header_bar::title_bar::redraw();
+    }
+    redraw_voice_panel(slot);
     true
 }
 

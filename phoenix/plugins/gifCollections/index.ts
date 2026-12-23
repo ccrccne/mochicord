@@ -1,11 +1,14 @@
 import { findGroupChildrenByChildId, NavContextMenuPatchCallback } from "@api/ContextMenu";
+import { addChatBarButton } from "@api/ChatButtons";
 import * as DataStore from "@api/DataStore";
 import { pickJson, saveJson } from "@api/Files";
 import { RestAPI } from "@api/RestAPI";
 import { definePluginSettings } from "@api/Settings";
-import { MessageStore } from "@api/Stores";
+import { MessageStore, SelectedChannelStore } from "@api/Stores";
 import { copyToClipboard } from "@utils/clipboard";
 import { Devs } from "@utils/constants";
+import { insertTextIntoChatInputBox } from "@utils/discord";
+import { t } from "@utils/i18n";
 import { confirmAction, openModal } from "@utils/modal";
 import { showToast } from "@utils/native";
 import definePlugin, { OptionType } from "@utils/types";
@@ -594,6 +597,102 @@ const settings = definePluginSettings({
     },
 });
 
+const COLUMNS = 4;
+const MAX_SHOWN = 80;
+let browser: Equicord.CustomModalHandle | undefined;
+let openName: string | undefined;
+let removing = false;
+let removeButton: (() => void) | undefined;
+
+const openCollection = () => collections.find(collection => collection.name === openName);
+
+function browserBody(): Equicord.UiNode {
+    const sorted = sortedCollections();
+    if (!sorted.length) {
+        return { type: "text", text: t("You have no collections. Right-click a message with a GIF and add it to one."), color: "muted" };
+    }
+    const gifs = openCollection()?.gifs.slice(0, MAX_SHOWN) ?? [];
+    const rows: Equicord.UiNode[] = [];
+    for (let i = 0; i < gifs.length; i += COLUMNS) {
+        rows.push({
+            type: "row", gap: 8,
+            children: gifs.slice(i, i + COLUMNS).map((gif, column) => ({
+                type: "stack" as const, padding: 4, radius: 8, hover: true, action: `gif:${i + column}`,
+                children: [{ type: "image" as const, src: gif.src, width: 140, height: 110, radius: 6 }],
+            })),
+        });
+    }
+    return {
+        type: "stack", gap: 12,
+        children: [
+            {
+                type: "select", id: "collection", value: openName ?? "", grow: true, action: "collection",
+                options: sorted.map(({ name, gifs: { length } }) => ({ label: `${stripPrefix(name)} (${length})`, value: name })),
+            },
+            { type: "text", text: removing ? t("Press a GIF to take it out of the collection.") : t("Press a GIF to put it in your message."), size: 12, color: "muted" },
+            { type: "scroll", id: "gifs", height: 380, gap: 8, children: rows },
+        ],
+    };
+}
+
+const browserFooter = (): Equicord.CustomModalFooterButton[] => [
+    { id: "delete", label: t("Delete collection"), variant: "danger_secondary", action: "delete", disabled: !openCollection() },
+    { id: "remove", label: removing ? t("Done") : t("Take out GIFs"), variant: "secondary", action: "remove", disabled: !openCollection() },
+];
+
+const drawBrowser = () => void browser?.update({ body: browserBody(), footer: browserFooter() });
+
+function onBrowserAction(action: string, value = "") {
+    const collection = openCollection();
+    if (action === "collection") openName = value;
+    else if (action === "remove") removing = !removing;
+    else if (action === "delete" && collection) {
+        confirmAction({
+            title: t("Delete collection"),
+            body: t("{} and its {} GIFs will be deleted.", stripPrefix(collection.name), collection.gifs.length),
+            confirmText: t("Delete"),
+            onConfirm() {
+                collections = collections.filter(one => one !== collection);
+                openName = sortedCollections()[0]?.name;
+                saveCollections();
+                drawBrowser();
+            },
+        });
+        return;
+    } else if (action.startsWith("gif:") && collection) {
+        const gif = collection.gifs[Number(action.slice(4))];
+        if (!gif) return;
+        if (removing) {
+            collection.gifs = collection.gifs.filter(one => one !== gif);
+            collection.lastUpdated = Date.now();
+            saveCollections();
+        } else {
+            browser?.close();
+            insertTextIntoChatInputBox(gif.url);
+            return;
+        }
+    }
+    drawBrowser();
+}
+
+function openBrowser() {
+    if (!SelectedChannelStore.getChannelId()) return;
+    browser?.close();
+    removing = false;
+    if (!openCollection()) openName = sortedCollections()[0]?.name;
+    const opened = openModal({
+        title: t("GIF collections"),
+        size: "lg",
+        body: browserBody(),
+        footer: browserFooter(),
+        onAction: onBrowserAction,
+        onClose() {
+            if (browser === opened) browser = undefined;
+        },
+    });
+    browser = opened;
+}
+
 definePlugin({
     name: "GifCollections",
     description: "Allows you to create collections of gifs.",
@@ -608,6 +707,11 @@ definePlugin({
 
     async start() {
         started = true;
+        removeButton = addChatBarButton("gif-collections", {
+            icon: "icons/Folder.svg",
+            tooltip: t("GIF collections"),
+            onClick: openBrowser,
+        });
         const saved = await DataStore.get<unknown>(DATA_COLLECTION_NAME);
         if (!started) return;
         collections = normalizeCollections(saved);
@@ -616,5 +720,9 @@ definePlugin({
 
     stop() {
         started = false;
+        removeButton?.();
+        removeButton = undefined;
+        browser?.close();
+        browser = undefined;
     },
 });

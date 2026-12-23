@@ -8,6 +8,7 @@ use core::mem::transmute;
 use core::sync::atomic::{AtomicBool, AtomicU32, AtomicUsize, Ordering};
 use std::sync::{Mutex, OnceLock};
 use std::thread::ThreadId;
+use std::time::{Duration, Instant};
 
 use crate::components::{artwork, gpui};
 use crate::utils::arguments;
@@ -600,9 +601,15 @@ extern "C" fn eq_capture_settings_scroll(handle_ptr: *const *mut usize) {
         if offset_borrow < 0 {
             return;
         }
-        let raw_y = offset.y();
+        let mut raw_y = offset.y();
         if !raw_y.is_finite() {
             return;
+        }
+        if offset_borrow == 0
+            && let Some(kept) = kept_scroll(raw_y)
+        {
+            offset.set_y(kept);
+            raw_y = kept;
         }
         let raw_h = (rc as *const u8).add(0x5c).cast::<f32>().read();
         let viewport_h = if raw_h.is_finite() && (240.0..=4000.0).contains(&raw_h) {
@@ -679,9 +686,67 @@ pub fn outer_scroll() -> Option<(f32, f32)> {
     Some((y, h))
 }
 
+/// How long after a switch is flipped a jump to the top counts as an accident.
+const KEEP_SCROLL_FOR: Duration = Duration::from_millis(1500);
+/// A jump this long in one frame is no turn of the mouse wheel.
+const SCROLL_JUMP: f32 = 200.0;
+/// The buttons above the plugin list are this near the top. When a filter hides the card whose switch was flipped,
+/// Phoenix focuses the first of them and scrolls to it.
+const TOP_BUTTONS: f32 = 400.0;
+
+/// Where the settings were scrolled to when a switch was flipped, as GPUI counts it: down is negative.
+static KEPT_SCROLL: Mutex<Option<(f32, Instant)>> = Mutex::new(None);
+
+/// Keeps the settings where they are while the page is drawn again after a change made in it.
+pub fn keep_outer_scroll() {
+    if !OUTER_SCROLL_VALID.load(Ordering::Acquire) {
+        return;
+    }
+    let y = -f32::from_bits(OUTER_SCROLL_Y.load(Ordering::Relaxed));
+    let before = KEPT_SCROLL
+        .lock()
+        .unwrap_or_else(|err| err.into_inner())
+        .replace((y, Instant::now()));
+    // Turning every plugin off lands here once for each of them.
+    if before.is_some_and(|(_, since)| since.elapsed() < Duration::from_millis(50)) {
+        return;
+    }
+    // The jump can come after the page was measured, and only the next frame sees it.
+    std::thread::spawn(|| {
+        for wait in [16, 50, 250] {
+            std::thread::sleep(Duration::from_millis(wait));
+            let _ = crate::plugin_api::notifications::on_app(gpui::Gpui::notify_current_view);
+        }
+    });
+}
+
+fn kept_scroll(now_at: f32) -> Option<f32> {
+    let mut kept = KEPT_SCROLL.lock().unwrap_or_else(|err| err.into_inner());
+    let (at, since) = (*kept)?;
+    if since.elapsed() > KEEP_SCROLL_FOR {
+        *kept = None;
+        return None;
+    }
+    if jumped_to_top(at, now_at) {
+        crate::log(&format!(
+            "settings: the page jumped to the top from {:.0}, put back",
+            -at
+        ));
+        return Some(at);
+    }
+    // Follow the mouse wheel.
+    *kept = Some((now_at, since));
+    None
+}
+
+fn jumped_to_top(from: f32, to: f32) -> bool {
+    to > -TOP_BUTTONS && to - from > SCROLL_JUMP
+}
+
 /// Schedules a reset of Phoenix's outer Settings scroll pane back to the top (`y = 0.0`)
 /// on the next `user-settings-content` render pass.
 pub fn reset_outer_scroll() {
+    *KEPT_SCROLL.lock().unwrap_or_else(|err| err.into_inner()) = None;
     OUTER_SCROLL_Y.store(0.0f32.to_bits(), Ordering::Relaxed);
     OUTER_SCROLL_RESET.store(true, Ordering::Release);
 }
@@ -1206,6 +1271,16 @@ mod tests {
         for (name, _, icon) in PAGE_LABELS {
             assert!(names.iter().any(|(path, _)| path == icon), "{name} asks for {icon}");
         }
+    }
+
+    #[test]
+    fn a_flipped_switch_keeps_the_page_where_it_was() {
+        assert!(jumped_to_top(-900.0, 0.0));
+        assert!(jumped_to_top(-2400.0, -120.0), "to the first button");
+        assert!(!jumped_to_top(-2400.0, -1900.0), "further down");
+        assert!(!jumped_to_top(-900.0, -780.0), "the mouse wheel");
+        assert!(!jumped_to_top(-120.0, 0.0), "the mouse wheel near the top");
+        assert!(!jumped_to_top(-900.0, -900.0));
     }
 
     #[test]

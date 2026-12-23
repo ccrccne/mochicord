@@ -1,8 +1,12 @@
 import * as DataStore from "@api/DataStore";
+import { addKeyListener, type KeyboardEvent, removeKeyListener } from "@api/Keyboard";
 import { definePluginSettings } from "@api/Settings";
 import { UserStore } from "@api/Stores";
 import { Devs } from "@utils/constants";
-import { confirmAction } from "@utils/modal";
+import { t } from "@utils/i18n";
+import { confirmAction, openModal } from "@utils/modal";
+import { openDm } from "@utils/people";
+import { plain, userNames } from "@utils/places";
 import definePlugin, { OptionType } from "@utils/types";
 
 const STORE_KEY = "vc-friendtags-tags";
@@ -209,9 +213,66 @@ const settings = definePluginSettings({
     },
 });
 
+let query = "";
+let finder: Equicord.CustomModalHandle | undefined;
+
+function finderBody(): Equicord.UiNode {
+    const wanted = plain(query.trim().replace(/^&/, ""));
+    const rows: Equicord.UiNode[] = [];
+    for (const [tag, users] of Object.entries(tagsMap)) {
+        const whole = plain(tag).includes(wanted);
+        const people = users.map(id => ({ id, name: userNames(id)[0] ?? id })).filter(({ name }) => whole || plain(name).includes(wanted));
+        if (!people.length) continue;
+        rows.push({ type: "text", text: `&${tag}`, size: 12, weight: 600, color: "muted" });
+        for (const { id, name } of people) {
+            rows.push({
+                type: "row", gap: 12, align: "center", padding: 6, radius: 8, hover: true, action: `dm:${id}`,
+                children: [{ type: "avatar", userId: id, name, size: 28 }, { type: "text", text: name }],
+            });
+        }
+    }
+    return {
+        type: "stack", gap: 12,
+        children: [
+            { type: "input", id: "query", value: query, placeholder: t("Tag or name…"), action: "query" },
+            ...rows.length ? [] : [{ type: "text" as const, text: Object.keys(tagsMap).length ? t("Nobody has that tag.") : t("You have no tags. Make one in this plugin's settings, then right-click a friend."), color: "muted" }],
+            { type: "scroll", id: "people", height: 360, gap: 2, children: rows },
+        ],
+    };
+}
+
+function openFinder() {
+    finder?.close();
+    query = "";
+    const opened = openModal({
+        title: t("Friends by tag"),
+        size: "md",
+        body: finderBody(),
+        onAction(action, value = "") {
+            if (action === "query") {
+                query = value;
+                opened.update({ body: finderBody() });
+            } else if (action.startsWith("dm:")) {
+                opened.close();
+                void openDm(action.slice(3));
+            }
+        },
+        onClose() {
+            if (finder === opened) finder = undefined;
+        },
+    });
+    finder = opened;
+}
+
+function onKey(event: KeyboardEvent) {
+    if (!event.ctrlKey || !event.shiftKey || event.altKey || event.code !== "KeyG" || event.repeat) return;
+    event.preventDefault();
+    openFinder();
+}
+
 definePlugin({
     name: "FriendTags",
-    description: "Allows you to filter by custom tags in the quick switcher by starting a search with &",
+    description: "Puts tags on your friends and finds them by tag with Ctrl+Shift+G",
     tags: ["Shortcuts"],
     authors: [Devs.Samwich],
     settings,
@@ -230,8 +291,11 @@ definePlugin({
         },
     },
 
+    toolboxActions: { "Friends by tag": openFinder },
+
     async start() {
         started = true;
+        addKeyListener("keydown", onKey);
         const saved = await DataStore.get<string>(STORE_KEY);
         if (!started || typeof saved !== "string") return;
         try {
@@ -242,6 +306,9 @@ definePlugin({
 
     stop() {
         started = false;
+        removeKeyListener("keydown", onKey);
+        finder?.close();
+        finder = undefined;
         draftTag = "";
         for (const k of Object.keys(draftUsersByTag)) delete draftUsersByTag[k];
         for (const k of Object.keys(draftRenameByTag)) delete draftRenameByTag[k];

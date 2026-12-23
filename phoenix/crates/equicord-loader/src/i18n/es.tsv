@@ -17,7 +17,6 @@ Active Notice ({})	Aviso activo ({})
 Add Theme	Añadir tema
 Add Theme URL	Añadir enlace de tema
 Add a fully customisable Rich Presence (Game status) to your Discord profile	Añade a tu perfil un estado de juego totalmente personalizado
-Add call timers for all users in voice channels and in the connection status.	Muestra cuánto tiempo lleva cada persona en un canal de voz y en el estado de conexión.
 Add more Clip FPS and duration options, custom clip length, RPC tagging and more	Añade más opciones de FPS y duración a los clips, etiquetas de RPC y más
 Add online friend count or server count in the server list	Muestra los amigos en línea o la cantidad de servidores en la lista
 Adds Husk button (check settings to change used emoji)	Añade el botón Husk (elige el emoji en los ajustes)
@@ -494,6 +493,7 @@ Nobody has come in yet.	Nadie ha entrado aún.
 Nobody has that name.	Nadie tiene ese nombre.
 Nobody has written your words yet.	Todavía nadie ha escrito tus palabras.
 Nobody is in a call now.	Nadie está en llamada ahora.
+Add a server to start noting its calls.	Agrega un servidor para empezar a anotar sus llamadas.
 Nobody wrote that in the places you can read.	Nadie ha escrito eso en los sitios que puedes leer.
 None	Ninguno
 Not available yet.	Todavía no está disponible.
@@ -873,3 +873,979 @@ Disable Game Activity	Ocultar actividad de juego
 Enable Game Activity	Mostrar actividad de juego
 Message Logs	Registro de mensajes
 Open Logs	Abrir registro
+Add Attachments	Agregar archivos
+You cannot add more attachments to this message.	No puedes agregar más archivos a este mensaje.
+Uploading, this can take a while...	Subiendo, puede tardar un poco...
+Random Characters	Letras al azar
+Consistent	Siempre el mismo
+Timestamp	Fecha y hora
+Date	Fecha
+Never	Nunca
+Always	Siempre
+When more than one folder is expanded	Cuando hay más de una carpeta abierta
+Edit Role	Editar rol
+Copy Role Color	Copiar color del rol
+View Role Icon	Ver ícono del rol
+Open in Browser	Abrir en el navegador
+View Role Members	Ver miembros del rol
+View Members in Role	Ver miembros del rol
+View Stream Preview	Ver vista previa del directo
+Copy Emoji Markdown	Copiar emoji como texto
+Success! Copied emoji markdown.	Emoji copiado como texto.
+Display Name	Nombre visible
+Banner	Banner
+Profile	Perfil
+Default	Predeterminado
+Official	Oficial
+Original Poster	Autor original
+Hide tag	Ocultar etiqueta
+Username Colour	Color del nombre
+Override server role colours	Reemplazar los colores de los roles
+Using Discord's default avatar.	Usando el avatar predeterminado de Discord.
+Reset Image	Restablecer imagen
+Use Discord’s default avatar	Usar el avatar predeterminado de Discord
+Banner Colour	Color del banner
+Pronouns	Pronombres
+Enter pronouns	Escribe los pronombres
+Message Tag	Etiqueta en mensajes
+Reset All	Restablecer todo
+Save	Guardar
+Image URLs must start with http:// or https://.	Los enlaces de imagen deben empezar con http:// o https://.
+Edit User	Editar usuario
+Edit User {}	Editar a {}
+User edits saved.	Cambios guardados.
+Name	Nombre
+Clone Emoji	Clonar emoji
+Clone Sticker	Clonar sticker
+Copy Sticker Link	Copiar enlace del sticker
+Open Sticker Link	Abrir enlace del sticker
+Edit Expression	Editar emoji o sticker
+Delete Expression	Eliminar emoji o sticker
+Delete	Eliminar
+Upload as Emoji	Subir como emoji
+Upload	Subir
+Select a server where you can manage this expression.	Elige un servidor donde puedas administrar emojis.
+Link copied!	¡Enlace copiado!
+ExpressionManager: no image attachment found on this message.	Este mensaje no tiene ninguna imagen.
+Delete {}	Eliminar {}
+Remove	Quitar
+No aliases set yet.	Todavía no hay alias.
+alias (2-32 chars)	alias (de 2 a 32 letras)
+<:name:id> or unicode emoji	<:nombre:id> o un emoji
+Add	Agregar
+Delete all aliases	Eliminar todos los alias
+Set alias	Poner alias
+Edit alias	Editar alias
+Enter an emoji or <:name:id> target.	Escribe un emoji o <:nombre:id>.
+Deleted all emoji aliases.	Alias de emojis eliminados.
+Duplicate alias	Alias repetido
+All friend invites have been revoked.	Se revocaron todas las invitaciones de amistad.
+Copy Author ID	Copiar ID del autor
+Next to Mute/Deafen	Junto a silenciar y ensordecer
+Square Lens	Lupa cuadrada
+Nearest Neighbour	Sin suavizar
+Lens Size ({})	Tamaño de la lupa ({})
+Zoom Speed ({})	Velocidad del zoom ({})
+Looks like no online cached members with that role were found. Try scrolling down on your member list to cache more users!	No se encontraron miembros conectados con ese rol. Baja por la lista de miembros para cargar más.
+Make sure that you are in a server.	Asegúrate de estar en un servidor.
+Members of role @{}	Miembros con el rol @{}
+Member Count	Miembros
+Copy Link	Copiar enlace
+Copy Content	Copiar contenido
+Copy User ID	Copiar ID del usuario
+Edit	Editar
+Reply	Responder
+React	Reaccionar
+Open Thread	Abrir hilo
+Open Tab	Abrir pestaña
+Quote	Citar
+Pin	Fijar
+Cannot quote this message type	No se puede citar este tipo de mensaje
+Cannot pin: Missing permissions	No puedes fijar: te faltan permisos
+Cannot react: Missing permissions	No puedes reaccionar: te faltan permisos
+Always use automod embeds	Usar siempre la vista de AutoMod
+Prefer automod embeds, but use rich embeds if some content can't be shown	Preferir la vista de AutoMod, salvo si algo no se puede mostrar
+Never use automod embeds	No usar nunca la vista de AutoMod
+Blacklist	Lista de bloqueo
+Whitelist	Lista permitida
+Clear the linked message cache ({})	Borrar los mensajes enlazados guardados ({})
+Same as message	Igual que el mensaje
+Compact	Compacto
+Cozy	Cómodo
+Empty eh	Aquí no hay nada
+Import Logs	Importar registros
+Load More	Cargar más
+Deleted	Eliminados
+Edited	Editados
+Ghost Pinged	Menciones borradas
+Filter Messages	Filtrar mensajes
+Clear Visible Logs	Borrar los registros visibles
+Image cache stored in Mochicord data directory.	Las imágenes se guardan en la carpeta de datos de Mochicord.
+Message logs stored in Mochicord plugin storage.	Los mensajes se guardan en los datos de Mochicord.
+Export Logs	Exportar registros
+Open Image Cache Folder	Abrir la carpeta de imágenes
+Clear Logs	Borrar registros
+Clear Message Logs	Borrar el registro de mensajes
+Ghost Ping Detected	Mención borrada detectada
+Open Logs ({})	Abrir registros ({})
+Open Logs For User	Ver registros de esta persona
+Open Logs For Server	Ver registros de este servidor
+Open Logs For Channel	Ver registros de este canal
+Delete Message (Hide From Message Loggers)	Eliminar mensaje sin dejar registro
+Message Logger	Registro de mensajes
+Oldest First	Más antiguos primero
+Newest First	Más nuevos primero
+Sort Oldest First	Ordenar: más antiguos primero
+Sort Newest First	Ordenar: más nuevos primero
+Cleared all message logs.	Se borraron todos los registros.
+No log entries found in selected JSON file.	El archivo JSON no tiene registros.
+Failed to import logs: invalid JSON file.	No se pudo importar: el archivo JSON no es válido.
+Image cache is managed in the Mochicord data directory.	Las imágenes se guardan en la carpeta de datos de Mochicord.
+Cleared MessageLoggerEnhanced logs.	Registros borrados.
+You can only hide your own messages from message loggers.	Solo puedes ocultar tus propios mensajes.
+Failed to hide message from message loggers.	No se pudo ocultar el mensaje.
+No results in {}.	No hay resultados en {}.
+Red text	Texto rojo
+Red overlay	Fondo rojo
+Show Diff	Mostrar cambios
+Message Edit History	Historial de ediciones
+Clear history	Borrar historial
+Toggle Deleted Highlight	Resaltar o no los eliminados
+Disable Diff View	Desactivar la vista de cambios
+Clear Message Log	Borrar registro de mensajes
+Diff: On	Cambios: sí
+Diff: Off	Cambios: no
+Remove Message (Temporary)	Quitar mensaje (temporal)
+Clear Message History	Borrar historial del mensaje
+You don't have any group chats in common	No tienen chats de grupo en común
+No Mutual Groups	Sin grupos en común
+1 Mutual Group	1 grupo en común
+Most recent message	Mensaje más reciente
+Custom (right click channels to reorder)	Personalizado (clic derecho para ordenar)
+Create	Crear
+New Category	Nueva categoría
+Unpin DM	Dejar de fijar
+Move Up	Subir
+Move Down	Bajar
+Add Category	Agregar categoría
+Pin DMs	Fijar chat
+Pin DM	Fijar chat
+Preview Message	Vista previa del mensaje
+Read All	Leer todo
+Discord is rate limiting Read All. Try again shortly.	Discord está limitando «Leer todo». Inténtalo en un momento.
+Discord is still rate limiting Read All. Some messages may remain unread.	Discord sigue limitando «Leer todo». Algunos mensajes pueden quedar sin leer.
+Read All will resume automatically after Discord's rate limit.	«Leer todo» seguirá solo cuando Discord lo permita.
+Could not mark all messages as read.	No se pudieron marcar todos los mensajes como leídos.
+Relationship Notifier	Avisos de amistades
+Off	Desactivado
+Custom Engine	Buscador propio
+Search Text	Buscar texto
+Search with {}	Buscar con {}
+Search Image	Buscar imagen
+All	Todos
+Server Info	Información del servidor
+Dont Sort	No ordenar
+Server Owner	Dueño del servidor
+Friends ({})	Amigos ({})
+Mutual Users ({})	Personas en común ({})
+Blocked Users ({})	Bloqueados ({})
+Ignored Users ({})	Ignorados ({})
+Only online friend count	Solo amigos en línea
+Only server count	Solo cantidad de servidores
+Both server and online friend counts	Servidores y amigos en línea
+All hidden channels	Todos los canales ocultos
+Only voice and stage channels	Solo canales de voz y escenario
+Only voice and stage channels with users connected	Solo canales de voz y escenario con gente
+Classic	Clásico
+Muted	Silenciado
+Lock Icon replacing channel icon	Candado en lugar del ícono del canal
+Eye icon on the right	Ojo a la derecha
+Lock icon on the right	Candado a la derecha
+Limited Functionality	Funciones limitadas
+In the Tooltip	Al pasar el mouse
+Next to the timeout icon	Junto al ícono de aislamiento
+Don't persist (reset on channel change)	No recordar (se reinicia al cambiar de canal)
+Persist between channels	Recordar entre canales
+Persist between channels and restarts	Recordar entre canales y reinicios
+Disable Silent Message	Desactivar mensaje silencioso
+Enable Silent Message	Activar mensaje silencioso
+Toggle Typing Globally	Ocultar «escribiendo» en todas partes
+Toggle Typing in Channel	Ocultar «escribiendo» en este canal
+Toggle Typing in Guild	Ocultar «escribiendo» en este servidor
+Open Plugin Settings	Abrir ajustes del plugin
+Silent Typing	Escritura silenciosa
+Enabled	Activado
+Chat Bar Indicators	Indicadores en la barra de chat
+Members List Indicators	Indicadores en la lista de miembros
+DM List Indicators	Indicadores en los mensajes directos
+Chat Icon	Ícono en el chat
+Default Hidden	Oculto de fábrica
+Please provide a music link.	Pon un enlace de música.
+This will take a moment...	Esto tarda un momento...
+No alternative platforms found for this link.	No se encontraron otras plataformas para este enlace.
+Failed to resolve music link	No se pudo leer el enlace de música
+Show if available	Mostrar si está disponible
+Open in desktop app	Abrir en la app de escritorio
+Sticker staged. Send a message to include it, or pick it again to send immediately.	Sticker listo. Envía un mensaje para incluirlo, o elígelo otra vez para enviarlo ya.
+DeepL Free - API key required	DeepL gratis (necesita clave)
+DeepL Pro - API key required	DeepL Pro (necesita clave)
+Kagi Translate - API key required	Kagi Translate (necesita clave)
+Customize translation languages & Auto-Translate	Idiomas y traducción automática
+Auto Translate	Traducción automática
+Translate	Traducir
+Open Translate Modal	Abrir el traductor
+You just enabled Auto Translate! Any message will automatically be translated before being sent.	Activaste la traducción automática: tus mensajes se traducirán antes de enviarse.
+Mochicord Auto-Translate Enabled	Traducción automática activada
+Got it	Entendido
+Disable Auto-Translate	Desactivar traducción automática
+Click to dismiss translation	Clic para quitar la traducción
+Auto Translate Enabled	Traducción automática activada
+DeepL API key is not set. Resetting to Google Translate.	Falta la clave de DeepL. Se usará Google Translate.
+DeepL API quota exceeded. Falling back to Google Translate.	Se acabó tu cuota de DeepL. Se usará Google Translate.
+Translated from {}	Traducido de {}
+Join Voice Channel	Unirse al canal de voz
+Voice Channel	Canal de voz
+UserVoiceShow: no user selected.	No hay ninguna persona elegida.
+You cannot join the user's Voice Channel	No puedes unirte a su canal de voz
+In voice	En canal de voz
+In voice: {}	En canal de voz: {}
+In Voice: {}	En canal de voz: {}
+In Voice: a voice channel	En un canal de voz
+In voice: a voice channel	En un canal de voz
+Nitro banner	Banner de Nitro
+USRBG banner	Banner de USRBG
+View Avatar	Ver avatar
+View Server Avatar	Ver avatar del servidor
+View Avatar Decoration	Ver decoración del avatar
+View Icon	Ver ícono
+View Banner	Ver banner
+No user selected.	No hay ninguna persona elegida.
+No server selected.	No hay ningún servidor elegido.
+This channel is not a Group DM.	Este canal no es un chat de grupo.
+Could not fetch the group DM icon.	No se pudo cargar el ícono del grupo.
+Download voice message	Descargar mensaje de voz
+Send Voice Message	Enviar mensaje de voz
+Send	Enviar
+Send Voice Message to {}	Enviar mensaje de voz a {}
+Record Voice Message - {}	Grabar mensaje de voz - {}
+VoiceMessages: only https:// audio URLs can be previewed.	Solo se pueden escuchar enlaces de audio https://.
+VoiceMessages: playing audio preview.	Reproduciendo la vista previa.
+VoiceMessages: failed to upload voice message.	No se pudo subir el mensaje de voz.
+DMs only	Solo mensajes directos
+Servers only	Solo servidores
+DMs and Servers	Mensajes directos y servidores
+Time in this call	Tiempo en esta llamada
+Shows how long you have been in a call, and how long others have been in theirs.	Muestra cuánto llevas en llamada y cuánto llevan los demás en la suya.
+Discord's language	El idioma de Discord
+Detect language	Detectar idioma
+Language incoming messages are translated from	Idioma de los mensajes que recibes
+Language incoming messages are translated to	Traducir los mensajes que recibes a
+Language your messages are translated from	Idioma en que escribes
+Language your messages are translated to	Traducir tus mensajes a
+Automatically translate your messages before sending. You can also Shift+click or right-click the translate button to toggle this	Traduce tus mensajes antes de enviarlos. También se activa con Shift+clic o clic derecho en el botón de traducir
+Spanish	Español
+English	Inglés
+In Voice: #{}	En canal de voz: #{}
+Save Messages	Guardar mensajes
+Save Images	Guardar imágenes
+Avatar Image	Imagen del avatar
+Banner Image	Imagen del banner
+Use the custom username colour even when the user has a coloured role.	Usa tu color aunque la persona tenga un rol con color.
+Show the default Discord avatar for this user in every server.	Muestra el avatar predeterminado de Discord en todos los servidores.
+Hide server nicknames	Ocultar apodos de servidor
+Hide server avatars	Ocultar avatares de servidor
+Hide server banners	Ocultar banners de servidor
+Prefer server nicknames over the override	Preferir los apodos de servidor
+Prefer server avatars over the override	Preferir los avatares de servidor
+Prefer server banners over the override	Preferir los banners de servidor
+{} online	{} en línea
+Created At	Creado
+Joined At	Te uniste
+Vanity Link	Enlace propio
+Preferred Locale	Idioma
+Verification Level	Nivel de verificación
+Server Boosts	Mejoras
+Channels	Canales
+Low	Baja
+Medium	Media
+High	Alta
+Highest	Muy alta
+Username or if applicable Display Name	Cómo ordenar a las personas
+{} (Level 0)	{} (sin nivel)
+{} (Level 1)	{} (nivel 1)
+{} (Level 2)	{} (nivel 2)
+{} (Level 3)	{} (nivel 3)
+{} in voice	{} en voz
+{} members	{} miembros
+{} total	{} en total
+For now it only works in the normal Discord.	Por ahora solo funciona en el Discord normal.
+No friends in this server.	No tienes amigos en este servidor.
+No cached mutual members in this server.	Todavía no hay personas en común en este servidor.
+No blocked users in this server.	No hay nadie bloqueado en este servidor.
+No ignored users in this server.	No hay nadie ignorado en este servidor.
+{} mutual servers	{} servidores en común
+Roles	Roles
+Toggle your spoiler	Activa o desactiva el spoiler
+Toggle your Spoiler (default is toggle)	Activar o desactivar el spoiler (si no eliges, cambia)
+Refreshes the specified applications commands locally	Vuelve a cargar los comandos de una aplicación
+specific user to try and refresh	La aplicación que quieres actualizar
+Manage all custom commands	Administra tus comandos propios
+Create a new tag	Crea un comando nuevo
+List all your tags	Muestra todos tus comandos
+Remove a tag by name	Borra un comando por su nombre
+The name of the tag	El nombre del comando
+Refresh Slash Commands	Vuelve a cargar los comandos
+send a search engine link	Envía un enlace de búsqueda
+The search query	Lo que quieres buscar
+Know who is in a role	Mira quiénes tienen un rol
+The role	El rol
+Create a petpet gif. You can only specify one of the image options	Crea un GIF de caricias. Usa solo una de las opciones de imagen
+The delay between each frame in ms. 20 by default and at least	Pausa entre cuadros en ms. 20 como mínimo
+Resolution for the gif. 128 by default, 512 at most	Tamaño del GIF. 128 normalmente, 512 como máximo
+Image attachment to use	Una imagen de tu PC
+URL to fetch image from	El enlace de una imagen
+User whose avatar to use as image	La persona cuya foto quieres usar
+Save all favorite GIF urls to a text file	Guarda los enlaces de tus GIF favoritos en un archivo
+Test all favorite GIFs and only save the ones that are still working	Prueba tus GIF favoritos y guarda solo los que funcionan
+Toggle your signature	Activa o desactiva tu firma
+Toggle your signature (default is toggle)	Activar o desactivar tu firma (si no eliges, cambia)
+Hide your typing indicator from chat.	Oculta en el chat que estás escribiendo.
+Toggle functionality globally, for the channel, or for the guild.	Cambiarlo en todas partes, en el canal o en el servidor.
+Hide other users' typing indicators from above the chat bar.	Ocultar sobre el chat que otros escriben.
+Hide other users' typing indicators from the members list.	Ocultar en la lista de miembros que otros escriben.
+Hide typing indicators on conversations in the Direct Messages list.	Ocultar en los mensajes directos que otros escriben.
+Show an icon in the chat bar for toggling the plugin on the go.	Mostrar un botón en la barra del chat.
+Show a dropdown in the chat context menu to toggle plugin settings on the go.	Mostrar opciones en el menú del chat.
+Whether to hide typing in DMs/channels/guilds by default or not.	Ocultar que escribes en todas partes, salvo donde elijas.
+Convert a music link to other streaming platforms.	Convierte un enlace de música a otras plataformas.
+Music link (Spotify, Deezer, YouTube, Tidal, Apple Music, SoundCloud)	Enlace de música (Spotify, Deezer, YouTube, Tidal, Apple Music, SoundCloud)
+Send Equicord debug info	Envía información para diagnosticar un problema
+Send Equicord plugin list	Envía la lista de tus plugins
+Shows system information	Muestra información de tu PC
+Returns the system uptime	Dice cuánto lleva encendida tu PC
+Returns the current server time	Dice la hora actual
+Randomly chooses from provided options	Elige una de tus opciones al azar
+Comma-separated list of choices	Opciones separadas por comas
+Roll a die with the specified number of sides	Lanza un dado con los lados que quieras
+Flips a coin and returns heads or tails	Lanza una moneda
+Ask a yes/no question and get an answer	Haz una pregunta de sí o no
+Get a random cat picture	Muestra una foto de un gato al azar
+pick your animal	Elige un animal
+Generates a random number between two values	Da un número al azar entre dos valores
+Minimum value	Valor mínimo
+Maximum value	Valor máximo
+Transform your text with the specified option	Transforma tu texto
+Your message	Tu mensaje
+No person was chosen.	No elegiste a nadie.
+{} is not in a voice channel now.	{} no está en un canal de voz ahora.
+Deafened	Ensordecido
+Streaming	Transmitiendo
+Camera on	Con cámara
+Channel	Canal
+People	Personas
+Status	Estado
+Joining {}…	Entrando a {}…
+a voice channel	un canal de voz
+In a voice channel	En un canal de voz
+1 vote	1 voto
+{} votes	{} votos
+{} left in timeout	Aislamiento: {} restantes
+{} Mutual Groups	{} grupos en común
+New session	Sesión nueva
+Attachment added successfully!	Archivo añadido.
+Attachments added successfully!	Archivos añadidos.
+{} deleted successfully.	{}: borrado.
+Failed to delete {}	No se pudo borrar: {}
+Are you sure you want to delete this {}?	¿Seguro que quieres borrar esto ({})?
+Duplicate alias {} already exists.	El alias {} ya existe.
+Alias set: {}	Alias guardado: {}
+Alias set for {}.	Alias guardado para {}.
+Removed alias {}	Alias borrado: {}
+Failed to create friend invite: {}	No se pudo crear la invitación: {}
+Failed to load friend invites: {}	No se pudieron cargar tus invitaciones: {}
+Failed to revoke friend invites: {}	No se pudieron anular tus invitaciones: {}
+You have no active friend invites!	No tienes invitaciones activas.
+Zoom ({}x)	Zoom ({}x)
+Lens Size ({}px)	Tamaño de la lupa ({} px)
+Zoom Speed ({}x)	Velocidad del zoom ({}x)
+Members of role {}	Personas con el rol {}
+Cleared {} visible log(s).	Registros borrados: {}.
+Imported {} message log(s).	Mensajes importados: {}.
+Exported {} log(s) to JSON file.	Mensajes exportados: {}.
+Copied {} log(s) to clipboard.	Mensajes copiados: {}.
+Rejected blocked extensions: {}	Extensiones no permitidas: {}
+Are you sure you want to permanently clear all {} logged message(s)?	¿Seguro que quieres borrar para siempre los mensajes guardados? Son {}.
+Failed to fetch system information	No se pudo leer la información de tu PC
+Sorry, couldn't fetch a cat picture right now 😿	No se pudo traer una foto de un gato 😿
+Please provide a valid number between 1 and 10!	Escribe un número del 1 al 10
+This command is restricted in this server.	Este comando no se permite en este servidor.
+The count must be 1 or higher!	El número debe ser 1 o más
+No Image specified!	No elegiste ninguna imagen
+Upload is not an image	El archivo no es una imagen
+Failed to upload plugin list file. Please try again.	No se pudo enviar la lista de plugins. Inténtalo otra vez.
+Translate failed: {}	No se pudo traducir: {}
+Avatar is unavailable.	No tiene avatar.
+Server Avatar is unavailable.	No tiene avatar de servidor.
+Avatar Decoration is unavailable.	No tiene decoración de avatar.
+Server Icon is unavailable.	Este servidor no tiene ícono.
+Server Banner is unavailable.	Este servidor no tiene banner.
+Group DM Icon is unavailable.	Este grupo no tiene ícono.
+A restart is required for the change to take effect!	Hay que reiniciar Discord para que el cambio funcione
+Blacklist User	Añadir usuario a la lista de bloqueo
+Move User to Blacklist	Mover usuario a la lista de bloqueo
+Remove User From Blacklist	Quitar usuario de la lista de bloqueo
+Whitelist User	Añadir usuario a la lista permitida
+Move User to Whitelist	Mover usuario a la lista permitida
+Remove User From Whitelist	Quitar usuario de la lista permitida
+Blacklist Server	Añadir servidor a la lista de bloqueo
+Move Server to Blacklist	Mover servidor a la lista de bloqueo
+Remove Server From Blacklist	Quitar servidor de la lista de bloqueo
+Whitelist Server	Añadir servidor a la lista permitida
+Move Server to Whitelist	Mover servidor a la lista permitida
+Remove Server From Whitelist	Quitar servidor de la lista permitida
+Blacklist Channel	Añadir canal a la lista de bloqueo
+Move Channel to Blacklist	Mover canal a la lista de bloqueo
+Remove Channel From Blacklist	Quitar canal de la lista de bloqueo
+Whitelist Channel	Añadir canal a la lista permitida
+Move Channel to Whitelist	Mover canal a la lista permitida
+Remove Channel From Whitelist	Quitar canal de la lista permitida
+Anonymise By Default	Anonimizar siempre
+Spoiler Messages	Mensajes con spoiler
+Method	Método
+Randomised Length	Largo aleatorio
+Date Format	Formato de fecha
+Oscilloscope	Osciloscopio
+Spectrograph	Espectrógrafo
+Oscilloscope Solid Color	Osciloscopio de un solo color
+Oscilloscope Color	Color del osciloscopio
+Spectrograph Solid Color	Espectrógrafo de un solo color
+Spectrograph Color	Color del espectrógrafo
+Sidebar	Barra lateral
+Sidebar Anim	Animar la barra lateral
+Close All Folders	Cerrar todas las carpetas
+Close All Home Button	Cerrar todas con el botón de inicio
+Close Others	Cerrar las demás
+Close Server Folder	Cerrar la carpeta del servidor
+Force Open	Abrir siempre
+Keep Icons	Mantener los iconos
+Show Folder Icon	Mostrar el icono de la carpeta
+Role Icon File Format	Formato del icono del rol
+Background Check	Revisar en segundo plano
+Check Interval	Cada cuánto revisar
+Disable Fade	Quitar el fundido
+Organize Menu	Organizar el menú
+Eager Load	Cargar por adelantado
+Fix Blocked Embeds	Arreglar videos bloqueados
+Block Ads	Bloquear anuncios
+Youtube Description	Descripción de YouTube
+Blur Amount	Cantidad de desenfoque
+Blur All Channels	Desenfocar en todos los canales
+Ignored Channels	Canales ignorados
+Format	Formato
+All Call Timers	Tiempo de todos
+Show Without Hover	Mostrar sin pasar el mouse
+Show Role Color	Mostrar el color del rol
+Track Self	Incluirme
+Show Seconds	Mostrar segundos
+Watch Large Guilds	Incluir servidores grandes
+Show In Hover Card	Mostrar en la tarjeta
+Color Effects	Colores
+Copy Unicode	Copiar el carácter
+Idle Timeout	Tiempo para quedar ausente
+Remain In Idle	Seguir ausente al volver
+Toolbar Dev Menu	Menú de desarrollo en la barra
+Edit And Delete	Editar y eliminar
+Sticker Copy And Open	Copiar y abrir stickers
+Recents	Recientes
+Enable Emoji Bypass	Emojis sin Nitro
+Emoji Size	Tamaño de los emojis
+Transform Emojis	Mostrar los emojis como reales
+Enable Sticker Bypass	Stickers sin Nitro
+Sticker Size	Tamaño de los stickers
+Transform Stickers	Mostrar los stickers como reales
+Transform Compound Sentence	Transformar dentro de frases
+Enable Stream Quality Bypass	Directo en calidad Nitro
+Enable Clips Bypass	Clips sin Nitro
+Use Sticker Hyper Links	Enlaces con texto en stickers
+Use Emoji Hyper Links	Enlaces con texto en emojis
+Hyper Link Text	Texto del enlace
+Disable Embed Permission Check	No revisar el permiso de insertar
+Old Icon	Icono antiguo
+Location	Ubicación
+Show Full Url	Mostrar la URL completa
+Save Zoom Values	Recordar el zoom
+Invert Scroll	Invertir la rueda
+Square	Cuadrada
+Size	Tamaño
+Zoom Speed	Velocidad del zoom
+Tool Tip	Texto al pasar el mouse
+Member List	Lista de miembros
+Voice Activity	Actividad de voz
+Show At Symbol	Mostrar la @
+Single Click Action	Acción con un clic
+Single Click Modifier	Tecla para un clic
+Single Click Others Action	Acción con un clic (otras personas)
+Single Click Others Modifier	Tecla para un clic (otras personas)
+Double Click Action	Acción con doble clic
+Double Click Others Action	Acción con doble clic (otras personas)
+Double Click Modifier	Tecla para el doble clic
+Triple Click Action	Acción con triple clic
+Triple Click Modifier	Tecla para el triple clic
+Add Additional Reacts	Añadir más reacciones
+Disable In Dms	Desactivar en mensajes directos
+Disable In System Dms	Desactivar en mensajes del sistema
+Click Timeout	Tiempo entre clics
+Double Click Hold Threshold	Duración máxima del doble clic
+Defer Double Click For Triple	Esperar al triple clic
+Selection Hold Timeout	Tiempo para seleccionar texto
+Quote With Reply	Citar y responder
+Use Selection For Quote	Citar el texto seleccionado
+Latency	Latencia
+Detect Discord Kotlin	Detectar Android antiguo
+Show Millis	Mostrar milisegundos
+Ignore Self	Ignorarme
+Message Background Color	Color de fondo del mensaje
+Automod Embeds	Estilo AutoMod
+List Mode	Modo de la lista
+Id List	Lista de ID
+On Link	En enlaces
+On Reply	En respuestas
+On Forward	En reenviados
+Display	Presentación
+Sort Newest	Más nuevos primero
+Cache Messages From Servers	Guardar mensajes de servidores
+Ignore Bots	Ignorar bots
+Ignore Webhooks	Ignorar webhooks
+Ignore Muted Guilds	Ignorar servidores silenciados
+Ignore Muted Categories	Ignorar categorías silenciadas
+Ignore Muted Channels	Ignorar canales silenciados
+Always Log Direct Messages	Guardar siempre los mensajes directos
+Always Log Current Channel	Guardar siempre el canal abierto
+Permanently Remove Log By Default	Borrar registros para siempre
+Hide Message From Message Loggers	Ocultar a otros registros
+Show Logs Button	Mostrar el botón de registros
+Show Where Message Is From	Mostrar de dónde es el mensaje
+Messages To Display At Once In Logs	Mensajes por página
+Hide Message From Message Loggers Deleted Message	Texto de reemplazo
+Message Limit	Límite de mensajes
+Attachment Size Limit In Megabytes	Tamaño máximo de archivo (MB)
+Attachment File Extensions	Extensiones de archivo
+Cache Limit	Límite de la caché
+Time Based Cleanup Minutes	Limpieza automática (minutos)
+Preserve Current Channel	Conservar el canal abierto
+Whitelisted Ids	ID permitidos
+Blacklisted Ids	ID bloqueados
+Clear Logs On Restart	Borrar registros al reiniciar
+Delete Style	Estilo de los eliminados
+Log Deletes	Guardar eliminados
+Collapse Deleted	Contraer eliminados
+Log Edits	Guardar ediciones
+Log Deleted Attachments	Guardar archivos eliminados
+Inline Edits	Ediciones en el mensaje
+Ignore Self Edits	Ignorar mis ediciones
+Ignore Users	Ignorar personas
+Ignore Channels	Ignorar canales
+Ignore Guilds	Ignorar servidores
+Show Edit Diffs	Marcar los cambios
+Separated Diffs	Separar los cambios
+Reaction Count	Cantidad de reacciones
+Frequent Emojis	Emojis frecuentes
+Rows	Filas
+Columns	Columnas
+Compact Mode	Modo compacto
+Scroll	Desplazamiento
+Loop	Repetir
+Pin Order	Orden de los fijados
+Can Collapse Dm Section	Poder contraer la sección
+Dm Section Collapsed	Sección contraída
+Friends Sidebar Group Dms	Grupos en la barra de amigos
+List	Lista
+Profiles	Perfiles
+Color Mobile Indicator	Color del indicador móvil
+Show Bots	Mostrar en bots
+Console Icon	Icono de consola
+Notices	Avisos
+Offline Removals	Eliminaciones sin conexión
+Friend Request Cancels	Solicitudes canceladas
+Groups	Grupos
+Custom Engine Name	Nombre del buscador
+Custom Engine URL	URL del buscador
+Replacement Engine	Buscador de reemplazo
+Sorting	Orden
+Mode	Modo
+Channel Filter	Filtro de canales
+Channel Style	Estilo de los canales
+Show Mode	Modo de mostrar
+Display Style	Estilo
+Silent	Silencioso
+Persist State	Recordar el estado
+Auto Disable	Desactivar solo
+Enabled Globally	Activado en todas partes
+Hide Chat Box Typing Indicators	Ocultar en el chat
+Hide Members List Typing Indicators	Ocultar en la lista de miembros
+Hide Dm List Typing Indicators	Ocultar en los mensajes directos
+Chat Icon Left Click Action	Clic izquierdo en el icono
+Chat Icon Middle Click Action	Clic central en el icono
+Chat Icon Right Click Action	Clic derecho en el icono
+Chat Context Menu	Menú del chat
+Always Enable In Active Voice Chat	Mostrar siempre en llamada
+Temporary Enable Threshold Servers	Mostrar un rato en servidores
+Temporary Enable Threshold Direct Messages	Mostrar un rato en mensajes directos
+Enabled Locations	Lugares activados
+Disabled Locations	Lugares desactivados
+Super React By Default	Superreacciones por defecto
+Unlimited Super Reaction Playing	Superreacciones sin límite
+Super Reaction Playing Limit	Límite de superreacciones
+Received Input	Idioma recibido
+Received Output	Traducir lo recibido a
+Sent Input	Idioma en que escribes
+Sent Output	Traducir lo enviado a
+Service	Servicio
+Deepl Api Key	Clave de DeepL
+Kagi Session	Sesión de Kagi
+Show Auto Translate Tooltip	Avisar al traducir solo
+Zoom Multiplier	Multiplicador de zoom
+Show In User Profile Modal	Mostrar en el perfil
+Show In Member List	Mostrar en la lista de miembros
+Show In Messages	Mostrar en los mensajes
+Nitro First	Nitro primero
+Img Size	Tamaño de imagen
+Noise Suppression	Supresión de ruido
+Echo Cancellation	Cancelación de eco
+Rejoin Delay	Espera para volver
+Rejoin Timeout	Tiempo máximo para volver
+Prevent Reconnect If Call Ended	No volver si terminó la llamada
+Apply Only To Dms	Solo en mensajes directos
+Multiplier	Multiplicador
+Clickable Avatars	Fotos con clic
+Reaction Limit	Límite de reacciones
+Reactor Limit	Límite de personas
+Disable Read Only Channels	Ocultar en canales de solo lectura
+Words	Palabras
+Whole Word	Palabra completa
+Include Bots	Incluir bots
+Popup	Ventana emergente
+Blocked Words	Palabras bloqueadas
+Whether to anonymise file names by default	Cambia siempre el nombre de los archivos que envías
+Spoiler messages	Mensajes con spoiler
+Anonymising method	Cómo se cambia el nombre
+Random characters length	Cantidad de caracteres al azar
+Consistent filename	Nombre fijo del archivo
+Date format (YYYY, MM, DD, HH, mm, ss, SSS are supported)	Formato de fecha (admite YYYY, MM, DD, HH, mm, ss, SSS)
+Enable oscilloscope visualizer.	Muestra el osciloscopio.
+Enable spectrograph visualizer.	Muestra el espectrógrafo.
+Use a solid color for the oscilloscope.	Usa un solo color en el osciloscopio.
+Color for the oscilloscope (R, G, B or #hex).	Color del osciloscopio (R, G, B o #hex).
+Use a solid color for the spectrograph.	Usa un solo color en el espectrógrafo.
+Color for the spectrograph (R, G, B or #hex).	Color del espectrógrafo (R, G, B o #hex).
+Display servers from folder on dedicated sidebar	Muestra los servidores de la carpeta en su propia barra
+Animate opening the folder sidebar	Anima la barra al abrir una carpeta
+Close all folders when selecting a server not in a folder	Cierra todas las carpetas al elegir un servidor que no está en ninguna
+Close all folders when clicking on the home button	Cierra todas las carpetas al pulsar el botón de inicio
+Close other folders when opening a folder	Cierra las demás carpetas al abrir una
+Close folder when selecting a server in that folder	Cierra la carpeta al elegir uno de sus servidores
+Force a folder to open when switching to a server of that folder	Abre la carpeta al cambiar a uno de sus servidores
+Keep showing guild icons in the primary guild bar folder when it's open in the BetterFolders sidebar	Mantiene los iconos de los servidores en la barra principal mientras la carpeta está abierta
+Show the folder icon above the folder guilds in the BetterFolders sidebar	Muestra el icono de la carpeta sobre sus servidores
+File format to use when viewing role icons	Formato para ver los iconos de los roles
+Check for new sessions in the background, and display notifications when they are detected	Busca sesiones nuevas en segundo plano y te avisa cuando encuentra una
+How often to check for new sessions in the background (if enabled), in minutes	Cada cuántos minutos buscar sesiones nuevas (si está activado)
+Disable the crossfade animation	Quita la animación de fundido
+Organizes the settings cog context menu into categories	Ordena por categorías el menú del engranaje
+Removes the loading delay when opening the menu for the first time	Quita la espera al abrir el menú por primera vez
+Restore videos blocked from displaying in Discord, for example by UMG	Recupera videos que no se pueden ver en Discord, por ejemplo los de UMG
+Blocks ads in YouTube embeds and WatchTogether. Video may take some seconds to load, due to YouTube's anti-ad measures	Bloquea los anuncios en los videos de YouTube y en WatchTogether. El video puede tardar unos segundos en cargar
+Adds descriptions to youtube video embeds	Añade la descripción a los videos de YouTube
+Blur Amount (in pixels)	Cantidad de desenfoque (en píxeles)
+Blur attachments in all channels (not just NSFW)	Desenfoca los archivos en todos los canales, no solo en los NSFW
+List of channel IDs to not blur attachments in, separated by a space or comma	ID de canales donde no se desenfoca, separados por espacios o comas
+Compact or human readable format:	Formato compacto o con palabras:
+Add call timer to all users in a server voice channel	Añade el tiempo a todas las personas de un canal de voz
+Always show the timer without needing to hover	Muestra siempre el tiempo sin pasar el mouse
+Show the user's role color (if this plugin in enabled)	Muestra el color del rol de la persona
+Also track yourself	También cuenta tu tiempo
+Show seconds in the timer	Muestra los segundos
+Track users in large guilds. This may cause lag if you're in a lot of large guilds with active voice users. Tested with up to 2000 active voice users with no issues.	Incluye a las personas de servidores grandes. Puede ir lento si estás en muchos con gente en llamada. Probado con hasta 2000 personas sin problemas.
+Show how long a user has been connected when hovering over them in a voice channel	Muestra cuánto tiempo lleva alguien conectado al pasar el mouse en un canal de voz
+Enable yellow/red colouring as you get closer to the character limit	Se pone amarillo y rojo al acercarte al límite de caracteres
+Copy the raw unicode character instead of :name: for default emojis (👽)	Copia el emoji en vez de :nombre: en los emojis normales (👽)
+Minutes before Discord goes idle (0 to disable auto-idle)	Minutos para que Discord te ponga ausente (0 para que nunca lo haga)
+When you come back to Discord, remain idle until you confirm you want to go online	Al volver a Discord sigues ausente hasta que confirmes que quieres estar en línea
+Show the default Discord avatar for this user in every server and DM.	Muestra la foto predeterminada de Discord para esta persona en todos los servidores y mensajes directos.
+Change the Help (?) toolbar button (top right in chat) to Discord's developer menu	Cambia el botón de ayuda (?) de arriba a la derecha por el menú de desarrollo de Discord
+Allows sending fake emojis (also bypasses missing permission to use custom emojis)	Permite enviar emojis sin Nitro, también donde no tienes permiso para usarlos
+Size of the emojis when sending	Tamaño de los emojis al enviarlos
+Whether to transform fake emojis into real ones	Muestra esos emojis como si fueran reales
+Allows sending fake stickers (also bypasses missing permission to use stickers)	Permite enviar stickers sin Nitro, también donde no tienes permiso para usarlos
+Size of the stickers when sending	Tamaño de los stickers al enviarlos
+Whether to transform fake stickers into real ones	Muestra esos stickers como si fueran reales
+Whether to transform fake stickers and emojis in compound sentences (sentences with more content than just the fake emoji or sticker link)	Los transforma también dentro de frases con más texto que el enlace del emoji o sticker
+Allow streaming in nitro quality	Permite transmitir en calidad Nitro
+Allow using Clips without Nitro	Permite usar Clips sin Nitro
+Whether to use hyperlinks when sending fake stickers	Envía los stickers como un enlace con texto
+Whether to use hyperlinks when sending fake emojis	Envía los emojis como un enlace con texto
+What text the hyperlink should use. {{NAME}} will be replaced with the emoji/sticker name.	Texto del enlace. {{NAME}} se cambia por el nombre del emoji o sticker.
+Whether to disable the embed permission check when sending fake emojis and stickers	No revisa el permiso de insertar enlaces al enviar estos emojis y stickers
+Use the old icon style before Discord icon redesign	Usa el icono que tenía Discord antes de su rediseño
+Where to show the game activity toggle button	Dónde mostrar el botón de actividad de juego
+Show the full URL of the image instead of just the file name. Always enabled for GIFs because they usually have no meaningful file name	Muestra la URL completa de la imagen y no solo su nombre. En los GIF siempre está activado
+Whether to save zoom and lens size values	Recuerda el zoom y el tamaño de la lupa
+Invert scroll	Invierte la rueda del mouse
+Use Nearest Neighbour Interpolation when scaling images	Usa interpolación por vecino más cercano al ampliar imágenes
+Make the lens square	Hace cuadrada la lupa
+Zoom of the lens	Zoom de la lupa
+Radius / Size of the lens	Tamaño de la lupa
+How fast the zoom / lens size changes	Rapidez con que cambian el zoom y el tamaño
+Show member count on the server tooltip	Muestra la cantidad de miembros al pasar el mouse por el servidor
+Show member count in the member list	Muestra la cantidad de miembros en la lista de miembros
+Show voice activity with member count in the member list	Muestra también cuánta gente está en llamada
+Whether the the @ symbol should be displayed on user mentions	Muestra el símbolo @ en las menciones
+Backspace	Retroceso
+Action on single click (your messages)	Acción con un clic (tus mensajes)
+Modifier required for single click action (your messages)	Tecla para la acción con un clic (tus mensajes)
+Action on single click (others' messages)	Acción con un clic (mensajes de otras personas)
+Modifier required for single click action (others' messages)	Tecla para la acción con un clic (mensajes de otras personas)
+Action on double-click (your messages)	Acción con doble clic (tus mensajes)
+Action on double-click (others' messages)	Acción con doble clic (mensajes de otras personas)
+Modifier required for double-click action	Tecla para la acción con doble clic
+Action on triple-click	Acción con triple clic
+Modifier required for triple-click action	Tecla para la acción con triple clic
+Emoji to use for react actions.	Emoji para la acción de reaccionar.
+💀 or name:id	💀 o nombre:id
+Also add additional configured reaction emojis	Añade también las otras reacciones configuradas
+Disable all click actions in direct messages	Quita todas las acciones con clic en los mensajes directos
+Disable all click actions in system DMs	Quita todas las acciones con clic en los mensajes del sistema
+Timeout to distinguish double/triple clicks (ms)	Tiempo para distinguir el doble y el triple clic (ms)
+Max hold time for double-click actions (ms). Holding longer allows text selection	Tiempo máximo que puedes mantener el doble clic (ms). Si lo mantienes más, seleccionas texto
+Delay double-click to allow triple-click actions (disables triple-click when off)	Espera antes del doble clic para permitir el triple (si lo apagas, no hay triple clic)
+Timeout to allow text selection (ms)	Tiempo para poder seleccionar texto (ms)
+When quoting, also reply to the message	Al citar, responde también al mensaje
+When quoting, use selected text if available	Al citar, usa el texto seleccionado si lo hay
+Threshold in seconds for latency indicator	Segundos de retraso para mostrar el indicador
+Detect old Discord Android clients	Detecta versiones antiguas de Discord para Android
+Show milliseconds	Muestra los milisegundos
+Don't add indicator to your own messages	No muestra el indicador en tus mensajes
+Background color for messages in rich embeds	Color de fondo de los mensajes insertados
+Use automod embeds instead of rich embeds (smaller but less info)	Usa el estilo de AutoMod (más pequeño, con menos información)
+Whether to use ID list as blacklist or whitelist	Usa la lista de ID como bloqueados o como permitidos
+Guild/channel/user IDs to blacklist or whitelist (separate with comma)	ID de servidores, canales o personas para bloquear o permitir (separados por comas)
+Clear the linked message cache	Borra los mensajes enlazados guardados
+Show tooltip when hovering over message replies	Muestra el mensaje al pasar el mouse por una respuesta
+Show tooltip when hovering over forwarded messages	Muestra el mensaje al pasar el mouse por un reenviado
+Display style	Estilo
+Whether to save the deleted and edited messages.	Guarda los mensajes eliminados y editados.
+Save deleted attachments.	Guarda los archivos eliminados.
+Sort logs by newest.	Muestra primero los registros más nuevos.
+Whether to ignore messages by bots	Ignora los mensajes de los bots
+Whether to ignore messages by webhooks	Ignora los mensajes de webhooks
+Whether to ignore messages by yourself	Ignora tus mensajes
+Messages in muted guilds will not be logged. Whitelisted users/channels in muted guilds will still be logged.	No guarda los mensajes de servidores silenciados, salvo los de personas o canales permitidos.
+Messages in channels belonging to muted categories will not be logged. Whitelisted users/channels in muted guilds will still be logged.	No guarda los mensajes de categorías silenciadas, salvo los de personas o canales permitidos.
+Messages in muted channels will not be logged. Whitelisted users/channels in muted guilds will still be logged.	No guarda los mensajes de canales silenciados, salvo los de personas o canales permitidos.
+Always log DMs	Guarda siempre los mensajes directos
+Always log current selected channel. Blacklisted channels/users will still be ignored.	Guarda siempre el canal que tienes abierto. Los canales y personas bloqueados se siguen ignorando.
+Vencord's base MessageLogger remove log button wiil delete logs permanently	El botón de MessageLogger para quitar un registro lo borra para siempre
+When enabled, a context menu button will be added to messages to allow you to delete messages without them being logged by other loggers. Might not be safe, use at your own risk.	Añade al menú una opción para eliminar un mensaje sin que otros registros lo guarden. Puede no ser seguro; úsalo bajo tu responsabilidad.
+Toggle to whenever show the toolbox or not	Muestra u oculta el botón de registros
+Show message channel/author name and server name	Muestra el canal o la persona y el servidor del mensaje
+Number of messages to display at once in logs & number of messages to load when loading more messages in logs.	Cantidad de mensajes que se muestran a la vez y que se cargan al pedir más.
+The message content to replace the message with when using the hide message from message loggers feature.	Texto que reemplaza al mensaje cuando lo ocultas a otros registros.
+Maximum number of messages to save. Older messages are deleted when the limit is reached. 0 means there is no limit	Máximo de mensajes guardados. Al llegar al límite se borran los más antiguos. 0 es sin límite
+Maximum size of an attachment in megabytes to save. Attachments larger than this size will not be saved.	Tamaño máximo en megabytes de los archivos que se guardan.
+Comma separated list of file extensions to save. Attachments with file extensions not in this list will not be saved.	Extensiones de archivo que se guardan, separadas por comas.
+Maximum number of messages to store in the cache. Older messages are deleted when the limit is reached. This helps reduce memory usage and improve performance. 0 means there is no limit	Máximo de mensajes en la caché. Al llegar al límite se borran los más antiguos, así usa menos memoria. 0 es sin límite
+Automatically remove messages from servers that are older than this many minutes. Set to 0 to disable time-based cleanup.	Borra solos los mensajes de servidores con más minutos que estos. 0 lo desactiva.
+When enabled, messages in your currently selected channel are not affected by time-based cleanup.	La limpieza automática no toca los mensajes del canal que tienes abierto.
+Server, channel, or user IDs to always show in message log.	ID de servidores, canales o personas que siempre se guardan.
+Server, channel, or user IDs to never show in message log.	ID de servidores, canales o personas que nunca se guardan.
+Select saved images directory	Elige la carpeta de las imágenes guardadas
+Select logs directory	Elige la carpeta de los registros
+Import Logs From File	Importar registros de un archivo
+Export Logs From IndexedDB	Exportar los registros
+Clear logs when Discord restarts.	Borra los registros cuando Discord se reinicia.
+Opens the image cache directory	Abre la carpeta de las imágenes guardadas
+The style of deleted messages	Cómo se ven los mensajes eliminados
+Whether to log deleted messages	Guarda los mensajes eliminados
+Whether to collapse deleted messages, similar to blocked messages	Contrae los mensajes eliminados, como los de personas bloqueadas
+Whether to log edited messages	Guarda los mensajes editados
+Whether to log deleted attachments	Guarda los archivos eliminados
+Whether to display edit history as part of message content	Muestra las versiones anteriores dentro del mensaje
+Whether to ignore edits by yourself	Ignora tus propias ediciones
+Comma-separated list of user IDs to ignore	ID de personas que se ignoran, separados por comas
+Comma-separated list of channel IDs to ignore	ID de canales que se ignoran, separados por comas
+Comma-separated list of guild IDs to ignore	ID de servidores que se ignoran, separados por comas
+Show visual differences between edited message versions	Marca lo que cambió entre las versiones de un mensaje
+Separate addition and removals in diffs for a more readable differential	Separa lo añadido de lo quitado para leerlo mejor
+Number of reactions (0-42)	Cantidad de reacciones (0-42)
+Use frequently used emojis instead of favorite emojis	Usa tus emojis frecuentes en vez de los favoritos
+Rows of quick reactions to display	Filas de reacciones rápidas
+Columns of quick reactions to display	Columnas de reacciones rápidas
+Scales the buttons to 75% of their original scale, whilst increasing the inner emoji to 125% scale. Emojis will be 93.75% of the original size. Recommended to have a minimum of 5 columns	Hace los botones más pequeños y los emojis más grandes. Se recomiendan al menos 5 columnas
+Enable scrolling the list of emojis	Permite desplazarse por la lista de emojis
+Whether to make the PiP video loop or not	Repite el video en la ventana flotante
+Which order should pinned DMs be displayed in?	En qué orden se muestran los mensajes directos fijados
+Allow uncategorised DMs section to be collapsable	Permite contraer la sección de mensajes directos sin categoría
+Collapse DM section	Contrae la sección de mensajes directos
+Show pinned group DMs in the friends sidebar.	Muestra los grupos fijados en la barra de amigos.
+Show indicators in the member list	Muestra los iconos en la lista de miembros
+Show indicators in user profiles	Muestra los iconos en los perfiles
+Show indicators inside messages	Muestra los iconos en los mensajes
+Whether to make the mobile indicator match the color of the user status.	El icono del móvil usa el color del estado de la persona.
+Whether to show platform indicators on bots	Muestra los iconos también en los bots
+What console icon to use	Qué icono usar para la consola
+Show a small text button instead of a server list icon	Muestra un botón pequeño con texto en vez de un icono en la lista de servidores
+Also show a notice at the top of your screen when removed (use this if you don't want to miss any notifications).	Muestra también un aviso arriba de la pantalla cuando te eliminan, para que no se te pase ninguno.
+Notify you when starting discord if you were removed while offline.	Te avisa al abrir Discord si te eliminaron mientras no estabas.
+Notify when a friend removes you	Avisa cuando alguien te elimina de sus amigos
+Notify when a friend request is cancelled	Avisa cuando se cancela una solicitud de amistad
+Notify when removed from a server	Avisa cuando te sacan de un servidor
+Notify when removed from a group chat	Avisa cuando te sacan de un grupo
+Notify when a role is removed from you	Avisa cuando te quitan un rol
+Name of the custom search engine	Nombre de tu buscador
+The URL of your Engine	URL de tu buscador
+Replace with a specific search engine instead of adding a menu	Usa siempre un buscador en vez de añadir un menú
+Server & Friend Indicators	Servidores y amigos
+Which hidden channels to show. Other hidden channels only show their name and topic if Discord didn't hide them, but in voice channels you can still see who's connected.	Qué canales ocultos mostrar. De los demás solo se ve el nombre y el tema si Discord no los ocultó, pero en los de voz puedes ver quién está conectado.
+The style used to display hidden channels.	Cómo se ven los canales ocultos.
+The mode used to display hidden channels.	Cómo se muestran los canales ocultos.
+How to display the timeout duration	Cómo mostrar cuánto dura el aislamiento
+Send messages as silent messages	Envía los mensajes sin notificación
+How to persist the silent message toggle state	Cómo recordar si está activado
+Automatically disable the silent message toggle again after sending one	Se desactiva solo después de enviar un mensaje silencioso
+Toggle functionality of your own typing indicator globally.	Activa o desactiva tu indicador de escritura en todas partes.
+Show an icon in the chat bar for modifying the plugin on the go.	Muestra un icono en el chat para cambiarlo rápido.
+What to do when left clicking the chat icon.	Qué hace el clic izquierdo en el icono.
+What to do when middle clicking the chat icon.	Qué hace el clic central en el icono.
+What to do when right clicking the chat icon.	Qué hace el clic derecho en el icono.
+Show a dropdown in the chat context menu to modify plugin settings on the go.	Muestra las opciones en el menú del chat.
+If enabled, the plugin will hide your typing from others in any DMs/channels/guilds not listed in "Disabled Locations" below. If disabled, the plugin will show your typing to others for any DMs/channels/guilds not listed in "Enabled Locations" below.	Si está activado, nadie ve que escribes salvo en los lugares de "Lugares desactivados". Si está apagado, todos lo ven salvo en los de "Lugares activados".
+Always allow your typing indicator to show when typing in a voice channel you are connected to.	Muestra siempre que escribes en el canal de voz de tu llamada.
+Temporarily allow your typing indicator to show for this many seconds after sending a message in a server channel. If the typing indicator is already visible in the channel, this setting will have no effect.	Segundos en que se ve que escribes después de enviar un mensaje en un servidor. No cambia nada si ya se veía en ese canal.
+Temporarily allow your typing indicator to show for this many seconds after sending a message in a DM or Group DM. If the typing indicator is already visible in the channel, this setting will have no effect.	Segundos en que se ve que escribes después de enviar un mensaje directo o en un grupo. No cambia nada si ya se veía ahí.
+Enable functionality for these IDs. Accepts a comma separated list of DM IDs, channel IDs, and guild IDs. Only used if "Default Hidden" is disabled.	Se activa en estos ID de mensajes directos, canales y servidores, separados por comas. Solo se usa si está apagado en todas partes.
+Disable functionality for these IDs. Accepts a comma separated list of DM IDs, channel IDs, and guild IDs. Only used if "Default Hidden" is enabled.	Se desactiva en estos ID de mensajes directos, canales y servidores, separados por comas. Solo se usa si está activado en todas partes.
+Global	General
+Guild	Servidor
+Reaction picker will default to Super Reactions	El selector usa superreacciones por defecto
+Remove the limit on Super Reactions playing at once	Quita el límite de superreacciones a la vez
+Max Super Reactions to play at once. 0 to disable playing Super Reactions	Máximo de superreacciones a la vez. 0 las desactiva
+Translation provider	Servicio de traducción
+Google Translate	Traductor de Google
+Your DeepL API key (from deepl.com/your-account)	Tu clave de DeepL (de deepl.com/your-account)
+Your Kagi session token (from kagi.com/settings?p=user_details)	Tu sesión de Kagi (de kagi.com/settings?p=user_details)
+Show a tooltip on the chat bar button when a message is auto-translated	Muestra un aviso en el botón cuando un mensaje se traduce solo
+Zoom multiplier	Multiplicador de zoom
+Show a user's Voice Channel indicator in their profile next to the name	Muestra en el perfil, junto al nombre, en qué canal de voz está
+Show a user's Voice Channel indicator in the member and DMs list	Muestra en las listas de miembros y mensajes directos quién está en llamada
+Show a user's Voice Channel indicator in messages	Muestra en los mensajes quién está en llamada
+Banner to use if both Nitro and USRBG banners are present	Qué banner usar si la persona tiene uno de Nitro y otro de USRBG
+Choose the image format to use for non-animated images. Animated images will always use .webp	Formato de las imágenes sin animación. Las animadas siempre usan .webp
+The image size to use	Tamaño de la imagen
+Set Delay before rejoining voice channel.	Espera antes de volver al canal de voz.
+Don't attempt to rejoin after this many seconds have passed since disconnecting.	No intenta volver si pasaron estos segundos desde la desconexión.
+Do not reconnect if the call has ended or the voice channel is empty or does not exist.	No vuelve si la llamada terminó o si el canal está vacío o ya no existe.
+Only apply to DMs.	Solo en mensajes directos.
+Volume Multiplier	Multiplicador de volumen
+While this is enabled, clicking a reacting user's avatar will open their profile instead of adding the reaction	Al pulsar la foto de quien reaccionó se abre su perfil en vez de añadir la reacción
+Only show for messages with at most this many reactions	Solo en mensajes con esta cantidad de reacciones o menos
+Only show for reactions with at most this many users who reacted (0 to always show)	Solo en reacciones con esta cantidad de personas o menos (0 para mostrar siempre)
+Disable showing for messages sent in channels that you cannot send messages, such as announcement channels	No se muestra en canales donde no puedes escribir, como los de anuncios
+Strings not to capitilise (seperate with a comma)	Palabras que no se ponen en mayúscula (separadas por comas)
+Show Nameless	Mostrar los que no tienen nombre
+Also show the text channels whose name Discord hides. All of them are called the same.	Muestra también los canales de texto a los que Discord les oculta el nombre. Todos se llaman igual.
+Spoiler disabled!	¡Spoiler desactivado!
+Spoiler enabled!	¡Spoiler activado!
+Edit Emoji	Editar emoji
+Edit Sticker	Editar sticker
+Invalid emoji name.	Ese nombre de emoji no es válido.
+Invalid sticker name.	Ese nombre de sticker no es válido.
+Delete all aliases.	Borra todos los alias.
+Manage your emoji aliases.	Administra los alias de tus emojis.
+Share Spotify Activity	Compartir la actividad de Spotify
+Show @ Symbol	Mostrar el símbolo @
+Old Discord Android client	Discord antiguo de Android
+User is suspected to be on an old Discord Android client	Parece que usa una versión antigua de Discord en Android
+Direct Message	Mensaje directo
+Group DM	Grupo
+ID List	Lista de ID
+Show tooltip when hovering over message links	Muestra una vista previa al pasar el mouse por enlaces de mensajes
+Enable Diff View	Mostrar las diferencias
+Remove Message (Permanent)	Borrar el mensaje (para siempre)
+Remove Message History (Permanent)	Borrar el historial del mensaje (para siempre)
+Can Collapse DM Section	Permitir plegar la sección de mensajes directos
+DM Section Collapsed	Sección de mensajes directos plegada
+Embedded (Console or Game)	Consola o juego
+No changes made to silent typing settings.	No cambió nada en la escritura silenciosa.
+Silent typing settings updated.	Escritura silenciosa actualizada.
+Typing Always Visible In The Connected Voice Channel Chat	Se ve que escribes en el chat del canal de voz donde estás
+Typing Temporarily Visible In This Channel Due To A Recent Message	Se ve que escribes aquí por un mensaje reciente
+Typing Visible (Global)	Se ve que escribes (en todas partes)
+Show dates on friend requests	Muestra la fecha en las solicitudes de amistad
+DeepL API Key	Clave de la API de DeepL
+Image Size	Tamaño de la imagen
+Disable Noise Suppression	Desactivar la reducción de ruido
+Enable Noise Suppression	Activar la reducción de ruido
+VoiceMessages: noise suppression enabled.	Mensajes de voz: reducción de ruido activada.
+VoiceMessages: noise suppression disabled.	Mensajes de voz: reducción de ruido desactivada.
+VoiceMessages: sent audio clip to {}.	Mensajes de voz: audio enviado a {}.
+Message ID copied!	¡ID del mensaje copiado!
+User ID copied!	¡ID del usuario copiado!
+Message content copied!	¡Texto del mensaje copiado!
+Usually message logger only logs from whitelisted ids and dms, enabling this would mean it would log messages from all servers as well. Note that this may cause the cache to exceed its limit, resulting in some messages being missed. If you are in a lot of servers, this may significantly increase the chances of messages being logged, which can result in a large message record and the inclusion of irrelevant messages.	Guarda también los mensajes de todos los servidores, no solo los de tus mensajes directos y tu lista. Si estás en muchos servidores, el registro puede crecer mucho y perderse algún mensaje.
+read their announcement	lee su anuncio
+Opened link in native app	Enlace abierto en su app
+Copy status link	Copiar enlace del estado
+Link copied	Enlace copiado
+Expires	Caduca
+{} of {} uses	{} de {} usos
+Copy	Copiar
+Send a code to someone and they can add you as a friend.	Manda un código a alguien y podrá agregarte como amigo.
+Discord did not answer. Try again in a moment.	Discord no respondió. Prueba otra vez en un momento.
+Loading…	Cargando…
+You have no friend codes.	No tienes códigos de amigo.
+Revoke all	Anular todos
+Create a friend code	Crear un código de amigo
+Friend codes	Códigos de amigo
+Watching	Mirando
+Nobody is watching your stream	Nadie está mirando tu transmisión
+Who is watching	Quién está mirando
+While you stream, an eye beside your name shows who is watching	Mientras transmites, un ojo junto a tu nombre muestra quién está mirando
+Server name…	Nombre del servidor…
+No server has that name.	Ningún servidor tiene ese nombre.
+Find a server	Buscar un servidor
+That message has no text to quote.	Ese mensaje no tiene texto para citar.
+That message is too long for a quote.	Ese mensaje es demasiado largo para una cita.
+Making the picture…	Haciendo la imagen…
+The picture could not be made.	No se pudo hacer la imagen.
+Quote as a picture	Citar como imagen
+Send here	Enviar aquí
+Save picture	Guardar imagen
+Font for the quote	Letra de la cita
+Serif	Con serifa
+Sans serif	Sin serifa
+Monospace	Monoespaciada
+Text in the corner of the picture (32 characters at most)	Texto en la esquina de la imagen (32 letras como máximo)
+Make the avatar black and white	Poner la foto en blanco y negro
+You have no sticker packs. Add one in this plugin's settings, with a link from the LINE store.	No tienes paquetes de stickers. Agrega uno en los ajustes de este plugin, con un enlace de la tienda de LINE.
+The sticker could not be sent here.	No se pudo enviar el sticker aquí.
+You have no collections. Right-click a message with a GIF and add it to one.	No tienes colecciones. Haz clic derecho en un mensaje con un GIF y agrégalo a una.
+Press a GIF to take it out of the collection.	Pulsa un GIF para sacarlo de la colección.
+Press a GIF to put it in your message.	Pulsa un GIF para ponerlo en tu mensaje.
+Delete collection	Borrar colección
+Done	Listo
+Take out GIFs	Sacar GIF
+{} and its {} GIFs will be deleted.	Se borrarán {} y sus {} GIF.
+GIF collections	Colecciones de GIF
+Tag or name…	Etiqueta o nombre…
+Nobody has that tag.	Nadie tiene esa etiqueta.
+You have no tags. Make one in this plugin's settings, then right-click a friend.	No tienes etiquetas. Crea una en los ajustes de este plugin y haz clic derecho en un amigo.
+Friends by tag	Amigos por etiqueta
+Puts tags on your friends and finds them by tag with Ctrl+Shift+G	Pone etiquetas a tus amigos y los encuentra por etiqueta con Ctrl+Shift+G
+Name or ID…	Nombre o ID…
+{} blocked people	{} personas bloqueadas
+Unblock	Desbloquear
+Unblock {}?	¿Desbloquear a {}?
+They will be able to write to you again.	Podrá volver a escribirte.
+Blocked people	Personas bloqueadas
+Adds a list of the people you blocked to the Friends page, with a search	Agrega a la página de Amigos una lista de las personas que bloqueaste, con buscador
+Shows the color of codes like #FF0042 below the message	Muestra debajo del mensaje el color de códigos como #FF0042

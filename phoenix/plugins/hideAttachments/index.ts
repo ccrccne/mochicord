@@ -221,8 +221,7 @@ definePlugin({
         hiddenIds.clear();
     },
 
-    gatewayBefore: {
-        MESSAGE_CREATE: hideIncomingMedia,
-        MESSAGE_UPDATE: hideIncomingMedia,
+    rewriteMessage(message) {
+        return hideIncomingMedia(message);
     },
 });

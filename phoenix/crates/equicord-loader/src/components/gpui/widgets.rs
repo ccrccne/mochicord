@@ -383,10 +383,15 @@ unsafe extern "C-unwind" fn on_id_click_event<const MESSAGE: bool>(
         #[cfg(any(all(target_os = "linux", target_arch = "x86_64"), target_os = "macos"))]
         let layout = super::surface_native_input::sites().map(|sites| &sites.event);
         #[cfg(any(all(any(windows, target_os = "linux"), target_arch = "x86_64"), target_os = "macos"))]
-        if flags != 0
+        if flags & 3 != 0
             && let Some(layout) = layout
         {
-            unsafe { layout.control.apply(_window as usize, app as usize, flags) };
+            unsafe { layout.control.apply(_window as usize, app as usize, flags & 3) };
+        }
+        #[cfg(all(windows, target_arch = "x86_64"))]
+        // SAFETY: gpui passes this listener its window and app.
+        unsafe {
+            crate::plugin_api::message_actions::run(flags, first as u64, _window, app);
         }
         return;
     }
@@ -712,6 +717,8 @@ pub struct Choice<'a> {
 }
 
 use super::MENU_MOVEMENT;
+
+static ROW_VIEWS: Mutex<std::collections::BTreeSet<u64>> = Mutex::new(std::collections::BTreeSet::new());
 
 impl Gpui {
     pub(crate) fn menu_row(
@@ -2034,6 +2041,26 @@ impl Gpui {
             (len.saturating_sub(DEEPEST)..len)
                 .map(|index| first.add(index).read_unaligned())
                 .collect()
+        }
+    }
+
+    /// Remembers the views a list or chat row is being drawn in, which keep it as drawn until they are told.
+    #[cfg(all(windows, target_arch = "x86_64"))]
+    pub(crate) fn drew_rows(window: *mut c_void) {
+        const MOST_VIEWS: usize = 128;
+        let views = Self::rendered_views(window);
+        let mut known = ROW_VIEWS.lock().unwrap_or_else(|err| err.into_inner());
+        if known.len() >= MOST_VIEWS {
+            known.clear();
+        }
+        known.extend(views.into_iter().filter(|&view| view != 0));
+    }
+
+    /// Draws the lists and the chat again, for what arrived after their rows were drawn.
+    pub(crate) fn notify_row_views(app: *mut c_void) {
+        let views = ROW_VIEWS.lock().unwrap_or_else(|err| err.into_inner()).clone();
+        for view in views {
+            Self::notify_view(app, view);
         }
     }
 

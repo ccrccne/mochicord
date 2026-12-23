@@ -16,8 +16,10 @@ const Engines: Record<string, string> = {
 
 const searchMenu: NavContextMenuPatchCallback = (children, { navId, channelId, messageId, attachmentId }) => {
     if (!channelId || !messageId) return;
-    const message = MessageStore.getMessage(channelId, messageId);
-    if (!message) return;
+    const stored = MessageStore.getMessage(channelId, messageId);
+    if (!stored) return;
+    // A forwarded message keeps its pictures in the snapshot.
+    const message = stored.message_snapshots?.[0]?.message ?? stored;
     const attachments = message.attachments ?? [];
     const attachment = attachmentId
         ? attachments.find((item: any) => item.id === attachmentId)

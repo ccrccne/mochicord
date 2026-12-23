@@ -1,7 +1,8 @@
 import { addMessageDecoration } from "@api/MessageDecorations";
 import { definePluginSettings } from "@api/Settings";
-import { GuildStore } from "@api/Stores";
+import { ChannelStore, GuildStore, MessageStore } from "@api/Stores";
 import { Devs } from "@utils/constants";
+import { t } from "@utils/i18n";
 import definePlugin, { OptionType } from "@utils/types";
 import { getContextMessage } from "../viewRaw/messageContext";
 
@@ -83,7 +84,7 @@ function enrichMessage(msg: Record<string, any>): void {
     }
     decorations.get(msg.id)?.();
     decorations.set(msg.id, addMessageDecoration(`show-timeout-duration-${msg.id}`, {
-        label: `${formatRemaining(rem)} timeout remaining`,
+        label: t("{} left in timeout", formatRemaining(rem)),
         color: "danger",
         messageId: msg.id,
         channelId: typeof msg.channel_id === "string" ? msg.channel_id : undefined,
@@ -109,6 +110,11 @@ definePlugin({
     },
 
     gateway: {
+        "equicord:messages-loaded"({ channelId }: { channelId: string; }) {
+            const guildId = ChannelStore.getChannel(channelId)?.guild_id;
+            if (!guildId) return;
+            for (const msg of MessageStore.getMessages(channelId)) enrichMessage({ ...msg, guild_id: guildId });
+        },
         READY(data: { guilds?: Record<string, any>[]; }) {
             if (!Array.isArray(data?.guilds)) return;
             for (const g of data.guilds) {

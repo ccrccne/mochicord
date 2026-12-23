@@ -169,6 +169,7 @@ const settings = definePluginSettings({
 
 definePlugin({
     name: "BetterBackreading",
+    normalOnly: true,
     description: "Improve backreading with earlier message loading and less rubberbanding.",
     tags: ["Chat", "Utility"],
     authors: [EquicordDevs.Etorix],

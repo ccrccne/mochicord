@@ -35,7 +35,7 @@ pub static PLUGIN: Plugin = define_plugin! {
     description: "Open Mochicord quick actions from the title bar.",
     authors: &[Dev { name: "Vendicated", id: 0 }, Dev { name: "AutumnVN", id: 0 }],
     tags: &["Utility"],
-    enabled_by_default: true,
+    enabled_by_default: false,
     settings: &[Setting {
         key: SHOW_PLUGINS,
         label: "Show Plugin Menu",
