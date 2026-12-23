@@ -18,12 +18,14 @@ interface SavedEmoji {
 }
 
 const DATA_COLLECTION_NAME = "whitelisted-emojis";
+const CUSTOM_EMOJI = /<a?:(\w+):(\d+)>/g;
 let draftEmoji = "";
 let allowedList: SavedEmoji[] = [];
 
 function saveWhitelist(list: SavedEmoji[]): void {
     allowedList = list;
     void DataStore.set(DATA_COLLECTION_NAME, list);
+    equicord.messages.refreshRewrites();
 }
 
 function notifyToast(text: string, kind: "info" | "success" | "danger" = "success"): void {
@@ -53,11 +55,13 @@ function parseDraft(raw: string): SavedEmoji {
 const settings = definePluginSettings({
     defaultEmojis: {
         type: OptionType.BOOLEAN,
+        hidden: true,
         description: "Hide default Unicode emojis from the autocomplete unless whitelisted.",
         default: true,
     },
     serverEmojis: {
         type: OptionType.BOOLEAN,
+        hidden: true,
         description: "Hide custom server emojis from the autocomplete unless whitelisted.",
         default: true,
     },
@@ -209,8 +213,7 @@ const guildContextPatch: NavContextMenuPatchCallback = (children, { guildId }) =
 
 definePlugin({
     name: "WhitelistedEmojis",
-    normalOnly: true,
-    description: "Adds the ability to disable all message emojis except for a whitelisted set.",
+    description: "Shows only the server emojis you allow in messages. The others appear as their name.",
     authors: [Devs.creations],
     tags: ["Chat", "Emotes"],
     settings,
@@ -244,6 +247,14 @@ definePlugin({
 
     async start() {
         allowedList = await DataStore.get<SavedEmoji[]>(DATA_COLLECTION_NAME) ?? [];
+        equicord.messages.refreshRewrites();
+    },
+
+    rewriteMessage(message) {
+        if (typeof message.content !== "string" || !message.content.includes("<")) return;
+        const content = message.content.replace(CUSTOM_EMOJI, (whole: string, name: string, id: string) =>
+            allowedList.some(emoji => emoji.name === name || emoji.id === id) ? whole : `:${name}:`);
+        if (content !== message.content) return { ...message, content };
     },
 
     stop() {

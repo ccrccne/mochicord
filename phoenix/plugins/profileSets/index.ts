@@ -1,216 +1,193 @@
+/*
+ * Mochicord
+ * Copyright (c) 2026 ccrccne
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+
 import * as DataStore from "@api/DataStore";
-import { addProfileSection, updateProfileSection } from "@api/ProfileSections";
-import { definePluginSettings } from "@api/Settings";
+import { RestAPI } from "@api/RestAPI";
 import { UserStore } from "@api/Stores";
-import { registerStyle } from "@api/Styles";
 import { EquicordDevs } from "@utils/constants";
-import { showAlert } from "@utils/modal";
-import definePlugin, { OptionType } from "@utils/types";
+import { t } from "@utils/i18n";
+import { openModal } from "@utils/modal";
+import { showToast } from "@utils/native";
+import { formatDate } from "@utils/places";
+import definePlugin from "@utils/types";
 
-const LEGACY_LOCAL_KEY = "ProfileSets_presets";
-const LEGACY_PRESETS_KEY = "ProfileDataset";
-const MAIN_PRESETS_KEY = "ProfilePresets_v2_Main";
-const SERVER_PRESETS_KEY = "ProfilePresets_v2_Server";
-const STYLE_ID = "profile-sets";
-
-const STYLE_CSS = `.vc-profile-presets-section {
-    margin-bottom: 20px;
-    max-width: 660px;
-    width: 100%;
-}
-.vc-profile-presets-list-container {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    margin-bottom: 12px;
-    padding: 12px;
-    background-color: var(--background-secondary);
-    border-radius: 8px;
-    border: 2px solid var(--background-modifier-accent);
-}
-.vc-profile-presets-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 10px 12px;
-    background-color: var(--background-primary);
-    border-radius: 6px;
-    cursor: pointer;
-}
-.vc-profile-presets-avatar {
-    border-radius: 50%;
-    border: 2px solid var(--background-tertiary);
-    flex-shrink: 0;
-}`;
-
-type PresetSection = "main" | "server";
-
-interface CustomStatusData {
-    text?: string;
-    emojiId?: string;
-    emojiName?: string;
-    expiresAtMs?: string;
+interface Look {
+    globalName: string | null;
+    bio: string;
+    pronouns: string;
+    accentColor: number | null;
+    themeColors: number[] | null;
+    /** The hash Discord gives each picture, to change only the ones that differ. */
+    avatar: string | null;
+    banner: string | null;
 }
 
-interface ProfilePreset {
+interface Preset extends Look {
     name: string;
     timestamp: number;
-    avatarDataUrl?: string | null;
-    bannerDataUrl?: string | null;
-    bio?: string | null;
-    accentColor?: number | null;
-    themeColors?: number[] | null;
-    globalName?: string | null;
-    pronouns?: string | null;
-    avatarDecoration?: { asset: string; skuId: string; label?: string; type?: number } | null;
-    profileEffect?: { skuId: string; title?: string; [key: string]: unknown } | null;
-    nameplate?: { skuId: string; asset?: string; label?: string; palette?: string; type?: number } | null;
-    primaryGuildId?: string | null;
-    customStatus?: CustomStatusData | null;
-    displayNameStyles?: { fontId?: number; effectId?: number; font_id?: number; effect_id?: number; colors?: number[] } | null;
-    // Legacy snake_case compatibility
-    global_name?: string | null;
-    accent_color?: number | null;
-    theme_colors?: number[] | null;
-    avatar_url?: string | null;
-    banner_url?: string | null;
+    avatarDataUrl: string | null;
+    bannerDataUrl: string | null;
 }
 
-let activeSection: PresetSection = "main";
-let mainPresets: ProfilePreset[] = [];
-let serverPresets: ProfilePreset[] = [];
-let running = false;
-let removeProfileSection: (() => void) | undefined;
-let removeStyle: (() => void) | undefined;
+let presets: Preset[] = [];
+let name = "";
+let busy = false;
+let modal: Equicord.CustomModalHandle | undefined;
 
-const settings = definePluginSettings({
-    avatarSize: {
-        type: OptionType.SLIDER,
-        description: "Avatar size in preset list.",
-        markers: [56, 64, 72, 80, 88, 96],
-        stickToMarkers: true,
-        default: 56,
-    },
-});
+const me = () => UserStore.getCurrentUser()?.id as string | undefined;
+const key = () => `ProfilePresets_v3:${me()}`;
 
-function getUserId(): string {
-    return String(UserStore.getCurrentUser()?.id ?? "default");
-}
-
-function getPresetsKey(section: PresetSection, userId = getUserId()): string {
-    return `${section === "main" ? MAIN_PRESETS_KEY : SERVER_PRESETS_KEY}:${userId}`;
-}
-
-function getPresets(section: PresetSection = activeSection): ProfilePreset[] {
-    return section === "server" ? serverPresets : mainPresets;
-}
-
-function setPresets(next: ProfilePreset[], section: PresetSection = activeSection): void {
-    if (section === "server") serverPresets = next;
-    else mainPresets = next;
-}
-
-function normalizePreset(raw: any): ProfilePreset | null {
-    if (!raw || typeof raw !== "object" || typeof raw.name !== "string" || !raw.name.trim()) return null;
-    const timestamp = typeof raw.timestamp === "number" && Number.isFinite(raw.timestamp) ? raw.timestamp : Date.now();
-    const globalName = raw.globalName !== undefined ? raw.globalName : raw.global_name;
-    const accentColor = raw.accentColor !== undefined ? raw.accentColor : raw.accent_color;
-    const themeColors = raw.themeColors !== undefined ? raw.themeColors : raw.theme_colors;
-    const avatarDataUrl = raw.avatarDataUrl !== undefined ? raw.avatarDataUrl : raw.avatar_url;
-    const bannerDataUrl = raw.bannerDataUrl !== undefined ? raw.bannerDataUrl : raw.banner_url;
+async function current(): Promise<Look> {
+    const { body } = await RestAPI.get<Record<string, any>>({ url: `/users/${me()}/profile`, query: { with_mutual_guilds: false } });
+    const { user, user_profile: profile } = body;
     return {
-        ...raw,
-        name: raw.name.trim(),
-        timestamp,
-        globalName,
-        accentColor,
-        themeColors,
-        avatarDataUrl,
-        bannerDataUrl,
+        globalName: user.global_name ?? null,
+        bio: profile?.bio ?? user.bio ?? "",
+        pronouns: profile?.pronouns ?? "",
+        accentColor: profile?.accent_color ?? user.accent_color ?? null,
+        themeColors: profile?.theme_colors ?? null,
+        avatar: user.avatar ?? null,
+        banner: profile?.banner ?? user.banner ?? null,
     };
 }
 
-async function loadSectionPresets(section: PresetSection): Promise<void> {
-    const userId = getUserId();
-    const key = getPresetsKey(section, userId);
-    const stored = await DataStore.get<any[]>(key);
-    if (Array.isArray(stored)) {
-        setPresets(stored.map(normalizePreset).filter((p): p is ProfilePreset => p !== null), section);
-        return;
-    }
-
-    if (section === "main") {
-        const legacyCandidates = [
-            await DataStore.get<any[]>(LEGACY_LOCAL_KEY),
-            await DataStore.get<any[]>(`${LEGACY_PRESETS_KEY}:${userId}:main`),
-            await DataStore.get<any[]>(LEGACY_PRESETS_KEY),
-        ];
-        const found = legacyCandidates.find(c => Array.isArray(c) && c.length > 0);
-        if (found) {
-            const migrated = found.map(normalizePreset).filter((p): p is ProfilePreset => p !== null);
-            setPresets(migrated, "main");
-            await DataStore.set(key, migrated);
-            return;
-        }
-    }
-    setPresets([], section);
+async function picture(kind: "avatars" | "banners", hash: string | null): Promise<string | null> {
+    if (!hash) return null;
+    const type = hash.startsWith("a_") ? "gif" : "png";
+    const response = await fetch(`https://cdn.discordapp.com/${kind}/${me()}/${hash}.${type}?size=1024`);
+    if (!response.ok) throw new Error(`The picture answered ${response.status}`);
+    const bytes = await response.bytes();
+    let text = "";
+    for (let i = 0; i < bytes.length; i += 8192) text += String.fromCharCode(...bytes.subarray(i, i + 8192));
+    return `data:image/${type};base64,${btoa(text)}`;
 }
 
-function syncProfileSection(): void {
-    if (!running) return;
-    const total = mainPresets.length + serverPresets.length;
-    const meta = {
-        label: total ? `Profile Sets (${total})` : "Profile Sets",
-        icon: "icons/UserSquare.svg",
-        tooltip: `Saved profile presets (Main: ${mainPresets.length}, Server: ${serverPresets.length})`,
-        color: "default" as const,
-        avatarSize: settings.store.avatarSize,
-    };
-    if (!removeProfileSection) {
-        removeProfileSection = addProfileSection("profile-sets", {
-            ...meta,
-            onClick: () => {
-                const list = getPresets();
-                const lines = list.length
-                    ? list.map((p, idx) => `${idx + 1}. ${p.name}${p.bio ? ` — ${p.bio.slice(0, 60)}` : ""}`).join("\n")
-                    : `No ${activeSection} presets saved yet.`;
-                showAlert(`Profile Sets — ${activeSection === "server" ? "Server" : "Main"} (${list.length})`, lines);
+async function save() {
+    const look = await current();
+    const [avatarDataUrl, bannerDataUrl] = await Promise.all([picture("avatars", look.avatar), picture("banners", look.banner)]);
+    const title = name.trim() || t("Profile {}", presets.length + 1);
+    presets = [...presets.filter(preset => preset.name !== title), { ...look, name: title, timestamp: Date.now(), avatarDataUrl, bannerDataUrl }];
+    name = "";
+    await DataStore.set(key(), presets);
+    showToast?.(t("Saved “{}”", title), "success");
+}
+
+async function apply(preset: Preset) {
+    const now = await current();
+    const differs = (field: keyof Look) => JSON.stringify(now[field]) !== JSON.stringify(preset[field]);
+    const user: Record<string, string | null> = {};
+    if (differs("globalName")) user.global_name = preset.globalName;
+    if (differs("avatar")) user.avatar = preset.avatarDataUrl;
+    if (differs("banner")) user.banner = preset.bannerDataUrl;
+    const profile: Record<string, string | number | number[] | null> = {};
+    if (differs("bio")) profile.bio = preset.bio;
+    if (differs("pronouns")) profile.pronouns = preset.pronouns;
+    if (differs("accentColor")) profile.accent_color = preset.accentColor;
+    if (differs("themeColors")) profile.theme_colors = preset.themeColors;
+    if (Object.keys(user).length) await RestAPI.patch({ url: "/users/@me", body: user });
+    if (Object.keys(profile).length) await RestAPI.patch({ url: "/users/@me/profile", body: profile });
+    showToast?.(t("Now using “{}”", preset.name), "success");
+}
+
+function body(): Equicord.UiNode {
+    return {
+        type: "stack", gap: 12,
+        children: [
+            { type: "text", text: t("Save your picture, banner, name, pronouns, colors and description as they are now, and go back to them whenever you want."), size: 12, color: "muted" },
+            {
+                type: "row", gap: 8, align: "center",
+                children: [
+                    { type: "input", id: "name", value: name, placeholder: t("Name for this profile"), action: "name" },
+                    { type: "button", id: "save", label: busy ? t("Wait…") : t("Save current"), variant: "primary", size: "small", action: "save" },
+                ],
             },
-        });
-    } else {
-        updateProfileSection("profile-sets", meta);
+            {
+                type: "scroll", id: "presets", maxHeight: 320, gap: 2,
+                children: presets.map((preset, index): Equicord.UiNode => ({
+                    type: "row", gap: 10, align: "center", padding: 8, radius: 8, hover: true,
+                    children: [
+                        {
+                            type: "stack", gap: 2, flexGrow: 1,
+                            children: [
+                                { type: "text", text: preset.name, weight: 600 },
+                                { type: "text", text: [preset.globalName, formatDate(preset.timestamp)].filter(Boolean).join(" · "), size: 12, color: "muted" },
+                            ],
+                        },
+                        { type: "button", id: `use-${index}`, label: t("Use"), variant: "secondary", size: "small", action: `use:${index}` },
+                        { type: "button", id: `delete-${index}`, label: t("Delete"), variant: "danger_secondary", size: "small", action: `delete:${index}` },
+                    ],
+                })),
+            },
+        ],
+    };
+}
+
+const draw = () => void modal?.update({ body: body() });
+
+async function run(work: () => Promise<void>) {
+    if (busy) return;
+    busy = true;
+    draw();
+    try {
+        await work();
+    } catch {
+        showToast?.(t("Discord did not save the change. Try again in a moment."), "danger");
     }
+    busy = false;
+    draw();
+}
+
+async function openPresets() {
+    modal?.close();
+    const saved = await DataStore.get<Preset[]>(key());
+    presets = Array.isArray(saved) ? saved : [];
+    const opened = openModal({
+        title: t("Saved profiles"),
+        size: "md",
+        body: body(),
+        footer: [{ id: "close", label: "Close", variant: "secondary", action: "__eq_close__" }],
+        onAction(action, value = "") {
+            if (action === "name") {
+                name = value;
+                return;
+            }
+            if (action === "save") return void run(save);
+            const [verb, index] = action.split(":");
+            const preset = presets[Number(index)];
+            if (!preset) return;
+            if (verb === "use") void run(() => apply(preset));
+            if (verb === "delete") void run(async () => {
+                presets = presets.filter(entry => entry !== preset);
+                await DataStore.set(key(), presets);
+            });
+        },
+        onClose() {
+            if (modal === opened) modal = undefined;
+        },
+    });
+    modal = opened;
 }
 
 definePlugin({
     name: "ProfileSets",
-    normalOnly: true,
-    description: "Allows you to save and load different profile presets.",
+    description: "Saves how your profile looks and brings it back with a click, from your account menu.",
     tags: ["Appearance", "Customisation", "Utility"],
     authors: [EquicordDevs.omaw, EquicordDevs.justjxke],
-    settings,
 
-    async start() {
-        running = true;
-        removeStyle = registerStyle(STYLE_ID, STYLE_CSS);
-        await Promise.all([loadSectionPresets("main"), loadSectionPresets("server")]);
-        if (!running) return;
-        syncProfileSection();
+    toolboxActions: { "Saved profiles": () => void openPresets() },
+
+    contextMenus: {
+        "account"(children) {
+            children.push([{ id: "profile-sets", label: t("Saved profiles"), onClick: () => void openPresets() }]);
+        },
     },
 
     stop() {
-        running = false;
-        removeStyle?.();
-        removeStyle = undefined;
-        removeProfileSection?.();
-        removeProfileSection = undefined;
-    },
-
-    gateway: {
-        READY() {
-            void Promise.all([loadSectionPresets("main"), loadSectionPresets("server")]).then(() => {
-                if (running) syncProfileSection();
-            });
-        },
+        modal?.close();
+        modal = undefined;
+        presets = [];
     },
 });

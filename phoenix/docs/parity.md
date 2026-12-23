@@ -18,7 +18,7 @@ Known gaps that remain in them:
 
 ## Only for the normal Discord
 
-These 70 cannot do their main job in Phoenix. Phoenix lists them only under "Show Normal Discord Only", and they work in the normal Discord: bannersEverywhere, betterAudioPlayer, betterBackreading, betterMutualServers, betterRoleDot, betterSearch, betterSettings, channelBadges, channelTabs, clipsEnhancements, clipUpload, consoleJanitor, crashHandler, customFolderIcons, customStatusTimeouts, customTimestamps, customUserColors, decor, directFileDownload, discordDevBanner, dragFavoriteEmotes, dragify, f8break, fakeProfileThemes, fixCodeblockGap, fixSpotifyEmbeds, frequentQuickSwitcher, fullVcPfp, homeTyping, imageZoom, implicitRelationships, instantScreenshare, ircColors, loadingQuotes, mediaPlaybackSpeed, mentionAvatars, messageLinkTooltip, mutedServersActivityBadge, noDevtoolsWarning, noMaskedUrlPaste, noOnboardingDelay, noProfileThemes, noRoleHeaders, noServerEmojis, notificationTitle, noUnblockToJump, permissionFreeWill, pictureInPicture, profileSets, quickReply, reactErrorDecoder, reactionTimestamps, remix, roleColorEverywhere, searchFix, sekaiStickers, shikiCodeblocks, sidebarChat, themeAttributes, title, toggleVideoBind, typingIndicator, typingTweaks, unreadBadgeCount, userpfp, vcPanelSettings, voiceMessages, voiceMessageTranscriber, whitelistedEmojis, wigglyText.
+These 54 cannot do their main job in Phoenix. Phoenix lists them only under "Show Normal Discord Only", and they work in the normal Discord: bannersEverywhere, betterAudioPlayer, betterBackreading, betterRoleDot, betterSearch, betterSettings, channelBadges, clipsEnhancements, consoleJanitor, crashHandler, customFolderIcons, customTimestamps, customUserColors, decor, discordDevBanner, dragFavoriteEmotes, dragify, f8break, fakeProfileThemes, fixCodeblockGap, fixSpotifyEmbeds, fullVcPfp, imageZoom, instantScreenshare, ircColors, loadingQuotes, mediaPlaybackSpeed, mentionAvatars, messageLinkTooltip, mutedServersActivityBadge, noDevtoolsWarning, noMaskedUrlPaste, noOnboardingDelay, noProfileThemes, noRoleHeaders, noServerEmojis, notificationTitle, noUnblockToJump, permissionFreeWill, pictureInPicture, reactErrorDecoder, remix, roleColorEverywhere, searchFix, sekaiStickers, shikiCodeblocks, themeAttributes, title, toggleVideoBind, typingTweaks, userpfp, vcPanelSettings, voiceMessageTranscriber, wigglyText.
 
 ## APIs
 
@@ -237,23 +237,18 @@ advancedPermissions, altKrispSwitch, alwaysExpandProfiles, alwaysExpandRoles, an
 | betterAudioPlayer | no oscilloscope or spectrograph visualizer on audio players, only settings and CSS |
 | betterBackreading | no scroll or loading behaviour: image preload distance, message load buffer, message count, channel opening position, saved position history, jump to present sooner all unread; only the chatbar button and clear history control exist |
 | betterBanReasons | custom reasons not added to the ban modal options, isTextInputDefault not read; only applies a reason delete duration when the typed reason matches |
-| betterMutualServers | no roles or join dates in the mutual servers list, only CSS |
 | betterRoleDot | no implementation: copy role color on dot click, bothStyles, copyRoleColorInProfilePopout |
 | betterSearch | no implementation of the extra channel search options |
 | betterSettings | organizeMenu not read (no categorized settings cog menu), disableFade is web CSS with no clear effect on Phoenix settings (unclear), eagerLoad only reads plugin settings and theme lists, not the settings menu |
 | channelBadges | no badges rendered on channels, only settings and CSS |
-| channelTabs | no tab bar or bookmark bar in the client UI (tabs only listed in plugin settings), tab and bookmark context menus, drag and drop, compact tabs, status indicators, tab sizing, bar position, animations; keybinds including number keys require Windows or Linux x64. Open in New Tab and persistence exist |
-| clipUpload | cannot upload a local video as a clip, no file picker outside command options and no binary upload; only sends a clipboard video URL as a plain message; no clip metadata modal (title, participants, game, thumbnail, date); no upload clip button on attachment previews |
 | commandPalette | no palette: hotkey never registered, no command list, search, navigation, status, theme, plugin management, custom commands or DM sending |
 | consoleJanitor | only wraps the plugin runtime QuickJS console, Discord native loggers, Spotify logger and the listed noisy Discord messages are not filtered |
 | copyStatusUrls | metadata only, no right-click copy of activity button URLs |
 | crashHandler | listens for an APP_CRASH gateway event the loader never emits (unclear, nothing in Rust); no crash recovery: drafts, expression picker, context menus, modals, layers, devtools not reset, navigate-to-home setting does nothing, no update prompt |
 | customFolderIcons | icon is applied through a web DOM CSS selector (data-list-item-id, folderIconWrapper), unclear whether the Phoenix CSS engine exposes those on folders, so the icon likely never shows; menu is on guild-context with no folder id in its context; no URL input, size slider or preview modal (clipboard URL and confirm dialog instead) |
-| customStatusTimeouts | settings only, no extra timeout presets added to the status menu and Forever ordering not applied |
 | customTimestamps | settings editor with preview only, formats are never applied to message timestamps, tooltips, aria labels or <t:> markdown tooltips |
 | customUserColors | colors are stored but never applied: no colored names in messages, replies, DM list or servers; dmList and colorInServers settings never read; color is taken from clipboard instead of a color picker modal |
 | decor | Decor decorations are fetched but never rendered on any avatar (yours or others); no create decoration modal or image upload; OAuth opens a browser and needs a pasted token instead of the in-app authorize modal; no decoration context menu on grid items; picker is a select list capped at 80 entries |
-| directFileDownload | metadata only, download links are not intercepted to save files directly (unclear whether Phoenix already does this natively) |
 | disableCallIdle | only keeps outgoing presence non-idle while in voice; the client-side 3 minute DM call idle timeout and the client idle move to the AFK channel are not disabled (unclear whether presence rewriting affects either) |
 | discordDevBanner | format editor and preview only, no developer banner is shown in the client; build channel, number and hash are placeholders instead of the real Phoenix build |
 | dragFavoriteEmotes | metadata only, favorite emotes cannot be reordered by dragging |
@@ -263,15 +258,12 @@ advancedPermissions, altKrispSwitch, alwaysExpandProfiles, alwaysExpandRoles, an
 | fileUpload | only re-hosts remote URLs via Catbox, Litterbox or ShareX; Zipline, Nest, EzHost, encrypting host, S3, 0x0, Gofile, PixelVault, PixelDrain, WebDAV not implemented; no local file upload (Choose File) and no Upload to Host submenu of draft attachments since composer uploads and a file picker are not exposed; no upload interception of attachments, paste auto-upload, Discord size limit bypass (setting only toggled), progress bar, autoSend/autoFormat, APNG to GIF |
 | fixCodeblockGap | only registers web CSS for pre/br elements, unclear whether the Phoenix CSS engine has such elements; markdown parse rule that swallows the newline after a codeblock not changed |
 | fixSpotifyEmbeds | volume is applied through the audio processor, which per equicord.d.ts covers plugin audio and Discord sounds, not Spotify embed playback; unclear whether Phoenix embed audio passes through it |
-| frequentQuickSwitcher | metadata only, quick switcher results are not replaced with your most frequent channels |
 | friendCodes | metadata only, no friend code panel to generate, list or delete friend codes |
 | friendTags | tags can be managed but the quick switcher & filter (the plugin purpose) is not implemented, so tags are never used |
 | fullVcPfp | only registers web CSS for data-selenium-video-tile selectors that no Phoenix surface exposes, voice tiles do not get full avatars; speaking avatar variant not used |
 | gifCollections | collections never appear in the GIF picker so saved GIFs cannot be browsed or sent; no rename, move, collection or gif info, remove gif or delete collection items; onlyShowCollections and stopWarnings not read; Add To Collection shows on any message with attachments or embeds since the menu context has no clicked image |
 | greetStickerPicker | no list of welcome stickers to pick from, the message menu item only sends the default Wumpus sticker or IDs from hidden settings; not attached to the Wave to say hi button; no greet mode radio or Unholy Multi-Greet checkbox submenu |
-| homeTyping | name only, home button never shows a typing indicator |
 | imageZoom | no magnifier lens on images, scroll zoom or shift scroll lens size; CSS for a lens class nothing renders; Zoom, Lens Size and Zoom Speed are rows that cycle values instead of sliders; invertScroll unused |
-| implicitRelationships | settings only, no Implicit section in the Friends tab, no affinity fetch or sort |
 | instantScreenshare | only sends a raw gateway stream create op, the client never captures or sends the chosen source so the stream likely does not work (unclear); streamMedia source, includeVideoDevices and focusDiscord are not read; no Instant Screenshare keybind; auto mute and deafen send a raw voice state op instead of toggling the client mute or deafen; sound and preview settings not applied |
 | ircColors | settings only, usernames in chat and member list are never recolored |
 | keyboardNavigation | settings only, the hotkey is never listened for and there is no command palette or any of its actions |
@@ -290,12 +282,9 @@ advancedPermissions, altKrispSwitch, alwaysExpandProfiles, alwaysExpandRoles, an
 | noUnblockToJump | no implementation, jumping to blocked or ignored users' messages is not unblocked (unclear whether Phoenix gates it) |
 | openInApp | settings only, no link interception for Spotify, Steam, Epic, Tidal, iTunes, VRCX or Telegram, no connected account view handling |
 | permissionFreeWill | settings only; permission lockout and onboarding checks not bypassed, lockout and onboarding not read |
-| profileSets | only lists stored presets in an alert from a profile button; no settings tab, cannot save, load, update, rename, delete, reorder, export or import presets, no server section picker, no toolbox action |
-| quickReply | no access to the reply target before sending, no ctrl+up/down reply or ctrl+shift+up/down edit keybinds, shouldMention and ignoreBlockedAndIgnored not read |
 | quickThemeSwitcher | no implementation, no theme cycling keybinds, settings not read |
 | quoter | no implementation, no quote image creation from a message, settings not read |
 | reactErrorDecoder | no implementation; Phoenix has no React so there are no minified React errors to decode |
-| reactionTimestamps | no implementation, no reaction times in the reaction popout |
 | remix | no implementation, no Remix image editor, no context menu or upload entry |
 | revealAllSpoilers | no implementation, no ctrl-click or ctrl+shift-click spoiler reveal |
 | roleColorEverywhere | settings only, nothing reads them; no role colors in mentions, member list headers, voice users, reactors, poll results or message text |
@@ -303,16 +292,11 @@ advancedPermissions, altKrispSwitch, alwaysExpandProfiles, alwaysExpandRoles, an
 | sekaiStickers | settings only, no chat bar button, no sticker maker modal, AutoCloseModal not read |
 | serverSearch | no implementation, no search button in the server list to open the quick switcher |
 | shikiCodeblocks | no Shiki syntax highlighting, no codeblock header with language name or devicon, no copy button; only registers CSS for theme background and foreground colors; tryDiscordHighlighter and ignoredLanguages not read |
-| sidebarChat | sidebar is only a header bar panel listing 8 recent messages as text, no real chat view, no sending or live updates; popout just navigates via a discord:// link instead of opening a separate window; popoutAlwaysOnTop not read; no popout header bar button for the current channel |
 | themeAttributes | no per element attributes: no data-tab-id on tabs, no data-author-id, data-author-username or data-is-self on messages, no per avatar --avatar-url vars; only sets root CSS vars for your own user id, name and avatar |
-| typingIndicator | settings only, no typing indicator on channels or threads, no avatars or dots, no tooltip |
 | typingTweaks | settings only, no avatars or role colors in the typing indicator, no alternative several-users formatting, no amITyping |
-| unreadBadgeCount | settings only, no unread count badge on channels or threads |
 | userpfp | custom avatars are saved but never shown anywhere; UserPFP database never loaded; overrideServerAvatars and preferNitro not read; set avatar only via clipboard URL, no modal |
 | vcPanelSettings | settings only, no volume sliders or device and camera selectors in the voice panel |
-| voiceMessages | no recording and no sending of voice messages, no upload of an existing audio file as a voice message; menu item only says native recorder support is needed and toggles noise suppression |
 | voiceMessageTranscriber | no transcription, the button only reports that Whisper inference needs a native runtime; no language selection; model, GPU and quantized settings only shown in text; embed only shows cached results |
-| whitelistedEmojis | emoji autocomplete is not filtered; instead non whitelisted emojis are stripped from incoming live message text, which upstream does not do; emoji menu item cannot see the right-clicked emoji (menu context has no emoji) |
 | whosWatching | settings only, no spectator list on the screenshare icon or under the stream panel |
 | wigglyText | only registers web CSS keyframes, no markdown rule, <~ ~>, ^~ ~^ and )~ ~( text never wiggles; no example in settings |
 | zipPreview | ZIP contents are never read or listed, no folder browsing, no file previews or downloads; only shows filename and size and opens the link externally |

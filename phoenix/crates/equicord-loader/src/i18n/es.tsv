@@ -3435,3 +3435,107 @@ Notif opacity	Opacidad de la notificación
 Lets you pick any resolution and frame rate in Discord's screen share menu.	Te deja elegir cualquier resolución y fotogramas por segundo en el menú de compartir pantalla de Discord.
 Hides the cameras of the other people in a call.	Oculta las cámaras de las demás personas en una llamada.
 Optional banner URL	Enlace del banner (opcional)
+Joined {}	Se unió el {}
+No join date	Sin fecha de entrada
+{} servers in common	{} servidores en común
+Servers in common	Servidores en común
+Keeps channels open as tabs at the top. Right click a channel to open it in a tab, and a tab to close it.	Mantiene canales abiertos como pestañas arriba. Clic derecho en un canal para abrirlo en una pestaña, y en una pestaña para cerrarla.
+{} · right click to close	{} · clic derecho para cerrar
+Open in New Tab	Abrir en una pestaña nueva
+Close Selected Tab	Cerrar la pestaña elegida
+Clips have to be MP4 videos.	Los clips tienen que ser videos MP4.
+Uploading {}…	Subiendo {}…
+The clip could not be sent. It may be too big for this chat.	No se pudo enviar el clip. Puede que pese demasiado para este chat.
+Send as clip	Enviar como clip
+Sends an MP4 video from your PC as a Discord clip, from the + button of the chat.	Envía un video MP4 de tu PC como clip de Discord, desde el botón + del chat.
+For {} seconds	Por {} segundos
+For {} minutes	Por {} minutos
+For {} hours	Por {} horas
+For {} days	Por {} días
+Discord did not save the change. Try again in a moment.	Discord no guardó el cambio. Inténtalo de nuevo en un momento.
+Invisible	Invisible
+{} for…	{} por…
+Show the Forever option at the top of the list instead of the bottom.	Mostrar la opción Para siempre arriba de la lista en vez de abajo.
+Extra seconds to add, separated by a comma (e.g. 5, 10, 30)	Segundos para añadir, separados por comas (por ejemplo 5, 10, 30)
+Extra minutes to add, separated by a comma (e.g. 5, 10, 30)	Minutos para añadir, separados por comas (por ejemplo 5, 10, 30)
+Extra hours to add, separated by a comma (e.g. 2, 4, 6, 12)	Horas para añadir, separadas por comas (por ejemplo 2, 4, 6, 12)
+Extra days to add, separated by a comma (e.g. 1, 2)	Días para añadir, separados por comas (por ejemplo 1, 2)
+Adds the durations you choose to Idle, Do Not Disturb and Invisible in your account menu.	Añade las duraciones que elijas a Ausente, No molestar e Invisible en el menú de tu cuenta.
+The file could not be downloaded.	No se pudo descargar el archivo.
+Saving {} files to Downloads	Guardando {} archivos en Descargas
+Saving {} to Downloads	Guardando {} en Descargas
+Download {} files	Descargar {} archivos
+Download file	Descargar archivo
+Your most visited channels	Tus canales más visitados
+The channels you open will appear here.	Aquí aparecerán los canales que abras.
+Frequent channels	Canales frecuentes
+Ctrl+K searches among the channels you open most, most visited first.	Ctrl+K busca entre los canales que más abres, primero los más visitados.
+{} people are typing in your DMs	{} personas están escribiendo en tus mensajes directos
+{} is typing…	{} está escribiendo…
+Shows above your servers who is typing in your DMs	Muestra encima de tus servidores quién está escribiendo en tus mensajes directos
+{} people you talk to who are not your friends	{} personas con las que hablas y no son tus amigos
+Implicit relationships	Relaciones implícitas
+Implicit	Implícitas
+Whether to sort implicit relationships by their affinity to you.	Ordenar las relaciones implícitas por cercanía contigo.
+Profile {}	Perfil {}
+Saved “{}”	Guardado «{}»
+Now using “{}”	Ahora usas «{}»
+Save your picture, banner, name, pronouns, colors and description as they are now, and go back to them whenever you want.	Guarda tu foto, banner, nombre, pronombres, colores y descripción como están ahora, y vuelve a ellos cuando quieras.
+Name for this profile	Nombre para este perfil
+Wait…	Espera…
+Save current	Guardar el actual
+Use	Usar
+Saved profiles	Perfiles guardados
+Saves how your profile looks and brings it back with a click, from your account menu.	Guarda cómo se ve tu perfil y lo recupera con un clic, desde el menú de tu cuenta.
+Replying to {}	Respondiendo a {}
+“{}” Click to cancel.	«{}» Haz clic para cancelar.
+Click to cancel.	Haz clic para cancelar.
+Edit message	Editar mensaje
+Ping reply by default	Mencionar al responder
+Follow NoReplyMention plugin (if enabled)	Seguir al plugin NoReplyMention (si está activado)
+Ignore messages by blocked/ignored users when navigating	Saltar los mensajes de personas bloqueadas o ignoradas
+Reaction times	Hora de las reacciones
+Tells you when each reaction to a message arrived, from the moment you open Discord.	Te dice cuándo llegó cada reacción a un mensaje, desde que abres Discord.
+(no text)	(sin texto)
+Write a message…	Escribe un mensaje…
+The message could not be sent.	No se pudo enviar el mensaje.
+Go to the channel	Ir al canal
+The messages could not be loaded.	No se pudieron cargar los mensajes.
+Open in a window	Abrir en una ventana
+Opens a channel or DM in a small window to read and write without leaving where you are.	Abre un canal o mensaje directo en una ventana pequeña para leer y escribir sin salir de donde estás.
+Typing in {} channels	Escriben en {} canales
+Typing in {}	Escriben en {}
+Whether to show the typing indicator for the currently selected channel	Mostrar también el canal que tienes abierto
+Whether to show the typing indicator for blocked users.	Mostrar también a personas bloqueadas
+Shows at the top which channels of the server have someone typing, and who. Click it to go there.	Muestra arriba en qué canales del servidor hay alguien escribiendo, y quién. Haz clic para ir.
+Nothing new since you opened Discord.	Nada nuevo desde que abriste Discord.
+Unread messages	Mensajes sin leer
+Show unread count on muted channels	Contar también los canales silenciados
+Show +99 instead of true amount	Mostrar +99 en vez de la cantidad exacta
+Counts the messages you have not read since you opened Discord and lists them by channel.	Cuenta los mensajes que no has leído desde que abriste Discord y los muestra por canal.
+Voice messages have to be Ogg Opus files (.ogg or .opus).	Los mensajes de voz tienen que ser archivos Ogg Opus (.ogg u .opus).
+The voice message could not be sent.	No se pudo enviar el mensaje de voz.
+Send a recording as voice message	Enviar una grabación como mensaje de voz
+Sends an Ogg Opus recording from your PC as a voice message, from the + button of the chat.	Envía una grabación Ogg Opus de tu PC como mensaje de voz, desde el botón + del chat.
+Add All Guild Emojis	Añadir todos los emojis del servidor
+Remove All Guild Emojis	Quitar todos los emojis del servidor
+Export Emojis	Exportar emojis
+Import Emojis	Importar emojis
+Reset Emojis	Vaciar la lista de emojis
+Whitelisted Emojis	Emojis permitidos
+Shows only the server emojis you allow in messages. The others appear as their name.	Muestra en los mensajes solo los emojis de servidor que permitas. Los demás aparecen con su nombre.
+Changes the notifications of every server in a folder at once, from the menu of any of its servers.	Cambia las notificaciones de todos los servidores de una carpeta a la vez, desde el menú de cualquiera de ellos.
+this folder	esta carpeta
+Changed {} servers in {}	Se cambiaron {} servidores en {}
+Whole folder ({})	Toda la carpeta ({})
+Unmute	Dejar de silenciar
+Notify all messages	Avisar de todos los mensajes
+Notify only @mentions	Avisar solo de @menciones
+Notify nothing	No avisar de nada
+Allow @everyone and @here	Permitir @everyone y @here
+Suppress role mentions	Ignorar menciones a roles
+Allow role mentions	Permitir menciones a roles
+Copies the ID, name or icon of a server straight from its menu.	Copia el ID, el nombre o el icono de un servidor directamente desde su menú.
+Copy server ID	Copiar ID del servidor
+Copy server name	Copiar nombre del servidor
+Copy icon link	Copiar enlace del icono

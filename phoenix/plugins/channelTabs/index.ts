@@ -1,11 +1,13 @@
 import { findGroupChildrenByChildId, NavContextMenuPatchCallback } from "@api/ContextMenu";
 import * as DataStore from "@api/DataStore";
+import { addHeaderBarButton, removeHeaderBarButton, updateHeaderBarButton } from "@api/HeaderBar";
 import { addKeyListener, KeyboardEvent, removeKeyListener } from "@api/Keyboard";
 import { definePluginSettings } from "@api/Settings";
 import { ChannelStore, SelectedChannelStore, UserStore } from "@api/Stores";
 import { Devs, EquicordDevs } from "@utils/constants";
+import { t } from "@utils/i18n";
 import { log } from "@utils/Logger";
-import { openExternal, showToast } from "@utils/native";
+import { openChannel, openExternal, showToast } from "@utils/native";
 import definePlugin, { OptionType } from "@utils/types";
 
 const PERSISTED_TABS_KEY = "ChannelTabs_openChannels_v2";
@@ -194,6 +196,7 @@ function selectTabById(id: number): void {
 }
 
 function persistTabs(): void {
+    drawTabs();
     const key = accountKey();
     const snapshot: PersistedAccountTabs = {
         openTabs: openTabs.map(tab => ({ ...tab })),
@@ -292,7 +295,8 @@ function visitTab(tab: TabEntry | BookmarkEntry, updateSelection = true, isBookm
         openExternal(`discord://-${special.route}`);
     } else {
         const msgSuffix = "messageId" in tab && tab.messageId ? `/${tab.messageId}` : "";
-        openExternal(`discord://-/channels/${tab.guildId ?? "@me"}/${tab.channelId}${msgSuffix}`);
+        if (openChannel) void openChannel(tab.channelId, tab.guildId && tab.guildId !== "@me" ? tab.guildId : null, "messageId" in tab ? tab.messageId : undefined);
+        else openExternal(`discord://-/channels/${tab.guildId ?? "@me"}/${tab.channelId}${msgSuffix}`);
         if ("messageId" in tab && tab.messageId) delete tab.messageId;
     }
 
@@ -743,6 +747,33 @@ function tabBarNode(): Equicord.UiNode {
     return rows.length === 1 ? rows[0] : { type: "stack", gap: 4, children: rows };
 }
 
+const TAB_BUTTON = "channel-tab-";
+const MAX_BUTTONS = 6;
+let drawn = 0;
+
+/** One button at the top for each open tab. */
+function drawTabs(): void {
+    const tabs = openTabs.slice(0, MAX_BUTTONS);
+    tabs.forEach((tab, index) => {
+        const { hasMention } = getNotificationBadge([tab.channelId]);
+        const label = formatTabLabel(tab, index);
+        const item = {
+            icon: "icons/Text.svg",
+            label,
+            tooltip: t("{} · right click to close", tab.name),
+            showLabel: true,
+            active: tab.channelId === SelectedChannelStore.getChannelId(),
+            color: hasMention ? "danger" : "default",
+            onClick: () => visitTab(tab),
+            onContextMenu: () => void closeTabById(tab.id),
+        };
+        if (index < drawn) updateHeaderBarButton(TAB_BUTTON + index, item);
+        else addHeaderBarButton(TAB_BUTTON + index, item);
+    });
+    for (let index = tabs.length; index < drawn; index++) removeHeaderBarButton(TAB_BUTTON + index);
+    drawn = tabs.length;
+}
+
 function findBookmarkByChannelId(channelId: string): BookmarkEntry | undefined {
     for (const item of getBookmarks()) {
         if (!isBookmarkFolder(item)) {
@@ -935,8 +966,7 @@ async function hydrateFromStorage(expectedRun: number): Promise<void> {
 
 definePlugin({
     name: "ChannelTabs",
-    normalOnly: true,
-    description: "Group your commonly visited channels in tabs, like a browser",
+    description: "Keeps channels open as tabs at the top. Right click a channel to open it in a tab, and a tab to close it.",
     tags: ["Appearance", "Customisation", "Organisation", "Servers"],
     authors: [Devs.TheSun, Devs.TheKodeToad, EquicordDevs.keifufu, Devs.Nickyux, EquicordDevs.DiabeloDEV, EquicordDevs.justjxke, EquicordDevs.keircn],
     settings,
@@ -952,6 +982,7 @@ definePlugin({
         addKeyListener("keydown", handleKeyDown);
 
         await hydrateFromStorage(myRun);
+        if (myRun === runId) drawTabs();
     },
 
     stop() {
@@ -960,6 +991,7 @@ definePlugin({
         isViewingViaBookmark = false;
         selectedTabId = undefined;
         openTabs = [];
+        drawTabs();
         openTabHistory = [];
         unreadStates.clear();
         expandedFolders.clear();
@@ -1003,12 +1035,15 @@ definePlugin({
                 unreadCount: prev.unreadCount + 1,
             });
             persistUnreadFallbacks();
+            drawTabs();
         },
+        "equicord:channel-select": drawTabs,
         MESSAGE_ACK(data: { channel_id?: string; }) {
             const cid = typeof data?.channel_id === "string" ? data.channel_id : "";
             if (!cid || !unreadStates.has(cid)) return;
             unreadStates.set(cid, { channelId: cid, hasUnread: false, mentionCount: 0, unreadCount: 0 });
             persistUnreadFallbacks();
+            drawTabs();
         },
     },
 });

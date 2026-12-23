@@ -4713,7 +4713,13 @@ fn better_time_mention_client_side_block_hide_servers_whitelisted_emojis_and_url
             .contains("we-del-111")
     );
     let em = json!({ "content": "ok <:keep:111> <:drop:222> 🔥" }).to_string();
-    assert!(!matches!(rig.before("MESSAGE_CREATE", &em), Some(Verdict::Replace(_))));
+    let Some(Verdict::Replace(shown)) = rig.before("MESSAGE_CREATE", &em) else {
+        panic!("the other emoji stayed");
+    };
+    assert_eq!(
+        serde_json::from_str::<Value>(&shown).unwrap()["content"],
+        "ok <:keep:111> :drop: 🔥"
+    );
     rig.ui_action("WhitelistedEmojis", "resetEmojis", "reset", None);
     assert!(
         !rig.render_ui("WhitelistedEmojis", "whiteListedEmojis")
@@ -8889,7 +8895,6 @@ fn batch16_mle_dragify_xsoverlay_music_controls_and_final_desktop_parity() {
     for (slot, owner) in [
         ("chat_button", "BetterBackreading"),
         ("header_bar", "CollapsibleUI"),
-        ("header_bar", "SidebarChat"),
         ("context_menu", "VoiceMessages"),
     ] {
         assert!(
@@ -11628,31 +11633,6 @@ fn a_header_bar_factory_is_asked_again_and_its_newest_click_handler_runs() {
 }
 
 #[test]
-fn sidebar_chat_opens_under_its_header_bar_button_and_its_button_closes_it() {
-    let mut rig = Rig::new();
-    rig.builtin("SidebarChat");
-    let meta = || {
-        crate::plugin_api::extensions::all_entries()
-            .into_iter()
-            .find(|entry| entry.owner == "SidebarChat" && entry.slot == "header_bar")
-            .expect("the button was not added")
-            .meta
-    };
-    rig.click(
-        "header_bar",
-        "SidebarChat",
-        "sidebar-chat",
-        json!({ "channelId": "154" }),
-    );
-    let open = meta();
-    assert_eq!(open["popout"]["type"], json!("stack"), "{open}");
-    assert!(open["node"].is_null(), "the panel replaced the button: {open}");
-    rig.click("header_bar", "SidebarChat", "sidebar-chat", json!({}));
-    assert!(meta()["popout"].is_null(), "the panel stayed open");
-    rig.disable("SidebarChat");
-}
-
-#[test]
 fn prepare_option_fills_display_names_down_to_the_choices() {
     let mut rig = Rig::new();
     rig.load(
@@ -12494,4 +12474,142 @@ fn typing_in_a_new_modal_goes_to_its_first_field() {
     assert!(!press("v", json!("v"), false, true));
     assert!(!press("enter", json!("\n"), false, false));
     assert_eq!(rig.storage("TestTyping")["query"], "query=añ");
+}
+
+fn header_buttons(owner: &str) -> Vec<Value> {
+    crate::plugin_api::extensions::all_entries()
+        .into_iter()
+        .filter(|entry| entry.owner == owner && entry.slot == "header_bar")
+        .map(|entry| entry.meta)
+        .collect()
+}
+
+#[test]
+fn quick_reply_answers_the_picked_message_once() {
+    let mut rig = Rig::new();
+    crate::api::state::reset();
+    rig.after("READY", r#"{"user":{"id":"9","username":"me"}}"#);
+    for (id, author) in [("7000", "5"), ("7001", "6")] {
+        let message = json!({ "id": id, "channel_id": "300000000000000000", "type": 0, "content": "hi", "author": { "id": author, "username": "ana" } });
+        crate::api::state::ingest("MESSAGE_CREATE", &message.to_string());
+    }
+    crate::plugin_api::extensions::record_active_channel(300000000000000000);
+    rig.builtin("QuickReply");
+    rig.pump();
+    let up = json!({ "key": "up", "ctrl": true, "shift": false, "alt": false, "meta": false }).to_string();
+    let post =
+        json!({ "method": "POST", "url": "/channels/300000000000000000/messages", "body": { "content": "yes" } })
+            .to_string();
+    for picked in ["7001", "7000"] {
+        for _ in 0..(if picked == "7001" { 1 } else { 2 }) {
+            assert!(matches!(rig.before("equicord:keydown", &up), Some(Verdict::Drop)));
+        }
+        let Some(Verdict::Replace(out)) = rig.before("equicord:rest-before", &post) else {
+            panic!("the message was not turned into a reply");
+        };
+        let out: Value = serde_json::from_str(&out).unwrap();
+        assert_eq!(out["body"]["message_reference"]["message_id"], picked);
+        if let Some(Verdict::Replace(second)) = rig.before("equicord:rest-before", &post) {
+            assert!(
+                !second.contains("message_reference"),
+                "the next message was a reply too: {second}"
+            );
+        }
+    }
+    crate::plugin_api::extensions::clear_active_channel();
+    crate::api::state::reset();
+}
+
+#[test]
+fn whitelisted_emojis_turns_the_others_into_their_name() {
+    let mut rig = Rig::new();
+    crate::api::state::reset();
+    rig.builtin("WhitelistedEmojis");
+    rig.pump();
+    assert_eq!(
+        arrives_text(&mut rig, "ok <:drop:222> <a:gone:333>"),
+        "ok :drop: :gone:"
+    );
+    assert_eq!(arrives_text(&mut rig, "plain"), "plain");
+    crate::api::state::reset();
+}
+
+#[test]
+fn typing_and_unread_buttons_come_and_go() {
+    let mut rig = Rig::new();
+    crate::api::state::reset();
+    rig.after("READY", r#"{"user":{"id":"9","username":"me"}}"#);
+    crate::api::state::ingest(
+        "GUILD_CREATE",
+        r#"{"id":"300000000000000050","name":"Casa","channels":[{"id":"300000000000000000","name":"general","type":0,"guild_id":"300000000000000050"},{"id":"300000000000000001","name":"memes","type":0,"guild_id":"300000000000000050"}]}"#,
+    );
+    crate::plugin_api::extensions::record_active_channel(300000000000000000);
+    for name in ["TypingIndicator", "UnreadCountBadge", "ChannelTabs"] {
+        rig.builtin(name);
+    }
+    rig.pump();
+    assert!(header_buttons("TypingIndicator").is_empty());
+    rig.after(
+        "TYPING_START",
+        r#"{"channel_id":"300000000000000001","guild_id":"300000000000000050","user_id":"5"}"#,
+    );
+    assert!(
+        header_buttons("TypingIndicator")[0]["label"]
+            .as_str()
+            .unwrap()
+            .contains("memes")
+    );
+    rig.after(
+        "MESSAGE_CREATE",
+        r#"{"id":"1","channel_id":"300000000000000001","guild_id":"300000000000000050","content":"a","author":{"id":"5"}}"#,
+    );
+    assert!(header_buttons("TypingIndicator").is_empty());
+    assert_eq!(header_buttons("UnreadCountBadge")[0]["label"], "1");
+    rig.after("MESSAGE_ACK", r#"{"channel_id":"300000000000000001","message_id":"1"}"#);
+    assert!(header_buttons("UnreadCountBadge").is_empty());
+
+    rig.click(
+        "context_menu",
+        "ChannelTabs",
+        "open-link-in-tab",
+        json!({ "target": "channel-context", "channelId": "300000000000000001" }),
+    );
+    crate::plugin_api::extensions::clear_active_channel();
+    crate::api::state::reset();
+}
+
+#[test]
+fn plugins_that_now_work_in_phoenix_start_and_stop_cleanly() {
+    let mut rig = Rig::new();
+    for name in [
+        "BetterMutualServers",
+        "ClipUpload",
+        "CustomStatusTimeouts",
+        "DirectFileDownload",
+        "FlattenCopyServerInfo",
+        "FolderNotificationSettings",
+        "FrequentQuickSwitcher",
+        "HomeTyping",
+        "ImplicitRelationships",
+        "ProfileSets",
+        "ReactionTimestamps",
+        "SidebarChat",
+        "VoiceMessages",
+    ] {
+        rig.builtin(name);
+        rig.pump();
+        rig.disable(name);
+    }
+    rig.builtin("FrequentQuickSwitcher");
+    rig.pump();
+    let key = json!({ "key": "k", "ctrl": true, "shift": false, "alt": false, "meta": false }).to_string();
+    assert!(matches!(rig.before("equicord:keydown", &key), Some(Verdict::Drop)));
+    rig.pump();
+    let modal = crate::components::plugin_modal::OPENED
+        .lock()
+        .unwrap()
+        .last()
+        .cloned()
+        .unwrap();
+    assert_valid_ui_node(&modal, "FrequentQuickSwitcher");
 }
