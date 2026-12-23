@@ -40,6 +40,18 @@ fn hookable(image: &Image, target: usize) -> Result<(), String> {
     crate::utils::arguments::forwards(image, target, 2).map_err(|refusal| refusal.describe("FontLoader: hook target"))
 }
 
+fn passes_its_return_slot(image: &Image, caller: usize, callee: usize) -> bool {
+    image.function_bounds(caller).is_some_and(|(start, end)| {
+        flow::walk(image, start, end, |insn, state| match insn.op {
+            Op::Call(Target::Direct(to)) if to == callee && state.argument(0) == Value::Argument(0) => {
+                ControlFlow::Break(())
+            }
+            _ => ControlFlow::Continue(()),
+        })
+        .is_some()
+    })
+}
+
 pub fn locate_font_loader(image: &Image) -> Result<usize, String> {
     let ts_fns = functions_referencing(image, b"gpui::text_system");
     if ts_fns.is_empty() {
@@ -66,6 +78,20 @@ pub fn locate_font_loader(image: &Image) -> Result<usize, String> {
         if let [caller] = repeated.into_iter().collect::<Vec<_>>()[..] {
             return Ok(caller);
         }
+    }
+    let callers: BTreeSet<usize> = image
+        .call_refs(slow)
+        .into_iter()
+        .filter_map(|site| image.function_start(site))
+        .collect();
+    // `font_id` looks the font up the same way, but hands its own return slot to the slow path.
+    if callers.len() > 1
+        && let [resolve_font] = callers
+            .into_iter()
+            .filter(|&caller| !passes_its_return_slot(image, caller, slow))
+            .collect::<Vec<_>>()[..]
+    {
+        return Ok(resolve_font);
     }
     match unique_caller_of(image, slow, "TextSystem::resolve_font") {
         Err(_)

@@ -125,6 +125,7 @@ function formatBody(message: Record<string, any>): string {
 
 definePlugin({
     name: "NotificationTitle",
+    normalOnly: true,
     description: "Makes desktop notifications more informative",
     tags: ["Appearance", "Notifications"],
     authors: [Devs.Kyuuhachi],

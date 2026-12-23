@@ -3432,3 +3432,6 @@ Notification sound (default/warning/error)	Sonido de la notificación (default/w
 Notification duration (secs)	Duración de la notificación (segundos)
 Extend duration with message length	Alargar la duración según el largo del mensaje
 Notif opacity	Opacidad de la notificación
+Lets you pick any resolution and frame rate in Discord's screen share menu.	Te deja elegir cualquier resolución y fotogramas por segundo en el menú de compartir pantalla de Discord.
+Hides the cameras of the other people in a call.	Oculta las cámaras de las demás personas en una llamada.
+Optional banner URL	Enlace del banner (opcional)

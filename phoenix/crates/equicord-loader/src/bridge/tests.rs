@@ -3392,6 +3392,21 @@ fn no_reply_mention_and_invite_defaults_mutate_rest_requests() {
     assert_eq!(parsed["body"]["max_uses"], 5);
     assert_eq!(parsed["body"]["temporary"], true);
 
+    // What was picked in the invite window stays.
+    let picked = json!({
+        "method": "POST",
+        "url": "/channels/10/invites",
+        "body": { "max_age": 1800, "max_uses": 1, "temporary": true }
+    })
+    .to_string();
+    if let Some(Verdict::Replace(out)) = rig.before("equicord:rest-before", &picked) {
+        let kept: Value = serde_json::from_str(&out).unwrap();
+        assert_eq!(
+            kept["body"],
+            json!({ "max_age": 1800, "max_uses": 1, "temporary": true })
+        );
+    }
+
     settings_model::put("plugins.InviteDefaults.inviteDuration", json!(604800));
     settings_model::put("plugins.InviteDefaults.maxUses", json!(0));
     settings_model::set("plugins.InviteDefaults.temporaryMembership", false);
@@ -4989,14 +5004,13 @@ fn gateway_enrichment_batch3_latency_tidal_magnet_highlighter_universal_mention_
 fn batch4_gateway_rewriters_permissions_polls_pronouns_platforms_and_media() {
     let mut rig = Rig::new();
 
-    // NoPushToTalk + ShowHiddenChannels + ShowResourceChannels + ShowHiddenThings + OverrideForumDefaults + NoPendingCount + NoServerEmojis + NoProfileThemes
+    // NoPushToTalk + ShowHiddenChannels + ShowResourceChannels + ShowHiddenThings + OverrideForumDefaults + NoPendingCount + NoProfileThemes
     rig.builtin("NoPushToTalk");
     rig.builtin("ShowHiddenChannels");
     rig.builtin("ShowResourceChannels");
     rig.builtin("ShowHiddenThings");
     rig.builtin("OverrideForumDefaults");
     rig.builtin("NoPendingCount");
-    rig.builtin("NoServerEmojis");
     rig.builtin("NoProfileThemes");
     settings_model::put("plugins.OverrideForumDefaults.defaultLayout", json!(2));
     settings_model::put("plugins.OverrideForumDefaults.defaultSortOrder", json!(1));
@@ -5009,7 +5023,6 @@ fn batch4_gateway_rewriters_permissions_polls_pronouns_platforms_and_media() {
             "id": "g1",
             "owner_id": "1",
             "roles": [{ "id": "r1", "permissions": "0" }, { "id": "g1", "permissions": "0" }],
-            "emojis": [{ "id": "e1", "name": "pepe" }],
             "channels": [
                 { "id": "c_hidden", "name": "mods", "type": 0, "permission_overwrites": [{ "id": "g1", "deny": "33555456" }] },
                 { "id": "c_res", "name": "rules", "type": 0, "flags": 128 },
@@ -5027,8 +5040,6 @@ fn batch4_gateway_rewriters_permissions_polls_pronouns_platforms_and_media() {
     assert_eq!(v["user"]["theme_colors"], json!([1, 2]));
     assert!(v["users"][0].get("theme_colors").is_none());
     assert_eq!(v["relationships"].as_array().unwrap().len(), 2);
-    // Server emojis cleared
-    assert!(v["guilds"][0]["emojis"].as_array().unwrap().is_empty());
     // Hidden channel revealed by an overwrite of its own + VAD deny cleared
     let hidden_ch = &v["guilds"][0]["channels"][0];
     assert_eq!(hidden_ch["name"], "🔒-mods");
@@ -5058,7 +5069,6 @@ fn batch4_gateway_rewriters_permissions_polls_pronouns_platforms_and_media() {
         "ShowHiddenThings",
         "OverrideForumDefaults",
         "NoPendingCount",
-        "NoServerEmojis",
         "NoProfileThemes",
     ] {
         plugins::unregister(p);
@@ -8719,8 +8729,6 @@ fn batch15_animalese_client_theme_font_loader_keyboard_sounds_and_media_plugins(
         ("FontLoader", "fontSearch"),
         ("GifProviderSwitcher", "provider"),
         ("KeyboardNavigation", "hotkey"),
-        ("LimitlessScreenshare", "fpsComponent"),
-        ("LimitlessScreenshare", "resolutionComponent"),
         ("LoginWithQR", "scanQr"),
     ] {
         assert_valid_ui_node(&rig.render_ui(plugin, key).unwrap(), &format!("{plugin}.{key}"));

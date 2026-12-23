@@ -51,6 +51,7 @@ function getApplicationId(activityName: string): string | null {
 migratePluginSettings("ClipsEnhancements", "TimelessClips");
 definePlugin({
     name: "ClipsEnhancements",
+    normalOnly: true,
     description: "Add more Clip FPS and duration options, custom clip length, RPC tagging and more",
     tags: ["Activity", "Media", "Utility"],
     authors: [Devs.niko, Devs.Joona, EquicordDevs.keircn, { name: "Miguelki", id: "523415130751500298" }],

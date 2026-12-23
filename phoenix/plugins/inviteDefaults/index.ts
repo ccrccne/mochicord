@@ -46,8 +46,10 @@ definePlugin({
     onBeforeRestRequest(req) {
         if (req.method !== "POST" || !/^\/channels\/\d+\/invites(?:\?|$)/.test(req.url)) return;
         if (!req.body || typeof req.body !== "object") req.body = {};
-        req.body.max_age = Number(settings.store.inviteDuration);
-        req.body.max_uses = Number(settings.store.maxUses);
-        req.body.temporary = Boolean(settings.store.temporaryMembership);
+        const { body } = req;
+        // Anything else was picked by hand in the invite window.
+        if ((body.max_age ?? 604800) === 604800) body.max_age = Number(settings.store.inviteDuration);
+        if (!body.max_uses) body.max_uses = Number(settings.store.maxUses);
+        if (!body.temporary) body.temporary = Boolean(settings.store.temporaryMembership);
     },
 });

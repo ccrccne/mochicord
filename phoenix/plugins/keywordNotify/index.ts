@@ -3,7 +3,7 @@ import { definePluginSettings } from "@api/Settings";
 import * as Storage from "@api/Storage";
 import { ChannelStore, MessageStore, UserStore } from "@api/Stores";
 import { EquicordDevs } from "@utils/constants";
-import { openExternal } from "@utils/native";
+import { openChannel } from "@utils/native";
 import definePlugin, { OptionType } from "@utils/types";
 
 type ListType = "BlackList" | "Whitelist";
@@ -440,8 +440,7 @@ function handleAction(action: string, value?: string): void {
         const id = action.slice("jumpLog:".length);
         const item = loadLog().find(l => l.id === id);
         if (item?.channelId) {
-            const guild = item.guildId || ChannelStore.getChannel(item.channelId)?.guild_id || "@me";
-            openExternal?.(`discord://-/channels/${guild}/${item.channelId}/${item.id}`);
+            openChannel?.(item.channelId, item.guildId || ChannelStore.getChannel(item.channelId)?.guild_id || null, item.id);
         }
         return;
     }

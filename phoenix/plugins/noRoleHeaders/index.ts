@@ -3,6 +3,7 @@ import definePlugin from "@utils/types";
 
 definePlugin({
     name: "NoRoleHeaders",
+    normalOnly: true,
     description: "We are all equal!! Removes the role headers in the member list.",
     tags: ["Appearance", "Fun", "Roles"],
     authors: [Devs.Samwich],

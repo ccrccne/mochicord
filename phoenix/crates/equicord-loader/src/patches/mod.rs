@@ -51,6 +51,8 @@ pub mod plain_folder_icon;
 pub mod relaunch;
 pub mod repatch;
 pub mod streaming_codec_disabler;
+#[cfg(all(windows, target_arch = "x86_64"))]
+pub mod system_badge;
 #[cfg(windows)]
 pub mod text_gamma;
 #[cfg(any(windows, target_os = "macos"))]

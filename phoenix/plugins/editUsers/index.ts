@@ -223,20 +223,14 @@ function openUserEditModal(userId: string): void {
             children.push(
                 { type: "heading", title: "Display Name" },
                 { type: "input", id: "username", value: override.username, placeholder: user?.global_name || user?.username || "", action: "username" },
-                { type: "heading", title: "Username Colour" },
-                { type: "color", id: "usernameColor", value: override.usernameColor ? `#${override.usernameColor}` : "", placeholder: "Default", action: "usernameColor" },
-                { type: "switch", id: "overrideRoleColor", label: "Override server role colours", description: "Use the custom username colour even when the user has a coloured role.", value: hasFlag(override.flags, OverrideFlags.OverrideRoleColor), disabled: !override.usernameColor, action: "overrideRoleColor" },
             );
         } else if (tab === "avatar" || tab === "banner") {
             const useDefault = tab === "avatar" && hasFlag(override.flags, OverrideFlags.UseDefaultAvatar);
-            const urlKey = tab === "avatar" ? "avatarUrl" : "bannerUrl";
-            children.push({ type: "heading", title: tab === "avatar" ? "Avatar Image" : "Banner Image" });
-            if (useDefault) {
-                children.push({ type: "text", text: "Using Discord's default avatar.", color: "muted" });
-            } else {
+            if (tab === "banner") {
                 children.push(
-                    { type: "input", id: urlKey, value: override[urlKey], placeholder: `Optional ${tab} URL`, action: urlKey },
-                    { type: "button", id: "resetImage", label: "Reset Image", variant: "secondary", disabled: !override[urlKey], action: "resetImage" },
+                    { type: "heading", title: "Banner Image" },
+                    { type: "input", id: "bannerUrl", value: override.bannerUrl, placeholder: "Optional banner URL", action: "bannerUrl" },
+                    { type: "button", id: "resetImage", label: "Reset Image", variant: "secondary", disabled: !override.bannerUrl, action: "resetImage" },
                 );
             }
             if (tab === "avatar") {
@@ -262,8 +256,10 @@ function openUserEditModal(userId: string): void {
             children.push(
                 { type: "divider" },
                 { type: "switch", id: "hideServer", label: `Hide server ${noun}`, value: hasFlag(override.flags, hideFlag), disabled, action: "hideServer" },
-                { type: "switch", id: "preferServer", label: `Prefer server ${noun} over the override`, value: hasFlag(override.flags, preferFlag), disabled: disabled || hasFlag(override.flags, hideFlag), action: "preferServer" },
             );
+            if (tab === "name") {
+                children.push({ type: "switch", id: "preferServer", label: `Prefer server ${noun} over the override`, value: hasFlag(override.flags, preferFlag), disabled: hasFlag(override.flags, hideFlag), action: "preferServer" });
+            }
         }
         return { type: "stack", gap: 12, children };
     };
@@ -295,6 +291,7 @@ function openUserEditModal(userId: string): void {
                     if (Object.values(next).some(Boolean)) users[userId] = next;
                     else delete users[userId];
                     modal.close();
+                    equicord.messages.refreshRewrites();
                     showToast?.("User edits saved.", "success");
                     return;
                 }
@@ -346,6 +343,18 @@ definePlugin({
         "user-profile-overflow-menu": addEditUser,
     },
 
+    renderProfileSection: {
+        priority: 101,
+        render({ userId }) {
+            const src = settings.plain.users?.[userId]?.bannerUrl;
+            return src ? { type: "image", src, height: 100, radius: 8 } : null;
+        },
+    },
+
+    rewriteMessage(message) {
+        if (applyToMessage(message)) return message;
+    },
+
     gatewayBefore: {
         READY(data: Record<string, any>) {
             if (!data || typeof data !== "object") return;
@@ -376,12 +385,6 @@ definePlugin({
         },
         GUILD_MEMBERS_CHUNK(data: Record<string, any>) {
             if (applyToMemberList(data?.members)) return data;
-        },
-        MESSAGE_CREATE(data: Record<string, any>) {
-            if (applyToMessage(data)) return data;
-        },
-        MESSAGE_UPDATE(data: Record<string, any>) {
-            if (applyToMessage(data)) return data;
         },
         GUILD_MEMBER_UPDATE(data: Record<string, any>) {
             if (!data || typeof data !== "object") return;
