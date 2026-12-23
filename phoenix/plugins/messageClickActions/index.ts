@@ -202,6 +202,7 @@ const settings = definePluginSettings({
         default: true,
     },
     useSelectionForQuote: {
+        hidden: true,
         type: OptionType.BOOLEAN,
         description: "When quoting, use selected text if available",
         default: false,
@@ -272,6 +273,7 @@ definePlugin({
         event.preventDefault();
         if (action === "REPLY") return event.reply();
         if (action === "EDIT") return event.edit();
+        if (action === "QUOTE" && s.quoteWithReply && msg.content && !(msg.flags & 64)) event.reply();
         const perform = async () => {
             const path = `/channels/${channel.id}/messages/${msg.id}`;
             const link = `https://discord.com/channels/${channel.guild_id ?? "@me"}/${channel.id}/${msg.id}`;

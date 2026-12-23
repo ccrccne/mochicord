@@ -10,23 +10,9 @@ import definePlugin, { OptionType } from "@utils/types";
 import { getContextMessage } from "../viewRaw/messageContext";
 
 const SERVICE_OPTIONS = [
-    { label: "Zipline", value: "zipline" },
-    { label: "E-Z Host", value: "ezhost" },
-    { label: "Nest", value: "nest" },
-    { label: "Encrypting.host", value: "encryptinghost" },
-    { label: "S3-Compatible", value: "s3" },
     { label: "Catbox.moe", value: "catbox", default: true },
-    { label: "0x0.st", value: "0x0" },
     { label: "Litterbox", value: "litterbox" },
-    { label: "GoFile", value: "gofile" },
-    { label: "tmpfiles.org", value: "tmpfiles" },
-    { label: "buzzheavier.com", value: "buzzheavier" },
-    { label: "temp.sh", value: "tempsh" },
-    { label: "filebin.net", value: "filebin" },
-    { label: "PixelVault", value: "pixelvault" },
-    { label: "PixelDrain", value: "pixeldrain" },
     { label: "ShareX Custom Uploader", value: "sharex" },
-    { label: "WebDAV (Nextcloud/Owncloud)", value: "webdav" },
 ] as const;
 
 const SERVICE_LABELS: Record<string, string> = {

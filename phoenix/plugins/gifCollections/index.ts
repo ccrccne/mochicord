@@ -432,12 +432,14 @@ const settings = definePluginSettings({
         restartNeeded: true,
     },
     onlyShowCollections: {
+        hidden: true,
         description: "Only show collections in the GIF picker.",
         type: OptionType.BOOLEAN,
         default: false,
         restartNeeded: true,
     },
     stopWarnings: {
+        hidden: true,
         description: "Skip deletion confirmation dialogs.",
         type: OptionType.BOOLEAN,
         default: false,

@@ -245,6 +245,7 @@ const settings = definePluginSettings({
         onChange: () => registerMenus(),
     },
     recents: {
+        hidden: true,
         type: OptionType.BOOLEAN,
         description: 'Add "Remove from Recents" option to the context menu of frequently used expressions',
         default: true,

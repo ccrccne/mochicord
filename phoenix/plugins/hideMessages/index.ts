@@ -70,6 +70,7 @@ const userCtxPatch: NavContextMenuPatchCallback = (children, { channelId, userId
         icon: "icons/Eye.svg",
         onClick() {
             if (!hiddenChannels.delete(dmId)) hiddenChannels.add(dmId);
+            equicord.messages.refreshRewrites();
         },
     } as Equicord.ContextMenuRow);
 };
@@ -121,6 +122,11 @@ definePlugin({
     stop() {
         active = false;
         clearHiddenMessages();
+    },
+
+    // The channel's history is read again when it is opened, with the hidden messages in it.
+    rewriteMessage(message) {
+        if (hiddenMessages.has(message.id) || hiddenChannels.has(message.channel_id)) return false;
     },
 
     gatewayBefore: {

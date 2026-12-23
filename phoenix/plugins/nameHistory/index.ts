@@ -15,7 +15,8 @@ import definePlugin from "@utils/types";
 import { type Change, createTracker, fromRaw } from "./tracker";
 
 const STORE_KEY = "NameHistory_v1";
-const SAVE_EVERY = 60_000;
+// Everything is written at once, so not often. What a crash loses is seen again.
+const SAVE_EVERY = 300_000;
 
 let loaded = false;
 let saveTimer: number | undefined;

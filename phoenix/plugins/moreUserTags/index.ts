@@ -76,6 +76,7 @@ const settings = definePluginSettings({
         default: false,
     },
     dontShowBotTag: {
+        hidden: true,
         description: "Only show extra tags for bots / Hide [APP] text",
         type: OptionType.BOOLEAN,
         default: false,
@@ -87,6 +88,7 @@ const settings = definePluginSettings({
         default: false,
     },
     noAppsAllowed: {
+        hidden: true,
         description: "Replaces app for bot",
         type: OptionType.BOOLEAN,
         default: false,

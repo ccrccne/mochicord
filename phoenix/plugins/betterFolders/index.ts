@@ -21,11 +21,13 @@ const settings = definePluginSettings({
         default: true,
     },
     closeAllFolders: {
+        hidden: true,
         type: OptionType.BOOLEAN,
         description: "Close all folders when selecting a server not in a folder",
         default: false,
     },
     closeAllHomeButton: {
+        hidden: true,
         type: OptionType.BOOLEAN,
         description: "Close all folders when clicking on the home button",
         restartNeeded: true,
@@ -37,11 +39,13 @@ const settings = definePluginSettings({
         default: false,
     },
     closeServerFolder: {
+        hidden: true,
         type: OptionType.BOOLEAN,
         description: "Close folder when selecting a server in that folder",
         default: false,
     },
     forceOpen: {
+        hidden: true,
         type: OptionType.BOOLEAN,
         description: "Force a folder to open when switching to a server of that folder",
         default: false,

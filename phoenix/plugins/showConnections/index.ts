@@ -78,6 +78,7 @@ const settings = definePluginSettings({
         default: true,
     },
     showOnModal: {
+        hidden: true,
         type: OptionType.BOOLEAN,
         description: "Show connected accounts in the full-size profile modal",
         default: true,

@@ -373,6 +373,10 @@ pub fn flush() {
     }
 }
 
+pub fn preload() {
+    read_store(None, |_| ());
+}
+
 pub fn get(store: Option<&str>, key: &str) -> Option<Value> {
     read_store(store, |map| map.get(key).cloned())
 }

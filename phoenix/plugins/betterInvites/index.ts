@@ -1,6 +1,7 @@
 import { RestAPI } from "@api/RestAPI";
 import { UserStore } from "@api/Stores";
 import { Devs } from "@utils/constants";
+import { t } from "@utils/i18n";
 import definePlugin from "@utils/types";
 
 const INVITE_RE = /https?:\/\/(?:(?:www\.)?discord\.gg|(?:(?:www|ptb|canary)\.)?discord(?:app)?\.com\/invite)\/([a-zA-Z0-9-]{2,32})/gi;
@@ -89,11 +90,16 @@ definePlugin({
                 const isSelf = UserStore.getCurrentUser()?.id === info.inviterId;
                 children.push(
                     { type: "avatar", userId: info.inviterId, name: info.inviterName, size: 18 },
-                    { type: "text", text: isSelf ? `You sent an invite to join ${info.guildName}` : `${info.inviterName} invited you to ${info.guildName}`, size: 14 },
+                    ...isSelf
+                        ? [{ type: "text" as const, text: t("You sent an invite to join {}", info.guildName), size: 14 }]
+                        : [
+                            { type: "user_mention" as const, userId: info.inviterId, name: info.inviterName ?? info.inviterId },
+                            { type: "text" as const, text: t("invited you to {}", info.guildName), size: 14 },
+                        ],
                 );
             }
             if (info.expiresAt) {
-                children.push({ type: "markdown", text: `This invite will expire <t:${Math.round(new Date(info.expiresAt).getTime() / 1000)}:R>`, color: "muted" });
+                children.push({ type: "markdown", text: t("This invite will expire {}", `<t:${Math.round(new Date(info.expiresAt).getTime() / 1000)}:R>`), color: "muted" });
             }
             if (children.length) nodes.push({ type: "row", gap: 4, align: "center", wrap: true, children });
         }

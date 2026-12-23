@@ -20,13 +20,34 @@ interface UsrbgData {
     endpoint: string;
     bucket: string;
     prefix: string;
-    users: Record<string, string>;
 }
 
 let data: UsrbgData | undefined;
+// The list has every USRBG user, several megabytes, so it stays text and only who is looked at is read from it.
+let users = "";
+const etags = new Map<string, string | undefined>();
+
+function readList(text: string) {
+    const at = text.indexOf('"users":{');
+    if (at < 0) return;
+    const body = JSON.parse(`${text.slice(0, at)}"users":{}}`);
+    if (typeof body.endpoint !== "string" || !body.endpoint.startsWith("https://")) return;
+    users = text;
+    data = body;
+}
+
+function etagOf(userId: string): string | undefined {
+    if (!etags.has(userId)) {
+        const key = `"${userId}":"`;
+        const at = users.indexOf(key);
+        const from = at + key.length;
+        etags.set(userId, at < 0 ? undefined : users.slice(from, users.indexOf('"', from)));
+    }
+    return etags.get(userId);
+}
 
 function bannerUrl(userId: string): string | undefined {
-    const etag = data && Object.hasOwn(data.users, userId) ? data.users[userId] : undefined;
+    const etag = data && etagOf(userId);
     return data && etag ? `${data.endpoint}/${data.bucket}/${data.prefix}${userId}?${etag}` : undefined;
 }
 
@@ -51,11 +72,12 @@ definePlugin({
     async start() {
         const res = await fetch(API_URL);
         if (!res.ok) return;
-        const body = await res.json();
-        if (typeof body?.endpoint === "string" && body.endpoint.startsWith("https://") && body.users) data = body;
+        readList(await res.text());
     },
 
     stop() {
         data = undefined;
+        users = "";
+        etags.clear();
     },
 });

@@ -97,6 +97,7 @@ const settings = definePluginSettings({
         restartNeeded: true,
     },
     enableClipsBypass: {
+        hidden: true,
         description: "Allow using Clips without Nitro",
         type: OptionType.BOOLEAN,
         default: true,
@@ -118,6 +119,7 @@ const settings = definePluginSettings({
         default: "{{NAME}}",
     },
     disableEmbedPermissionCheck: {
+        hidden: true,
         description: "Whether to disable the embed permission check when sending fake emojis and stickers",
         type: OptionType.BOOLEAN,
         default: false,

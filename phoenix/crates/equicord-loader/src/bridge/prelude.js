@@ -1900,8 +1900,24 @@
                 }
                 return value;
             };
-            const callStore = (storeName, op, payload) => {
-                const res = JSON.parse(host.dataStoreOp(storeName, op, JSON.stringify(payload ?? {}, pack)), unpack);
+            // Calling pack or unpack on every value of a big store keeps all plugins waiting, and few hold what needs it.
+            const isPlain = value => {
+                if (value === null) return true;
+                switch (typeof value) {
+                    case "string":
+                    case "boolean": return true;
+                    case "number": return Number.isFinite(value) && !Object.is(value, -0);
+                    case "object": break;
+                    default: return false;
+                }
+                if (Array.isArray(value)) return value.every(isPlain);
+                if (Object.getPrototypeOf(value) !== Object.prototype || typeof value.toJSON === "function") return false;
+                for (const key in value) if (!isPlain(value[key])) return false;
+                return true;
+            };
+            const callStore = (storeName, op, payload = {}) => {
+                const text = host.dataStoreOp(storeName, op, JSON.stringify(payload, isPlain(payload) ? undefined : pack));
+                const res = JSON.parse(text, text.includes('"equicord:') ? unpack : undefined);
                 if (res.error !== undefined) throw new Error(res.error);
                 return res.value;
             };

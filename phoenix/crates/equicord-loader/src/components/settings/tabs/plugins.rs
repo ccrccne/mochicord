@@ -54,6 +54,8 @@ const SHOW_ENABLED: &str = "show-enabled";
 const SHOW_DISABLED: &str = "show-disabled";
 const SHOW_FAVORITES: &str = "show-favorites";
 const SHOW_MOCHICORD: &str = "show-mochicord";
+// Those do nothing in Phoenix, so only this choice lists them.
+const SHOW_NORMAL: &str = "show-normal";
 const SHOW_USERPLUGINS: &str = "show-userplugins";
 const FAVORITES_KEY: &str = "plugins.favorites";
 
@@ -71,7 +73,7 @@ const RESET_MODAL_ASK: Ask = Ask {
     action: reset_modal_plugin,
 };
 
-const STATUSES: [Choice; 6] = [
+const STATUSES: [Choice; 7] = [
     Choice {
         label: "Show All",
         value: SHOW_ALL,
@@ -95,6 +97,11 @@ const STATUSES: [Choice; 6] = [
     Choice {
         label: "Show Mochicord",
         value: SHOW_MOCHICORD,
+        icon: None,
+    },
+    Choice {
+        label: "Show Normal Discord Only",
+        value: SHOW_NORMAL,
         icon: None,
     },
     Choice {
@@ -899,7 +906,10 @@ fn shown_fast(
         SHOW_USERPLUGINS => plugin.userplugin,
         _ => true,
     };
-    if !state || (!tags.is_empty() && tags.iter().any(|tag| !plugin.tags.contains(tag))) {
+    if !state
+        || plugin.normal_only != (status == SHOW_NORMAL)
+        || (!tags.is_empty() && tags.iter().any(|tag| !plugin.tags.contains(tag)))
+    {
         return false;
     }
     search_lower.is_empty()
@@ -2484,7 +2494,7 @@ pub fn render(g: &Gpui) -> Div {
             if on {
                 user_enabled += 1;
             }
-        } else if !p.required {
+        } else if !p.required && !p.normal_only {
             stock_total += 1;
             if on {
                 enabled += 1;
@@ -2551,7 +2561,7 @@ pub fn render(g: &Gpui) -> Div {
     ) {
         filters = g.child(filters, input);
     }
-    let statuses = &STATUSES[..if user > 0 { 6 } else { 5 }];
+    let statuses = &STATUSES[..if user > 0 { 7 } else { 6 }];
     let tags = cached_tags(&plugins);
     let controls = halves(
         g,
@@ -2766,6 +2776,23 @@ mod tests {
         assert!(!shown(&PLUGIN, true, "", SHOW_ALL, &["Chat"]));
         assert!(!shown(&PLUGIN, true, "", SHOW_ALL, &["Servers", "Chat"]));
         assert!(!shown(&PLUGIN, true, "zzz", SHOW_ALL, &["Servers"]));
+    }
+
+    #[test]
+    fn plugins_that_do_nothing_here_have_their_own_choice() {
+        static NORMAL: Plugin = Plugin {
+            normal_only: true,
+            ..PLUGIN
+        };
+        let listed = |plugin: &'static Plugin, status: &str| {
+            let meta = card_meta_batch(&[plugin])[0];
+            shown_fast(plugin, meta, true, "", "", status, &[], &HashSet::new())
+        };
+        assert!(listed(&PLUGIN, SHOW_ALL));
+        assert!(!listed(&PLUGIN, SHOW_NORMAL));
+        assert!(!listed(&NORMAL, SHOW_ALL));
+        assert!(!listed(&NORMAL, SHOW_ENABLED));
+        assert!(listed(&NORMAL, SHOW_NORMAL));
     }
 
     #[test]

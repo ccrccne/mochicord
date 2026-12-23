@@ -43,6 +43,7 @@ const STACK_LIMIT: usize = 1 << 20;
 const MAX_STRIKES: u32 = 3;
 const OWN_TIME: Duration = Duration::from_millis(50);
 const MAX_EXCUSED: u32 = 10;
+const SLOW: Duration = Duration::from_millis(50);
 const MOST_AUDIO_OPS: usize = 4096;
 
 struct MessageReply(Option<Task>);
@@ -95,6 +96,9 @@ pub struct Engine {
     shared: Rc<Shared>,
     runtime: Runtime,
     prelude_bytecode: Option<PreludeBytecode>,
+    // What the plugin being called was called for, and how often each one was slow at it.
+    doing: String,
+    slow: std::collections::HashMap<(&'static str, String), u32>,
 }
 
 fn fits_pending(def: &Value, value: &Value) -> bool {
@@ -1455,6 +1459,8 @@ impl Engine {
             runtime,
             prelude_bytecode,
             shared,
+            doing: String::new(),
+            slow: std::collections::HashMap::new(),
         })
     }
 
@@ -1768,6 +1774,7 @@ impl Engine {
         self.drain(&live.context, deadline);
         let interrupted = self.shared.interrupted.get();
         self.disarm();
+        self.note_slow(index, began.elapsed());
         let leftover = self.runtime.is_job_pending();
         let mut retire = false;
         let loaded = &mut self.loaded[index];
@@ -1984,6 +1991,7 @@ impl Engine {
             }
             let shared = Rc::clone(&self.shared);
             let owner = self.loaded[index].plugin.name;
+            event.clone_into(&mut self.doing);
             let result = self.call(index, left, |_, bridge| {
                 let started = Instant::now();
                 let existing = (started < deadline && matches!(event, "equicord:send" | "equicord:edit")).then(|| {
@@ -2150,15 +2158,7 @@ impl Engine {
                     let _ = reply.try_send(verdict);
                 }
             }
-            Task::After { event, data } => {
-                for index in self.listeners("after", &event) {
-                    self.call(index, TASK_LIMIT, |_, bridge| {
-                        bridge
-                            .get::<_, Function>("after")?
-                            .call::<_, ()>((event.as_str(), data.as_str()))
-                    });
-                }
-            }
+            Task::After { event, data } => self.after(None, &event, &data),
             Task::Alive => {}
             #[cfg(any(
                 all(any(windows, target_os = "linux"), target_arch = "x86_64"),
@@ -2535,6 +2535,58 @@ impl Engine {
         drained
     }
 
+    fn take(&mut self, high: Option<&Receiver<Task>>, task: Task) {
+        if let Task::After { event, data } = task {
+            super::after_taken();
+            self.after(high, &event, &data);
+        } else {
+            self.handle(task);
+        }
+    }
+
+    // Discord waits for the plugins asked before an event, so they go between two plugins told after another one.
+    fn after(&mut self, high: Option<&Receiver<Task>>, event: &str, data: &str) {
+        let owners: Vec<_> = self
+            .listeners("after", event)
+            .into_iter()
+            .map(|index| self.loaded[index].plugin.name)
+            .collect();
+        for owner in owners {
+            // What goes first can load or stop plugins, so the place of this one is looked up after it.
+            self.drain_high(high);
+            let place = |loaded: &Loaded| loaded.running && loaded.plugin.name == owner;
+            let Some(index) = self.loaded.iter().position(place) else {
+                continue;
+            };
+            event.clone_into(&mut self.doing);
+            self.call(index, TASK_LIMIT, |_, bridge| {
+                bridge.get::<_, Function>("after")?.call::<_, ()>((event, data))
+            });
+        }
+        self.doing.clear();
+    }
+
+    /// Says which plugin kept the others and Discord waiting, the 1st, 10th, 100th.. time it does.
+    fn note_slow(&mut self, index: usize, took: Duration) {
+        if took < SLOW {
+            return;
+        }
+        let name = self.loaded[index].plugin.name;
+        let count = self.slow.entry((name, self.doing.clone())).or_default();
+        *count += 1;
+        if matches!(*count, 1 | 10 | 100 | 1000 | 10000) {
+            log(&format!(
+                "{name}: held up the other plugins for {} ms ({}, {count} times)",
+                took.as_millis(),
+                if self.doing.is_empty() {
+                    "other work"
+                } else {
+                    &self.doing
+                },
+            ));
+        }
+    }
+
     fn run_inner(&mut self, high: Option<&Receiver<Task>>, tasks: &Receiver<Task>) {
         loop {
             self.drain_high(high);
@@ -2552,9 +2604,11 @@ impl Engine {
                     .iter()
                     .position(|loaded| loaded.plugin.name == name && loaded.running)
                 {
+                    "a timer".clone_into(&mut self.doing);
                     self.call(index, TASK_LIMIT, |_, bridge| {
                         bridge.get::<_, Function>("timer")?.call::<_, ()>((id,))
                     });
+                    self.doing.clear();
                 }
                 self.run_audio();
             }
@@ -2569,10 +2623,7 @@ impl Engine {
                     continue;
                 }
                 Ok(task) => {
-                    if matches!(task, Task::After { .. }) {
-                        super::after_taken();
-                    }
-                    self.handle(task);
+                    self.take(high, task);
                     super::task_done();
                     continue;
                 }
@@ -2597,10 +2648,7 @@ impl Engine {
                     super::clear_wake();
                 }
                 Ok(task) => {
-                    if matches!(task, Task::After { .. }) {
-                        super::after_taken();
-                    }
-                    self.handle(task);
+                    self.take(high, task);
                     super::task_done();
                 }
                 Err(RecvTimeoutError::Timeout) => {}

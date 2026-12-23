@@ -30,6 +30,7 @@ let receivedAt: Record<string, number> = {};
 
 const settings = definePluginSettings({
     showDates: {
+        hidden: true,
         type: OptionType.BOOLEAN,
         description: "Show dates on friend requests",
         default: false,

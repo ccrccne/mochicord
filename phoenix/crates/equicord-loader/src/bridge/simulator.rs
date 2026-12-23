@@ -566,7 +566,7 @@ fn phoenix_mirror_all_55_plugins_coexist_in_full_discord_session() {
     assert_eq!(ready.data()["guilds"][0]["voice_states"][0]["self_video"], false);
     assert_eq!(
         ready.data()["guilds"][0]["presences"][0]["activities"][0]["state"],
-        "Stairway to Heaven"
+        "Stairway to Heaven – Led Zeppelin"
     );
 
     // BetterSessions polled GET /auth/sessions on READY and notified the new session!

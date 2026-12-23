@@ -813,6 +813,8 @@ declare namespace Equicord {
         exitIdle?(): void;
         /** Opens a channel in Phoenix's window, at a message when one is given. Leave guildId out for DMs. */
         openChannel?(channelId: string, guildId?: string | null, messageId?: string | null): boolean;
+        /** Opens someone's full profile in Phoenix's window, as they look in a server when one is given. */
+        openProfile?(userId: string, guildId?: string | null): boolean;
         /** Whether the anonymise button is on for each upload the composer shows, in the order the message sends them. */
         anonymisedUploads?(): boolean[];
         /** Whether your camera is on, null before Phoenix has a voice client. */

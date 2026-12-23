@@ -6,12 +6,14 @@ const PREMIUM_OFFER_URL_RE = /^\/users\/@me\/billing\/(?:user-)?(?:trial-|discou
 
 const settings = definePluginSettings({
     hideFriendRequestsCount: {
+        hidden: true,
         type: OptionType.BOOLEAN,
         description: "Hide incoming friend requests count",
         default: true,
         restartNeeded: true,
     },
     hideMessageRequestsCount: {
+        hidden: true,
         type: OptionType.BOOLEAN,
         description: "Hide message requests count",
         default: true,

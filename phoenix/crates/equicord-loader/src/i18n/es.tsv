@@ -2884,3 +2884,551 @@ Message sent to {}.	Mensaje enviado a {}.
 {} disabled.	{} desactivado.
 {} enabled. Restart to apply.	{} activado. Reinicia para aplicarlo.
 {} disabled. Restart to apply.	{} desactivado. Reinicia para aplicarlo.
+Show Normal Discord Only	Mostrar los que solo van en el Discord normal
+View Profile	Ver perfil
+You sent an invite to join {}	Enviaste una invitación para unirse a {}
+invited you to {}	te invitó a {}
+This invite will expire {}	Esta invitación vence {}
+translated from {}	traducido de {}
+Target language code for translations (e.g. en, es, fr, de, ja). Empty uses Discord's language.	Código del idioma al que se traduce (por ejemplo: en, es, fr, de, ja). Vacío usa el idioma de Discord.
+Prioritize Server Profile when left clicking your account panel	Dar prioridad al perfil del servidor al hacer clic en tu panel de cuenta
+What to do with Discord's simplified permissions card	Qué hacer con la tarjeta de permisos simplificados de Discord
+Start the simplified permissions collapsed.	Empezar con los permisos simplificados plegados.
+Always animate server icons, avatars, decor and more	Animar siempre los íconos de servidores, avatares, decoraciones y más
+Always animate status emojis	Animar siempre los emojis de estado
+Hide Arrow	Ocultar la flecha
+Remove the untrusted domain popup when opening links	Quitar el aviso de dominio no confiable al abrir enlaces
+Remove the 'Potentially Dangerous Download' popup when opening links	Quitar el aviso de «descarga potencialmente peligrosa» al abrir enlaces
+Removes the enter server name requirement when deleting a server	Quita la obligación de escribir el nombre del servidor al eliminarlo
+Volume of the animalese sound	Volumen del sonido animalese
+Speed of the animalese sound	Velocidad del sonido animalese
+Pitch multiplier	Multiplicador de tono
+Maximum length of message to process	Longitud máxima del mensaje que se procesa
+Enable to yap your own messages too	Que suenen también tus propios mensajes
+Quality of sound to use	Calidad del sonido
+Status to set while playing a game	Estado que se pone mientras juegas
+Only automatically jump to messages when Discord's window is unfocused.	Saltar a los mensajes solo cuando la ventana de Discord no está enfocada.
+Change the button to decode base64 content of any message.	Cambia el botón para decodificar el contenido base64 de cualquier mensaje.
+Show activity icons in the member list	Mostrar íconos de actividad en la lista de miembros
+Size of the activity icons	Tamaño de los íconos de actividad
+Show special activities first (Currently Spotify and Twitch)	Mostrar primero las actividades especiales (por ahora Spotify y Twitch)
+Allow rendering GIFs	Permitir GIF
+Remove game activity icon and status	Quitar el ícono y el estado de actividad de juegos
+Hides activities in various places	Oculta las actividades en varios lugares
+Your custom reasons	Tus motivos personalizados
+This will attempt to resend a forwarded message if the forward fails. Could cause unintentional pings or text spam. Bypasses NSFW restrictions.	Intenta reenviar otra vez un mensaje si el reenvío falla. Puede causar menciones no deseadas o repetir texto. Se salta las restricciones NSFW.
+What should the forwarded message be prefaced with	Texto que va antes del mensaje reenviado
+How many pictures to keep on each shelf.	Cuántas imágenes guardar en cada estante.
+Drop every remembered crop and open each picture the way Discord would.	Olvida todos los recortes guardados y abre cada imagen como lo haría Discord.
+Keep a copy of each picture after you crop it.	Guardar una copia de cada imagen después de recortarla.
+Ask first, instead of keeping the cropped copy automatically.	Preguntar primero, en vez de guardar la copia recortada automáticamente.
+Carry your pictures, and how each one is framed, to another device.	Lleva tus imágenes, y el encuadre de cada una, a otro dispositivo.
+Throw away every picture you have saved.	Borra todas las imágenes que guardaste.
+Comma-separated list of words to block	Lista de palabras a bloquear, separadas por comas
+Use each value as a regular expression when checking message content (advanced)	Usar cada valor como expresión regular al revisar los mensajes (avanzado)
+Test your regular expressions against a sample input	Prueba tus expresiones regulares con un texto de ejemplo
+Whether to use a case sensitive search or not	Distinguir mayúsculas y minúsculas al buscar
+Guilds to let bypass (notified when pinged anywhere in guild)	Servidores que se saltan el bloqueo (avisa cuando te mencionan en cualquier parte del servidor)
+Channels to let bypass (notified when pinged in that channel)	Canales que se saltan el bloqueo (avisa cuando te mencionan en ese canal)
+Users to let bypass (notified for all messages sent in DMs)	Usuarios que se saltan el bloqueo (avisa de todos sus mensajes directos)
+Allow selected users to bypass status outside of DMs too (acts like a channel/guild bypass, but it's for all messages sent by the selected users)	Permitir que los usuarios elegidos se salten el estado también fuera de los mensajes directos (con todos los mensajes que envíen)
+Whether the notification sound should be played	Reproducir el sonido de notificación
+Respect silent pings (@silent / suppress notifications)	Respetar las menciones silenciosas (@silent / sin notificaciones)
+Status to use for whitelist	Estado que usa la lista de permitidos
+Comma separated list of channel IDs to leave untouched.	Lista de ID de canales que no se tocan, separados por comas.
+Hide voice channels containing blocked users.	Ocultar los canales de voz donde hay usuarios bloqueados.
+User IDs seperated by a comma and a space	ID de usuarios separados por una coma y un espacio
+Should blocked users should also be hidden everywhere	Ocultar a los usuarios bloqueados en todas partes
+Should messages from blocked users should be hidden fully (same as the old noblockedmessages plugin)	Ocultar por completo los mensajes de usuarios bloqueados (como el antiguo plugin NoBlockedMessages)
+Should role headers be hidden if all of their members are blocked	Ocultar los títulos de roles si todos sus miembros están bloqueados
+What should display instead of the message when someone replies to someone you have hidden	Qué mostrar en lugar del mensaje cuando alguien responde a una persona que ocultaste
+Guild ids to disable functionality in	ID de servidores donde desactivar la función
+Guild ids to enable functionality in	ID de servidores donde activar la función
+Add a color to your Discord client theme	Agrega un color al tema de tu Discord
+When should clips be tagged with the current Rich Presence?	¿Cuándo etiquetar los clips con la actividad actual?
+Detach the user area so it can be moved freely when it is not collapsed.	Separar la zona de usuario para moverla libremente cuando no está plegada.
+Pick a cursor buddy	Elige un compañero para el cursor
+Speed of your buddy	Velocidad de tu compañero
+Framerate of your buddy	Fotogramas por segundo de tu compañero
+Oneko settings section	Ajustes de Oneko
+Oneko fur and outline colors	Colores del pelaje y el contorno de Oneko
+Fatass Horse settings section	Ajustes del caballo gordo
+Size of the fatass horse	Tamaño del caballo gordo
+If the horse should fade when the cursor is near	Que el caballo se desvanezca cuando el cursor está cerca
+If the horse should roam freely when idle	Que el caballo pasee libremente cuando no hay actividad
+Manage custom commands / tags	Administrar comandos y etiquetas personalizados
+Whether to show the presence	Mostrar la actividad
+Soundpack to use instead of the one set in Discord.	Paquete de sonidos que se usa en lugar del elegido en Discord.
+Hides the Dearrow button from YouTube embeds	Oculta el botón de Dearrow en los videos de YouTube
+Choose which elements of the embed will be replaced	Elige qué partes del video insertado se reemplazan
+Dearrow videos automatically	Aplicar Dearrow a los videos automáticamente
+Remove avatar decorations. This is/will be disabled if Decor is enabled.	Quitar las decoraciones de avatar. Se desactiva si Decor está activado.
+Remove nameplates.	Quitar las placas de nombre.
+Remove profile animation effects on open.	Quitar los efectos de animación al abrir perfiles.
+Remove profile frames.	Quitar los marcos de perfil.
+Remove clan tags.	Quitar las etiquetas de clan.
+Remove animated/styled display names in the member list.	Quitar los nombres animados o con estilo en la lista de miembros.
+Always show username instead of status.	Mostrar siempre el nombre de usuario en vez del estado.
+Remove shops above DMs list.	Quitar la tienda de encima de los mensajes directos.
+Remove quests above DMs list.	Quitar las misiones de encima de los mensajes directos.
+Remove library above DMs list.	Quitar la biblioteca de encima de los mensajes directos.
+Remove family center above DMs list.	Quitar el centro familiar de encima de los mensajes directos.
+Remove server boost info above channel list.	Quitar la información de mejoras del servidor de encima de los canales.
+Remove billing settings.	Quitar los ajustes de facturación.
+Remove gift button.	Quitar el botón de regalo.
+Remove unavailable categories from the emoji picker.	Quitar del selector de emojis las categorías no disponibles.
+Remove menus next to mute and deafen buttons.	Quitar los menús junto a los botones de silenciar y ensordecer.
+Remove button tooltips.	Quitar los mensajes emergentes de los botones.
+Remove badges from the account popout.	Quitar las insignias del panel de cuenta.
+Remove orbs from the account popout.	Quitar los orbes del panel de cuenta.
+Remove the invisible status warning from the account popout.	Quitar del panel de cuenta el aviso de estado invisible.
+Also download non-media attachments. Only enable this if you trust what people send you.	Descargar también archivos que no son multimedia. Actívalo solo si confías en lo que te envían.
+Refreshes Slash Commands to show newly added commands without restarting your client.	Actualiza los comandos con barra para ver los nuevos sin reiniciar Discord.
+Show an account standing button in the header bar	Mostrar un botón con el estado de la cuenta en la barra superior
+Stops you from typing markdown bullet points (stinky)	Evita que escribas viñetas de Markdown
+Skips the server onboarding by gaslighting it	Se salta la bienvenida de los servidores haciéndole creer que ya la completaste
+Adds a chat box context menu toggle for native autocorrection and text replacements	Agrega al menú del cuadro de chat una opción para la autocorrección y los reemplazos de texto
+Okay continue	Está bien, continuar
+Equicord Support	Soporte de Equicord
+amount of clicks to trigger crossant	cantidad de clics para que aparezca el cruasán
+Select the server containing the sound.	Elige el servidor que tiene el sonido.
+Enter the ID of the sound you want to play.	Escribe el ID del sonido que quieres reproducir.
+Export a list of friends to your clipboard. Adds a new button to the menu bar for the friends tab.	Copia tu lista de amigos al portapapeles. Agrega un botón a la barra de la pestaña de amigos.
+Will also search for messages that @ the author directly	Buscar también mensajes que mencionan directamente al autor
+Will also search for messages that reply to the author in general, not just that exact message	Buscar también mensajes que responden al autor en general, no solo a ese mensaje
+Hides the button if there are no replies to the message	Oculta el botón si el mensaje no tiene respuestas
+Also load the original image in Chat. WARNING: Animated images will always animate and may cause lag.	Cargar también la imagen original en el chat. AVISO: las imágenes animadas se moverán siempre y pueden causar lentitud.
+Only follow the user when you are in a voice channel	Seguir al usuario solo cuando estás en un canal de voz
+Leave the voice channel when the user leaves. (That can cause you to sometimes enter infinite leave/join loop)	Salir del canal de voz cuando el usuario sale. (A veces puede causar que entres y salgas sin parar)
+Search and select Google Fonts	Busca y elige fuentes de Google
+Click on any font to apply it.	Haz clic en una fuente para aplicarla.
+Apply the font to code blocks	Aplicar la fuente a los bloques de código
+The tag configuration component	Configuración de las etiquetas
+Show a friend icon on messages from friends.	Mostrar un ícono de amigo en los mensajes de tus amigos.
+Show the ghost counter at the top of the server list	Mostrar el contador de fantasmas encima de la lista de servidores
+Show ghost icons next to individual DMs	Mostrar íconos de fantasma junto a cada mensaje directo
+Exclude all group dms from ghosting	No contar los grupos
+Comma-separated list of channel IDs to exempt from ghosting (right-click a DM channel to copy its ID)	Lista de ID de canales que no cuentan, separados por comas (clic derecho en un mensaje directo para copiar su ID)
+Ignore DMs from bots	Ignorar los mensajes directos de bots
+Only ghost DMs active within this timeframe	Contar solo mensajes directos activos en este tiempo
+The prefix for gif items.	Prefijo de los GIF.
+The prefix for collections.	Prefijo de las colecciones.
+Show copy image link option in context menus.	Mostrar la opción de copiar el enlace de la imagen en los menús.
+Prevent adding the same GIF to a collection multiple times.	Evitar agregar el mismo GIF varias veces a una colección.
+The image shown when a collection has no images.	Imagen que se muestra cuando una colección está vacía.
+Decide how to sort collections.	Cómo ordenar las colecciones.
+Import collections.	Importar colecciones.
+Export collections.	Exportar colecciones.
+Reset collections.	Restablecer colecciones.
+Maximum auto-fit width.	Ancho máximo del ajuste automático.
+Maximum auto-fit height.	Alto máximo del ajuste automático.
+Show repository stars	Mostrar las estrellas del repositorio
+Show repository language	Mostrar el lenguaje del repositorio
+API to use	API que se usa
+If the sent link should hyperlink with the query as the label	Poner la búsqueda como texto del enlace enviado
+If the sent link should render an embed	Mostrar vista previa en el enlace enviado
+The search engine to use	Buscador que se usa
+The URL of the Engine you wish to use	La dirección del buscador que quieres usar
+Choose the greet mode	Elige el modo de saludo
+Color it red on open	Ponerlo rojo al abrirlo
+opened by default	abierto por defecto
+Hide the hide button in the message popover.	Ocultar el botón de ocultar en el menú rápido de los mensajes.
+Show menu to unhide servers at the bottom of the list	Mostrar al final de la lista un menú para volver a mostrar servidores
+Remove hidden servers	Quitar servidores ocultos
+Remove all hidden guilds from the list	Quitar todos los servidores ocultos de la lista
+Regex to trigger on	Expresión regular que lo activa
+URL to open	Dirección que se abre
+Attempt to find emoji of same name in server before using ID in settings (useful if no nitro)	Buscar un emoji con el mismo nombre en el servidor antes de usar el ID de los ajustes (útil sin Nitro)
+Emoji name (default (from Vencord Server): husk)	Nombre del emoji (por defecto, del servidor de Vencord: husk)
+Emoji ID (default (from Vencord Server): 1026532993923293184)	ID del emoji (por defecto, del servidor de Vencord: 1026532993923293184)
+Provides a list of users you have mentioned or replied to, or those who own the servers you belong to (owner*), or are members of your guild	Lista de usuarios que mencionaste o a los que respondiste, de dueños de los servidores donde estás (owner*) y de miembros de tu servidor
+Enable automatic restart after idle	Reiniciar automáticamente tras un tiempo sin actividad
+Minutes of inactivity before restarting (when not in VC)	Minutos sin actividad antes de reiniciar (fuera de canales de voz)
+Change the mode of the filter list	Cambia el modo de la lista de filtros
+Comma separated list of activity IDs to filter	Lista de ID de actividades que se filtran, separados por comas
+Comma separated list of activity IDs to filter (Useful for filtering specific RPC activities and CustomRPC)	Lista de ID de actividades que se filtran, separados por comas (útil para actividades concretas y CustomRPC)
+Ignore all playing activities (These are usually game and RPC activities)	Ignorar todas las actividades de jugar (normalmente juegos y actividades de programas)
+Ignore all streaming activities	Ignorar todas las actividades de transmisión
+Ignore all listening activities (These are usually Spotify activities)	Ignorar todas las actividades de escuchar (normalmente Spotify)
+Ignore all watching activities	Ignorar todas las actividades de ver
+Ignore all competing activities (These are normally special game activities)	Ignorar todas las actividades de competir (normalmente juegos especiales)
+User IDs (comma + space) who should be permanetly ignored	ID de usuarios que se ignoran siempre (separados por coma y espacio)
+Show a button to toggle the Ingtoninator plugin	Mostrar un botón para encender o apagar Ingtoninator
+Enable or disable the Ingtoninator	Encender o apagar Ingtoninator
+Saved Passwords (Seperated with a , )	Contraseñas guardadas (separadas por comas)
+Invite Duration	Duración de la invitación
+Invite Use Count	Cantidad de usos de la invitación
+Temporary Membership	Membresía temporal
+The hotkey to open the command palette.	Atajo para abrir la paleta de comandos.
+Allow the mouse to control the command palette.	Permitir controlar la paleta de comandos con el ratón.
+Volume of the keyboard sounds.	Volumen de los sonidos del teclado.
+Sound pack to use.	Paquete de sonidos.
+Amount of messages to keep in the log	Cantidad de mensajes que guarda el registro
+Manage keywords	Administrar palabras clave
+FPS presets	Valores de FPS
+Resolution presets	Valores de resolución
+Round resolution to the nearest 10p	Redondear la resolución a la decena más cercana
+Scan a QR code	Escanea un código QR
+The duration of bursts (in seconds).	Duración de las ráfagas (en segundos).
+Should the message be merged if the last message has an attachment?	¿Unir el mensaje si el último tiene un archivo adjunto?
+Whether to add a space between messages when merging instead of new lines.	Separar los mensajes unidos con un espacio en vez de una línea nueva.
+Enable 3 char hex-code like #39f	Permitir códigos de color de 3 caracteres, como #39f
+Show fetch time icon in message bar	Mostrar el ícono de tiempo de carga en la barra de mensajes
+Show milliseconds in timing	Mostrar milisegundos
+Icon color (CSS color value)	Color del ícono (valor de color CSS)
+Comma separated list of user ids to get message toasts for	Lista de ID de usuarios de los que recibir avisos de mensajes, separados por comas
+Hide message previews and timestamps for muted DMs and group chats.	Ocultar la vista previa y la hora de los mensajes directos y grupos silenciados.
+Language codes to exclude from translation (e.g. en, es, fr, de, ja).	Códigos de idiomas que no se traducen (por ejemplo: en, es, fr, de, ja).
+Minimum confidence (0 to 1) required to show a translation.	Confianza mínima (de 0 a 1) para mostrar una traducción.
+Automatically translate messages as they appear.	Traducir los mensajes automáticamente cuando aparecen.
+Do not translate your own messages.	No traducir tus propios mensajes.
+Do not translate bot messages.	No traducir los mensajes de bots.
+Comma-separated list of server IDs to not translate in.	Lista de ID de servidores donde no se traduce, separados por comas.
+Comma-separated list of channel IDs to not translate in.	Lista de ID de canales donde no se traduce, separados por comas.
+Comma-separated list of user IDs to not translate.	Lista de ID de usuarios a los que no se traduce, separados por comas.
+Append a small (translated) indicator to translated messages.	Agregar una pequeña marca a los mensajes traducidos.
+Show the original and translated text.	Mostrar el texto original y el traducido.
+Prevent middle clicking on these content types from opening them.	Evitar que el clic central abra estos tipos de contenido.
+Milliseconds until pasting is enabled again after a middle click.	Milisegundos hasta que se pueda volver a pegar después de un clic central.
+Add 👅 or ❤️ at the end	Agregar 👅 o ❤️ al final
+Make every single message uwuified	Convertir todos los mensajes a uwu
+Inserts the sticker into your chatbar instead of sending immediately	Pone el sticker en el cuadro de chat en vez de enviarlo de inmediato
+Packs	Paquetes
+Don't show extra tags for bots (excluding webhooks)	No mostrar etiquetas extra en los bots (excepto webhooks)
+Show Webhook tag in followed channels like announcements	Mostrar la etiqueta de webhook en canales seguidos, como los de anuncios
+Configure tag labels and visibility	Configura los textos y la visibilidad de las etiquetas
+Volume of the 🗿🗿🗿	Volumen del 🗿🗿🗿
+Quality of the 🗿🗿🗿	Calidad del 🗿🗿🗿
+Trigger the 🗿 even when the window is unfocused	Activar el 🗿 aunque la ventana no esté enfocada
+Ignore bots	Ignorar bots
+Ignore blocked users	Ignorar usuarios bloqueados
+Show controls on hover	Mostrar los controles al pasar el ratón
+Show a music note icon when no lyrics are found	Mostrar una nota musical cuando no se encuentra la letra
+Position of the lyrics	Posición de la letra
+Translate lyrics to - Changing this will clear existing translations	Idioma al que se traduce la letra. Cambiarlo borra las traducciones guardadas
+Automatically translate or romanize lyrics	Traducir o romanizar la letra automáticamente
+Hide toasts when lyrics fail to fetch	Ocultar los avisos cuando no se puede cargar la letra
+Purge the lyrics cache	Borrar las letras guardadas
+Spotify section header	Título de la sección de Spotify
+Show Spotify Controls	Mostrar los controles de Spotify
+Show Spotify Lyrics	Mostrar la letra de Spotify
+Open Spotify URIs instead of Spotify URLs. Will only work if you have Spotify installed and might not work on all platforms	Abrir los enlaces en la app de Spotify en vez del navegador. Solo funciona si tienes Spotify instalado
+Restart currently playing track when pressing the previous button if playtime is >3s	Reiniciar la canción al pulsar «anterior» si lleva más de 3 segundos
+Tidal section header	Título de la sección de Tidal
+Tidal WebSocket installation instructions	Instrucciones para instalar el WebSocket de Tidal
+Show Tidal Player	Mostrar el reproductor de Tidal
+Show Tidal Controls	Mostrar los controles de Tidal
+Default is ws://localhost:24123	Por defecto es ws://localhost:24123
+The scrobbler backend to use.	Servicio de registro de música que se usa.
+ListenBrainz Compatible (self-hosted)	Compatible con ListenBrainz (servidor propio)
+The base url of your ListenBrainz instance.	Dirección de tu servidor de ListenBrainz.
+The base url of your ListenBrainz API.	Dirección de la API de tu ListenBrainz.
+Last.fm API key. A Last.fm Pro account is required	Clave de la API de Last.fm. Se necesita una cuenta Last.fm Pro
+Show link to scrobbler profile	Mostrar el enlace al perfil del servicio
+Make track, artist and album names clickable links	Convertir los nombres de canción, artista y álbum en enlaces
+Hide presence if Spotify is running	Ocultar la actividad si Spotify está abierto
+Hide presence if you have any other presence	Ocultar la actividad si tienes cualquier otra
+Custom status text. You can use the following variables: {artist} | {album} | {title}	Texto de estado personalizado. Puedes usar estas variables: {artist} | {album} | {title}
+Show the track / artist name in the member list	Mostrar el nombre de la canción o del artista en la lista de miembros
+Show name of song and artist in status name	Mostrar la canción y el artista en el nombre del estado
+When album or album art is missing	Cuando falta el álbum o su portada
+Show the scrobbler service logo by the album cover	Mostrar el logo del servicio junto a la portada
+Show album cover. Disabling this will display a placeholder. Useful if your music has inappropriate art	Mostrar la portada del álbum. Al desactivarlo se muestra una imagen genérica. Útil si tu música tiene portadas inapropiadas
+Mute Guild automatically	Silenciar el servidor automáticamente
+Server Notification Settings	Notificaciones del servidor
+Suppress @everyone and @here	Suprimir @everyone y @here
+Suppress All Role @mentions	Suprimir todas las @menciones de roles
+Suppress Highlights automatically	Suprimir los destacados automáticamente
+Mute New Events automatically	Silenciar los eventos nuevos automáticamente
+Show all channels automatically	Mostrar todos los canales automáticamente
+Mute Mobile Push Notifications automatically	Silenciar las notificaciones del móvil automáticamente
+Also hide messages from ignored users.	Ocultar también los mensajes de usuarios ignorados.
+Hide new message notifications for blocked users. Always true if "Default Hide Users" is enabled below and the user triggering the notification is not exempted in "Override Users".	Ocultar las notificaciones de mensajes nuevos de usuarios bloqueados. Siempre activo si «Default Hide Users» está activado y el usuario no está en «Override Users».
+Allow messages sent by AutoMod to bypass filtering.	Dejar pasar los mensajes enviados por AutoMod.
+Hide replies to blocked users.	Ocultar las respuestas a usuarios bloqueados.
+If enabled, messages from blocked users will be completely hidden and any messages from user IDs in the override list will be collapsed (default Discord behavior) instead. If disabled, messages from blocked users will be collapsed and any messages from user IDs in the override list will be completely hidden instead.	Si se activa, los mensajes de usuarios bloqueados se ocultan por completo y los de la lista de excepciones se pliegan (como hace Discord). Si se desactiva, es al revés.
+Comma separated list of user IDs which will be hidden or collapsed instead of the default behavior selected above.	Lista de ID de usuarios, separados por comas, que se ocultan o pliegan al contrario de lo elegido arriba.
+Hide nitro offers count	Ocultar el contador de ofertas de Nitro
+List of user ids to allow or exempt pings for (separated by commas or spaces)	Lista de ID de usuarios cuyas menciones se permiten o excluyen (separados por comas o espacios)
+List of role ids to allow or exempt pings for (separated by commas or spaces)	Lista de ID de roles cuyas menciones se permiten o excluyen (separados por comas o espacios)
+Behaviour	Comportamiento
+Invert Discord's shift replying behaviour (enable to make shift reply mention user)	Invertir lo que hace Shift al responder (si se activa, responder con Shift menciona al usuario)
+The types of emojis to show in the autocomplete menu.	Tipos de emojis que se muestran al autocompletar.
+Notification volume	Volumen de las notificaciones
+Select the type of DM for the plugin to affect	Elige a qué tipo de mensajes directos afecta el plugin
+Receive audio pings for @mentions	Recibir sonido con las @menciones
+Receive audio pings for @everyone and @here in group DMs	Recibir sonido con @everyone y @here en grupos
+User IDs (comma + space) whose pings should NEVER be throttled	ID de usuarios cuyos avisos NUNCA se limitan (separados por coma y espacio)
+Play the message notification sound even when its disabled	Reproducir el sonido de mensaje aunque esté desactivado
+Open Spotify links in the Spotify app	Abrir los enlaces de Spotify en la app de Spotify
+Open Steam links in the Steam app	Abrir los enlaces de Steam en la app de Steam
+Open Epic Games links in the Epic Games Launcher	Abrir los enlaces de Epic Games en Epic Games Launcher
+Open Tidal links in the Tidal app	Abrir los enlaces de Tidal en la app de Tidal
+Open Apple Music links in the iTunes app	Abrir los enlaces de Apple Music en iTunes
+Open VRChat links in the VRCX app	Abrir los enlaces de VRChat en VRCX
+Open Telegram links in the Telegram app	Abrir los enlaces de Telegram en la app de Telegram
+Port to connect to	Puerto de conexión
+Which layout to use as default	Diseño por defecto
+Which sort order to use as default	Orden por defecto
+Party intensity	Intensidad de la fiesta
+Better	Mejor
+The sort method used for defining which role grants an user a certain permission	Orden usado para decidir qué rol le da un permiso a un usuario
+Notify when friends send messages in servers	Avisar cuando tus amigos escriben en servidores
+Notify when someone @mentions you directly	Avisar cuando alguien te @menciona directamente
+Notify for direct messages (DMs)	Avisar de los mensajes directos
+Show notifications even for currently active channel	Mostrar notificaciones incluso del canal que tienes abierto
+Skip notifications from muted servers, channels, or users	Omitir las notificaciones de servidores, canales o usuarios silenciados
+Quick disable. Turns off message modifying without requiring a client reload.	Apagado rápido. Deja de modificar los mensajes sin recargar Discord.
+Words that will not be capitalized (comma separated).	Palabras que no se ponen en mayúscula (separadas por comas).
+Ensure contractions contain apostrophes.	Poner apóstrofos en las contracciones en inglés.
+Expand contractions.	Expandir las contracciones en inglés.
+Capitalize sentences.	Empezar las frases con mayúscula.
+Punctate sentences.	Poner puntuación a las frases.
+Percent period frequency (this majorly annoys some people).	Porcentaje de veces que se pone punto final (a algunas personas les molesta mucho).
+Select which Quest features to disable.	Elige qué funciones de las misiones se desactivan.
+Include local themes	Incluir temas locales
+Include online themes	Incluir temas en línea
+Sort method	Orden
+Auto-refresh theme list when changes are detected	Actualizar la lista de temas cuando haya cambios
+Show notifications when themes are added/removed	Avisar cuando se agregan o quitan temas
+Select amount of users	Elige la cantidad de usuarios
+Select an operation for the maximum amounts of users	Elige cómo comparar la cantidad máxima de usuarios
+Select amount of max users	Elige la cantidad máxima de usuarios
+Select an operation for the voice-channel.	Elige cómo comparar el límite del canal de voz.
+Select a voice-channel limit	Elige el límite del canal de voz
+Servers that are included	Servidores que se incluyen
+Automatically navigates to the voice-channel.	Abre el canal de voz automáticamente.
+Automatically turns on camera	Enciende la cámara automáticamente
+Automatically turns on stream	Inicia la transmisión automáticamente
+Automatically mutes your mic when joining voice-channel.	Silencia tu micrófono al entrar en un canal de voz.
+Automatically deafems your mic when joining voice-channel.	Te ensordece al entrar en un canal de voz.
+Finds a random-call, when the voice chat is empty.	Busca otra llamada al azar cuando el canal se queda vacío.
+Prefer channels with your friends in them when possible.	Preferir canales donde estén tus amigos.
+Avoids joining stage voice-channels.	Evita entrar en canales de escenario.
+Avoids joining AFK voice-channels.	Evita entrar en canales AFK.
+Searches for users with their video on	Busca usuarios con la cámara encendida
+Searches for users who are streaming	Busca usuarios que están transmitiendo
+Searches for users who are muted	Busca usuarios silenciados
+Searches for users who are deafened	Busca usuarios ensordecidos
+Option to include states	Estados que se incluyen
+Option to avoid states	Estados que se evitan
+Visual indicator style while cycling	Qué se muestra al cambiar de conversación
+Overlay content	Contenido del panel
+Number of users to show in overlay	Cantidad de usuarios en el panel
+Number of recent DMs to show in row	Cantidad de mensajes directos recientes en la fila
+Show avatars in overlay	Mostrar avatares en el panel
+Testing utility: Clear RDMS list	Para pruebas: vaciar la lista de recientes
+Always get pinged when someone replies to your messages	Recibir siempre aviso cuando alguien responde a tus mensajes
+Comma-separated list of User IDs to always receive reply pings from	Lista de ID de usuarios cuyas respuestas siempre te avisan, separados por comas
+Comma-separated list of User IDs to never receive reply pings from	Lista de ID de usuarios cuyas respuestas nunca te avisan, separados por comas
+Notify about new reviews on startup	Avisar de reseñas nuevas al iniciar
+Display warning to be respectful at the top of the reviews list	Mostrar un aviso de respeto encima de las reseñas
+Hide timestamps on reviews	Ocultar la hora de las reseñas
+Hide reviews from blocked users	Ocultar las reseñas de usuarios bloqueados
+ReviewDB quick links	Enlaces rápidos de ReviewDB
+Enable rich presence services.	Activar los servicios de actividad.
+Service configuration.	Configuración del servicio.
+Show 'Save Favorite GIFs' button in Equicord Toolbox (Requires Reload)	Mostrar el botón «Guardar GIF favoritos» en las herramientas (requiere recargar)
+Max scheduled messages per channel that can fire in the same minute.	Máximo de mensajes programados por canal que pueden enviarse en el mismo minuto.
+How often to check for messages to send (seconds).	Cada cuántos segundos se buscan mensajes por enviar.
+Show toast notifications when messages are sent.	Avisar cuando se envían los mensajes.
+Show scheduled messages as phantom messages in chat.	Mostrar en el chat los mensajes programados como mensajes fantasma.
+Only play the Snow Halation Theme	Reproducir solo el tema Snow Halation
+Inverts the `r` flag, so using the `r` flag enables non-regex mode, and omitting it uses regex mode.	Invierte la opción `r`: al ponerla se busca sin expresiones regulares, y al quitarla, con ellas.
+Replace timestamps in message contents	Reemplazar las horas dentro de los mensajes
+Remove requirement to hold shift for deleting a message.	No hace falta mantener Shift para eliminar un mensaje.
+Remove requirement to hold shift for pinning a message.	No hace falta mantener Shift para fijar un mensaje.
+Hide quick reacts. By default, showing the full menu hides quick react buttons.	Ocultar las reacciones rápidas. Al mostrar el menú completo, esos botones se ocultan.
+Setup badge layout and visibility	Configura el orden y la visibilidad de las insignias
+Icon size (px)	Tamaño del ícono (px)
+Icon margin	Margen del ícono
+Show GitHub organizations the user is a member of	Mostrar las organizaciones de GitHub del usuario
+Show member timeout icons in chat.	Mostrar en el chat el ícono de aislamiento de miembros.
+Show the invites paused tooltip in the server list.	Mostrar en la lista de servidores el aviso de invitaciones pausadas.
+Show the member mod view context menu item in all servers.	Mostrar en todos los servidores la opción de vista de moderación del miembro.
+Display custom name format in messages.	Mostrar el formato de nombre personalizado en los mensajes.
+Display custom name format in replies.	Mostrar el formato de nombre personalizado en las respuestas.
+Display custom name format in mentions.	Mostrar el formato de nombre personalizado en las menciones.
+Display the first available name listed in your custom name format in the typing indicator.	Mostrar el primer nombre disponible de tu formato en «está escribiendo».
+Display the first available name listed in your custom name format in the members list, DMs list, friends list, and Active Now.	Mostrar el primer nombre disponible de tu formato en la lista de miembros, mensajes directos, amigos y Activos ahora.
+Display the first available name listed in your custom name format in voice channels.	Mostrar el primer nombre disponible de tu formato en los canales de voz.
+Display the first available name listed in your custom name format in reaction tooltips, and the full name in reaction popouts.	Mostrar el primer nombre disponible de tu formato al pasar por las reacciones, y el nombre completo en su ventana.
+Append discriminators to usernames for bots. Discriminators were deprecated for users, but are still used for bots. By default, a bot's username is equivalent to a user's global name, therefore multiple bots can have the same username. Appending discriminators makes them unique again.	Agregar el número (#0000) al nombre de los bots. Varios bots pueden llamarse igual, y así se distinguen.
+Truncate all names, not just usernames, while in Streamer Mode.	Acortar todos los nombres, no solo los de usuario, en modo streamer.
+If any of the names are equivalent, remove them, leaving only the unique names.	Si algunos nombres son iguales, dejar solo los distintos.
+For non-primary names, use only the primary role color and omit display name effects.	En los nombres secundarios, usar solo el color del rol principal y sin efectos.
+Force display name effects to animate when they would already be visible, even without hover.	Animar siempre los efectos de nombre cuando ya son visibles, sin pasar el ratón.
+The separator to use between names. The default is a single space.	Separador entre nombres. Por defecto, un espacio.
+Only display friend names when in DMs, and not in servers.	Mostrar los nombres de amigos solo en mensajes directos, no en servidores.
+Only display custom names when in DMs, and not in servers.	Mostrar los nombres personalizados solo en mensajes directos, no en servidores.
+The order to display usernames, display names, nicknames, friend names, and custom names. Use the following placeholders: {user}, {display}, {nick}, {friend}, {custom}. You can provide multiple name options to use as fallbacks if one is unavailable by separating them with commas as such: {custom, friend, nick}. You can have up to three prefixes and three suffixes per name.	Orden de los nombres. Usa estos marcadores: {user}, {display}, {nick}, {friend}, {custom}. Puedes poner varias opciones de reserva separadas por comas: {custom, friend, nick}. Cada nombre admite hasta tres prefijos y tres sufijos.
+Whether to show the highest role on bots.	Mostrar el rol más alto en los bots.
+Use the role's color for the icon.	Usar el color del rol en el ícono.
+The signature that will be added to the end of your messages	Firma que se agrega al final de tus mensajes
+What header to preface text with	Encabezado que va antes del texto
+Show an icon for toggling the plugin in the chat bar	Mostrar en la barra de chat un ícono para encender o apagar el plugin
+Add option to toggle the functionality in the chat input context menu	Agregar al menú del cuadro de chat una opción para encender o apagar la función
+Toggle functionality	Encender o apagar la función
+Comma-separated Discord user IDs to silence pings and server badges.	ID de usuarios, separados por comas, cuyos avisos y contadores se silencian.
+Change the type of snow displayed (Affects performance).	Cambia el tipo de nieve (afecta al rendimiento).
+Maximum snowflake size	Tamaño máximo de los copos
+Snowfall speed (higher = faster fall)	Velocidad de la nieve (más alto = cae más rápido)
+Snowflakes per second (higher = denser snowfall)	Copos por segundo (más alto = nevada más densa)
+settings for services	ajustes de los servicios
+Country used for lookup (Two letter country code)	País de la búsqueda (código de dos letras)
+Include the track title and artist name as a header.	Incluir el título de la canción y el artista como encabezado.
+Collapses the song list on user profiles to a button which opens a separate menu	Pliega la lista de canciones de los perfiles en un botón que abre un menú aparte
+How many songs are shown when initially clicking on a user	Cuántas canciones se muestran al abrir un perfil
+Volume of song previews when played	Volumen de las vistas previas de canciones
+Manage Song Spotlight tracks	Administrar tus canciones de Song Spotlight
+Add Spotify, Apple Music, SoundCloud, or SongLink URLs to showcase on your profile.	Agrega enlaces de Spotify, Apple Music, SoundCloud o SongLink para mostrarlos en tu perfil.
+Minimum delay between each chunk in seconds.	Espera mínima entre cada parte, en segundos.
+Prefer this boundary when splitting a message.	Dónde es preferible cortar el mensaje.
+Allow splitting in slowmode when its delay is within the configured maximum.	Permitir dividir en modo lento cuando su espera está dentro del máximo.
+Maximum slowmode duration allowed when splitting messages.	Espera máxima del modo lento con la que se permite dividir mensajes.
+Disable Spotify auto-pause	Desactivar la pausa automática de Spotify
+Keep Spotify activity playing when idling	Mantener la actividad de Spotify cuando estás ausente
+Status Presets	Estados guardados
+Save custom statuses and apply them here.	Guarda estados personalizados y aplícalos aquí.
+Status to set while in a voice channel.	Estado que se pone mientras estás en un canal de voz.
+Steam status when on Online	Estado de Steam cuando estás En línea
+Steam status when on Idle	Estado de Steam cuando estás Ausente
+Steam status when on Do Not Disturb	Estado de Steam cuando estás en No molestar
+Steam status when on Invisible	Estado de Steam cuando estás Invisible
+Always go invisible if hiding game activity on Discord	Ponerse invisible siempre que ocultas la actividad de juego en Discord
+Whether to show a snazzy cat gif	Mostrar un GIF de un gato
+Whether to show a message detailing which id was blocked	Mostrar un mensaje con el ID que se bloqueó
+Whether to show a button to unblock the gif	Mostrar un botón para desbloquear el GIF
+The list of blocked sticker IDs (don't edit unless you know what you're doing)	Lista de ID de stickers bloqueados (no la edites si no sabes lo que haces)
+Log in or out of the Streaks API.	Inicia o cierra sesión en la API de Rachas.
+Show the streak on your own messages in DMs	Mostrar la racha en tus propios mensajes directos
+Show streaks on messages outside DMs	Mostrar las rachas en mensajes fuera de los directos
+Elite Streak Color (100+ days)	Color de racha élite (más de 100 días)
+Diamond Streak Color (60+ days)	Color de racha diamante (más de 60 días)
+Platinum Streak Color (45+ days)	Color de racha platino (más de 45 días)
+Gold Streak Color (30+ days)	Color de racha oro (más de 30 días)
+Silver Streak Color (14+ days)	Color de racha plata (más de 14 días)
+Bronze Streak Color (7+ days)	Color de racha bronce (más de 7 días)
+Default Streak Color (1+ days)	Color de racha normal (más de 1 día)
+Make Discord not consider using AV1 for streaming and cameras.	Que Discord no use AV1 en transmisiones y cámaras.
+Make Discord not consider using H265 for streaming and cameras.	Que Discord no use H265 en transmisiones y cámaras.
+Make Discord not consider using H264 for streaming and cameras.	Que Discord no use H264 en transmisiones y cámaras.
+Make Discord not consider using VP8 for streaming and cameras.	Que Discord no use VP8 en transmisiones y cámaras.
+Make Discord not consider using VP9 for streaming and cameras.	Que Discord no use VP9 en transmisiones y cámaras.
+Rules for replacing text using string matching.	Reglas para reemplazar texto exacto.
+Rules for replacing text using regular expressions.	Reglas para reemplazar texto con expresiones regulares.
+Hide the warning card displayed at the top of the theme library tab	Ocultar el aviso de arriba en la pestaña de la biblioteca de temas
+ThemeLibrary Buttons	Botones de ThemeLibrary
+Copy ThemeLibrary Token	Copiar el token de ThemeLibrary
+Deauthorize ThemeLibrary	Quitar la autorización de ThemeLibrary
+Show your own timezone in profiles and message headers	Mostrar tu propia zona horaria en perfiles y mensajes
+Show time in 24h format	Mostrar la hora en formato de 24 h
+Show timezone info next to time	Mostrar la zona horaria junto a la hora
+Show time in message headers	Mostrar la hora en los mensajes
+In DMs, show the recipient's timezone on your messages	En mensajes directos, mostrar en tus mensajes la zona horaria de la otra persona
+Show time in profiles	Mostrar la hora en los perfiles
+Enable database for getting user timezones	Usar la base de datos para conocer las zonas horarias
+Prefer database over local storage for timezones	Dar prioridad a la base de datos sobre lo guardado en tu PC
+Show Local Timezone instead of just local	Mostrar tu zona horaria en vez de solo «local»
+Database URL for timezone storage	Dirección de la base de datos de zonas horarias
+Timezone database notice	Aviso de la base de datos de zonas horarias
+Set your timezone on the database	Guardar tu zona horaria en la base de datos
+Reset your timezone on the database	Borrar tu zona horaria de la base de datos
+Follow Mochicord's desktop notification settings instead of always showing a toast.	Seguir los ajustes de notificaciones de escritorio de Mochicord en vez de mostrar siempre un aviso.
+The position of the toast notification.	Posición del aviso.
+Time in seconds notifications will be shown for.	Segundos que se muestran las notificaciones.
+The visible opacity of the notification.	Opacidad de la notificación.
+Maximum number of notifications displayed at once.	Máximo de notificaciones a la vez.
+Do not show notifications when streamer mode is enabled.	No mostrar notificaciones en modo streamer.
+Do not show notifications when your status is Do Not Disturb.	No mostrar notificaciones cuando estás en No molestar.
+Show notifications for direct messages.	Mostrar notificaciones de mensajes directos.
+Show notifications for group messages.	Mostrar notificaciones de grupos.
+Show notifications when friends send messages in servers they share with you.	Mostrar notificaciones cuando tus amigos escriben en servidores que comparten contigo.
+A list of user IDs (separate by commas) to ignore displaying notifications for.	Lista de ID de usuarios cuyas notificaciones se ignoran, separados por comas.
+A list of channel IDs (separate by commas) to always receive notifications from.	Lista de ID de canales de los que siempre recibes notificaciones, separados por comas.
+Show an example toast notification.	Mostrar un aviso de ejemplo.
+Prefix character(s) for tone indicators.	Prefijo de los indicadores de tono.
+Custom tone indicators (format: jk=Joking; srs=Serious)	Indicadores de tono personalizados (formato: jk=Broma; srs=En serio)
+Target language	Idioma de destino
+Enable Toki Pona	Activar Toki Pona
+Enable Sitelen Pona	Activar Sitelen Pona
+Enable Shavian	Activar Shavian
+API Key.	Clave de la API.
+AI Model to use.	Modelo de IA que se usa.
+System Prompt for the AI. Placeholders: {current_user}, {current_time}	Instrucciones para la IA. Marcadores: {current_user}, {current_time}
+Maximum number of tokens in the response.	Máximo de tokens de la respuesta.
+OpenAI Compatible AI Endpoint.	Dirección de una IA compatible con OpenAI.
+Number of previous messages to include as context.	Cantidad de mensajes anteriores que se incluyen como contexto.
+Prepend the author's name to the message content when passing it to the AI. This can help the AI distinguish between different users in a conversation.	Poner el nombre del autor antes de cada mensaje que se pasa a la IA. La ayuda a distinguir a las personas de una conversación.
+When enabled, your own messages will be treated as assistant messages in the context. This causes some models to start generating fanfic.	Si se activa, tus mensajes cuentan como mensajes del asistente. Algunos modelos empiezan entonces a inventar historias.
+How should answers be handled?	¿Qué hacer con las respuestas?
+Pass images to the AI for context (if any). This is not supported by all models.	Pasar imágenes a la IA como contexto. No todos los modelos lo permiten.
+Send images to the AI as base64.	Enviar las imágenes a la IA en base64.
+the units you use and want things converted to. defaults to imperial	unidades que usas y a las que se convierte. Por defecto, imperiales
+Mention users from any server, not just the current one	Mencionar usuarios de cualquier servidor, no solo del actual
+Only show users you've had DMs with	Mostrar solo usuarios con los que hablaste por mensaje directo
+Number of accounts that can be added, or 0 for no limit	Cantidad de cuentas que se pueden agregar, o 0 sin límite
+URL patterns to highlight using glob patterns.	Patrones de direcciones que se resaltan (admite comodines).
+Make highlighted URLs bold.	Poner en negrita las direcciones resaltadas.
+Also highlight URLs in embed content.	Resaltar también las direcciones dentro de contenido insertado.
+The format for pronouns to appear in chat	Formato de los pronombres en el chat
+Enable or disable showing pronouns for yourself	Mostrar tus propios pronombres
+Narrator Volume	Volumen del narrador
+Narrator Speed	Velocidad del narrador
+Say own name	Decir tu propio nombre
+Strip non latin characters from names before saying them	Quitar los caracteres no latinos de los nombres antes de decirlos
+Join Message	Mensaje al entrar
+Leave Message	Mensaje al salir
+Move Message	Mensaje al cambiar de canal
+Mute Message (only self for now)	Mensaje al silenciar (por ahora solo tú)
+Unmute Message (only self for now)	Mensaje al quitar el silencio (por ahora solo tú)
+Deafen Message (only self for now)	Mensaje al ensordecer (por ahora solo tú)
+Undeafen Message (only self for now)	Mensaje al dejar de ensordecer (por ahora solo tú)
+Change the button to view the raw content/data of any message.	Cambia el botón para ver los datos completos de cualquier mensaje.
+Show in message context menu	Mostrar en el menú de los mensajes
+Alphabetically sort the keys of the raw data.	Ordenar alfabéticamente los datos.
+Remove sensitive data from the raw data, such as your email and phone number.	Quitar información sensible de los datos, como tu correo y tu teléfono.
+Whether you want to display the chat button	Mostrar el botón de chat
+Whether you want to display the mute button	Mostrar el botón de silenciar
+Whether you want to display the deafen button	Mostrar el botón de ensordecer
+Toggles their soundboard upon clicking deafen button.	Silencia o activa su panel de sonidos al pulsar el botón de ensordecer.
+Toggles their video upon clicking deafen button.	Apaga o enciende su video al pulsar el botón de ensordecer.
+Use server mute/deafen instead of local when you have permission.	Silenciar o ensordecer en el servidor en vez de solo para ti, cuando tienes permiso.
+Deafen / Mute yourself on the server when using mute/deafen.	Silenciarte o ensordecerte en el servidor al usar esos botones.
+Whether you want to display buttons for your own user. Same functionality as other button(s) except it'll open DMs panel and mute/deafen for yourself upon clicking button(s).	Mostrar botones en tu propio usuario. Hacen lo mismo que los otros, pero abren los mensajes directos y te silencian o ensordecen a ti.
+Choose whether to show nickname or username in tooltip.	Elige si se muestra el apodo o el nombre de usuario.
+Choose where to place voice buttons in the voice user row.	Elige dónde van los botones en la fila del usuario de voz.
+Log when users join, leave, or move between voice channels.	Registrar cuando alguien entra, sale o cambia de canal de voz.
+Log when users play soundboard sounds.	Registrar cuando alguien usa el panel de sonidos.
+Log when users are server muted or deafened.	Registrar cuando silencian o ensordecen a alguien en el servidor.
+Log when users turn their camera on or off.	Registrar cuando alguien enciende o apaga la cámara.
+Log when users start or stop screensharing.	Registrar cuando alguien empieza o deja de compartir pantalla.
+Log when users start embedded activities.	Registrar cuando alguien inicia una actividad.
+Do not log blocked users.	No registrar a los usuarios bloqueados.
+File format for downloading soundboard sounds.	Formato para descargar sonidos del panel.
+Preview volume for soundboard sounds (0 to disable).	Volumen de la vista previa de sonidos (0 para desactivarla).
+Amount of API actions to perform before waiting (to avoid rate limits)	Acciones que se hacen antes de esperar (para no superar el límite de Discord)
+Time to wait between each action (in seconds)	Espera entre cada acción (en segundos)
+Recieve notifications in your friends' DMs when they join a voice channel	Recibir avisos en los mensajes directos de tus amigos cuando entran en un canal de voz
+Show a list of other members in the voice channel when recieving a DM notification of your friend joining a voice channel	Mostrar quién más está en el canal de voz en el aviso de que tu amigo entró
+Show the count of other members in the voice channel when recieving a DM notification of your friend joining a voice channel	Mostrar cuántas personas más hay en el canal de voz en el aviso de que tu amigo entró
+Recieve notifications in your friends' DMs even if you are in the same voice channel as them	Recibir avisos de tus amigos aunque estés en el mismo canal de voz
+Join messages in your friends DMs will be silent	Los avisos de entrada de tus amigos serán silenciosos
+Comma or space separated list of friends' user IDs you want to recieve join messages from	Lista de ID de amigos de los que quieres recibir avisos, separados por comas o espacios
+Comma or space separated list of friends' user IDs you do NOT want to recieve join messages from	Lista de ID de amigos de los que NO quieres recibir avisos, separados por comas o espacios
+Do not send messages about blocked users joining/leaving/moving voice channels	No avisar cuando usuarios bloqueados entran, salen o cambian de canal de voz
+Join the channel immediately instead of showing a notice.	Entrar en el canal de inmediato en vez de mostrar un aviso.
+Play a sound when a slot becomes available.	Reproducir un sonido cuando hay un lugar libre.
+Websocket port	Puerto del WebSocket
+Enable if you use an older build of XSOverlay unable to connect through websockets. This setting is ignored on web.	Actívalo si usas una versión antigua de XSOverlay que no se conecta por WebSocket.
+Allow bot notifications	Permitir notificaciones de bots
+Allow server notifications	Permitir notificaciones de servidores
+Allow Direct Message notifications	Permitir notificaciones de mensajes directos
+Allow Group DM notifications	Permitir notificaciones de grupos
+Allow call notifications	Permitir notificaciones de llamadas
+User mention color	Color de las menciones de usuarios
+Channel mention color	Color de las menciones de canales
+Notification sound (default/warning/error)	Sonido de la notificación (default/warning/error)
+Notification duration (secs)	Duración de la notificación (segundos)
+Extend duration with message length	Alargar la duración según el largo del mensaje
+Notif opacity	Opacidad de la notificación

@@ -4,7 +4,7 @@ import { copyToClipboard } from "@utils/clipboard";
 import { EquicordDevs } from "@utils/constants";
 import { t } from "@utils/i18n";
 import { confirmAction, openModal } from "@utils/modal";
-import { showToast } from "@utils/native";
+import { openProfile, showToast } from "@utils/native";
 import { plain, userNames } from "@utils/places";
 import definePlugin from "@utils/types";
 
@@ -46,6 +46,7 @@ function body(): Equicord.UiNode {
                                 ...names[1] ? [{ type: "text" as const, text: `@${names[1]}`, size: 12, color: "muted" }] : [],
                             ],
                         },
+                        ...openProfile ? [{ type: "button" as const, id: `profile-${id}`, label: "View Profile", variant: "secondary" as const, size: "small" as const, action: `profile:${id}` }] : [],
                         { type: "button", id: `id-${id}`, label: "Copy ID", variant: "secondary", size: "small", action: `id:${id}` },
                         { type: "button", id: `unblock-${id}`, label: t("Unblock"), variant: "danger_secondary", size: "small", action: `unblock:${id}` },
                     ],
@@ -63,6 +64,10 @@ function onAction(action: string, value = "") {
         return draw();
     }
     const [name, id] = action.split(":");
+    if (name === "profile") {
+        modal?.close();
+        openProfile?.(id);
+    }
     if (name === "id" && copyToClipboard?.(id)) showToast?.(t("ID copied"), "success");
     if (name === "unblock") {
         const who = userNames(id)[0] ?? id;

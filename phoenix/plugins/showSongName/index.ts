@@ -12,9 +12,10 @@ function rewriteActivities(activities: unknown): boolean {
             (activity.name === "Spotify" || activity.id === "spotify:1") &&
             typeof activity.details === "string" &&
             activity.details.length > 0 &&
-            activity.state !== activity.details
+            !String(activity.state ?? "").startsWith(activity.details)
         ) {
-            activity.state = activity.details;
+            // The member list only shows this line, so the song goes first and the artist stays behind it.
+            activity.state = [activity.details, String(activity.state ?? "").replace(/; /g, ", ")].filter(Boolean).join(" – ");
             changed = true;
         }
     }

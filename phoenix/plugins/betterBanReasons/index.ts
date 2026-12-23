@@ -135,6 +135,7 @@ const settings = definePluginSettings({
         },
     },
     isTextInputDefault: {
+        hidden: true,
         type: OptionType.BOOLEAN,
         description: 'Shows a text input instead of a select menu by default. (Equivalent to clicking the "Other" option)',
         default: false,

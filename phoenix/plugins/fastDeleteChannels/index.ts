@@ -18,22 +18,26 @@ const VALID_KEYCODES = new Set([
 
 const settings = definePluginSettings({
     keyBind: {
+        hidden: true,
         description: "The key to toggle trash when pressed.",
         type: OptionType.STRING,
         default: "KeyZ",
         isValid: (value: string) => VALID_KEYCODES.has(value),
     },
     reqCtrl: {
+        hidden: true,
         description: "Require control to be held.",
         type: OptionType.BOOLEAN,
         default: true,
     },
     reqShift: {
+        hidden: true,
         description: "Require shift to be held.",
         type: OptionType.BOOLEAN,
         default: true,
     },
     reqAlt: {
+        hidden: true,
         description: "Require alt to be held.",
         type: OptionType.BOOLEAN,
         default: false,

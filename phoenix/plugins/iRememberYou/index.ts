@@ -4,6 +4,7 @@ import * as Storage from "@api/Storage";
 import { ChannelStore, GuildStore, MessageStore, UserStore } from "@api/Stores";
 import { copyToClipboard } from "@utils/clipboard";
 import { EquicordDevs } from "@utils/constants";
+import { openProfile } from "@utils/native";
 import definePlugin, { OptionType } from "@utils/types";
 
 interface RememberedUser {
@@ -81,6 +82,10 @@ function userRow(key: string, u: RememberedUser, owner = false): Equicord.UiNode
             u.iconURL ? { type: "image", src: u.iconURL, size: 24, radius: 12 } : { type: "avatar", userId: u.id, name: u.username, size: 24 },
             { type: "user_mention", userId: u.id, name: u.tag },
             { type: "text", text: (owner ? "(owner) " : "") + formatSeen(u.extra?.updatedAt), color: "muted" },
+            ...openProfile ? [{
+                type: "button" as const, id: `profile-${key}-${u.id}`, label: "View Profile",
+                variant: "secondary" as const, size: "small" as const, action: `profile:${u.id}`,
+            }] : [],
             {
                 type: "button", id: `copy-${key}-${u.id}`, label: u.id, tooltip: "Copy User ID",
                 variant: "secondary", size: "small", action: `copy:${u.id}`,
@@ -132,6 +137,8 @@ const settings = definePluginSettings({
         onAction(action: string, value?: string) {
             if (action === "filter") {
                 filterQuery = value ?? "";
+            } else if (action.startsWith("profile:")) {
+                openProfile?.(action.slice(8));
             } else if (action.startsWith("copy:")) {
                 const id = action.slice(5);
                 copyToClipboard?.(id);

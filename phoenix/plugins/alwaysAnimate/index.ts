@@ -14,16 +14,19 @@ const settings = definePluginSettings({
         default: true,
     },
     serverBanners: {
+        hidden: true,
         type: OptionType.BOOLEAN,
         description: "Always animate server banners",
         default: true,
     },
     nameplates: {
+        hidden: true,
         type: OptionType.BOOLEAN,
         description: "Always animate nameplates",
         default: true,
     },
     roleGradients: {
+        hidden: true,
         type: OptionType.BOOLEAN,
         description: "Always animate role gradients",
         default: true,

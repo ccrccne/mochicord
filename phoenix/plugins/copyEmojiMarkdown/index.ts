@@ -9,6 +9,7 @@ import definePlugin, { OptionType } from "@utils/types";
 
 const settings = definePluginSettings({
     copyUnicode: {
+        hidden: true,
         type: OptionType.BOOLEAN,
         description: "Copy the raw unicode character instead of :name: for default emojis (👽)",
         default: true,

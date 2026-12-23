@@ -875,6 +875,8 @@ pub fn start() {
         .name("equicord-js".to_owned())
         .stack_size(2 << 20)
         .spawn(move || {
+            // Its file can be big, and the first plugin that asks would keep the others waiting while it is read.
+            std::thread::spawn(crate::api::datastore::preload);
             let mut engine = match engine::Engine::new() {
                 Ok(engine) => engine,
                 Err(err) => return log(&format!("plugins: the JS engine could not start: {err}")),

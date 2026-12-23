@@ -52,6 +52,7 @@ const settings = definePluginSettings({
         default: true,
     },
     toastDurationMs: {
+        hidden: true,
         type: OptionType.SLIDER,
         description: "Toast hide delay (ms)",
         markers: [300, 500, 600, 800, 1000, 1500, 2000],

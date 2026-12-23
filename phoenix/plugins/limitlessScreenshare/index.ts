@@ -158,6 +158,7 @@ function handlePresetAction(isResolution: boolean, action: string, value?: strin
 
 const settings = definePluginSettings({
     maxFPS: {
+        hidden: true,
         description: "Max FPS for the range slider",
         default: 120,
         type: OptionType.NUMBER,
@@ -170,6 +171,7 @@ const settings = definePluginSettings({
         onAction: (action, value) => handlePresetAction(false, action, value),
     },
     maxResolution: {
+        hidden: true,
         description: "Max Resolution for the range slider",
         default: 1080,
         type: OptionType.NUMBER,

@@ -14,6 +14,7 @@ const settings = definePluginSettings({
         ],
     },
     pasteScope: {
+        hidden: true,
         type: OptionType.SELECT,
         description: "Prevent middle click from pasting during these situations.",
         options: [

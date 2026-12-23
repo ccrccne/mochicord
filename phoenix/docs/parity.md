@@ -18,7 +18,7 @@ Known gaps that remain in them:
 
 ## Only for the normal Discord
 
-These 64 cannot do their main job in Phoenix. Their page in the settings says so, and they work in the normal Discord: bannersEverywhere, betterAudioPlayer, betterBackreading, betterMutualServers, betterRoleDot, betterSearch, betterSettings, channelBadges, channelTabs, clipUpload, consoleJanitor, crashHandler, customFolderIcons, customStatusTimeouts, customTimestamps, customUserColors, decor, directFileDownload, discordDevBanner, dragFavoriteEmotes, dragify, f8break, fakeProfileThemes, fixCodeblockGap, fixSpotifyEmbeds, frequentQuickSwitcher, fullVcPfp, homeTyping, imageZoom, implicitRelationships, instantScreenshare, ircColors, loadingQuotes, mediaPlaybackSpeed, mentionAvatars, messageLinkTooltip, mutedServersActivityBadge, noDevtoolsWarning, noOnboardingDelay, noProfileThemes, noUnblockToJump, permissionFreeWill, pictureInPicture, profileSets, quickReply, reactErrorDecoder, reactionTimestamps, remix, roleColorEverywhere, searchFix, sekaiStickers, shikiCodeblocks, sidebarChat, themeAttributes, title, typingIndicator, typingTweaks, unreadBadgeCount, userpfp, vcPanelSettings, voiceMessages, voiceMessageTranscriber, whitelistedEmojis, wigglyText.
+These 65 cannot do their main job in Phoenix. Phoenix lists them only under "Show Normal Discord Only", and they work in the normal Discord: bannersEverywhere, betterAudioPlayer, betterBackreading, betterMutualServers, betterRoleDot, betterSearch, betterSettings, channelBadges, channelTabs, clipUpload, consoleJanitor, crashHandler, customFolderIcons, customStatusTimeouts, customTimestamps, customUserColors, decor, directFileDownload, discordDevBanner, dragFavoriteEmotes, dragify, f8break, fakeProfileThemes, fixCodeblockGap, fixSpotifyEmbeds, frequentQuickSwitcher, fullVcPfp, homeTyping, imageZoom, implicitRelationships, instantScreenshare, ircColors, loadingQuotes, mediaPlaybackSpeed, mentionAvatars, messageLinkTooltip, mutedServersActivityBadge, noDevtoolsWarning, noOnboardingDelay, noProfileThemes, noUnblockToJump, permissionFreeWill, pictureInPicture, profileSets, quickReply, reactErrorDecoder, reactionTimestamps, remix, roleColorEverywhere, searchFix, sekaiStickers, shikiCodeblocks, sidebarChat, themeAttributes, title, toggleVideoBind, typingIndicator, typingTweaks, unreadBadgeCount, userpfp, vcPanelSettings, voiceMessageTranscriber, voiceMessages, whitelistedEmojis, wigglyText.
 
 ## APIs
 
@@ -48,6 +48,8 @@ At parity: AudioPlayer, Badges, ChatButtons, Commands, ContextMenu, DataStore, H
 | UserSettings | README Needs Tested: updateSetting in a live client, whether Phoenix follows the change, and merging partial USER_SETTINGS_PROTO_UPDATE events. No useSetting (React hook) |
 
 ## Plugins
+
+The tables below are from 2026-12-16 and were not checked again row by row. On 2026-12-23 the code was searched for options that nothing reads: those are now hidden in Phoenix. Several rows listed as "live messages only" already handle the history.
 
 The tables below are the comparison of 2026-12-16; the two lists above win over them.
 

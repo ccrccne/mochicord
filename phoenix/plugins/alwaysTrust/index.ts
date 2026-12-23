@@ -22,6 +22,7 @@ const settings = definePluginSettings({
         restartNeeded: true,
     },
     confirmModal: {
+        hidden: true,
         type: OptionType.BOOLEAN,
         description: 'Should a "are you sure you want to delete" modal be shown?',
         default: true,

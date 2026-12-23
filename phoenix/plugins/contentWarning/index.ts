@@ -51,6 +51,7 @@ const settings = definePluginSettings({
         },
     },
     onClick: {
+        hidden: true,
         type: OptionType.BOOLEAN,
         description: "Only show trigger content on click instead of hover",
         default: false,

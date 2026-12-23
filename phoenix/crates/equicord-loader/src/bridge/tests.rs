@@ -2895,7 +2895,7 @@ fn gateway_rewriters_ilovespam_disable_cameras_show_song_name_and_no_nitro_upsel
     };
     assert_eq!(
         serde_json::from_str::<Value>(&out).unwrap()["activities"][0]["state"],
-        "Bohemian Rhapsody"
+        "Bohemian Rhapsody – Queen"
     );
 
     // NoNitroUpsell sets user.premium_type = 2 in READY
@@ -3252,7 +3252,7 @@ fn gateway_before_ready_stays_under_budget_with_all_plugins_enabled() {
     assert_eq!(parsed["guilds"][0]["voice_states"][0]["self_video"], false);
     assert_eq!(
         parsed["guilds"][0]["presences"][0]["activities"][0]["state"],
-        "Track Title"
+        "Track Title – Artist"
     );
 
     // Guard against hitting the 100ms BEFORE_LIMIT in release builds (debug builds are slower, so warn if > 80ms).
@@ -4977,10 +4977,9 @@ fn gateway_enrichment_batch3_latency_tidal_magnet_highlighter_universal_mention_
     assert_eq!(embeds.len(), 1);
     assert_eq!(embeds[0]["title"], "Midnight City");
     let invite = rig.message_accessory("BetterInvites", 101, 102, serde_json::from_str(&m).unwrap());
-    assert_eq!(
-        invite["children"][0]["children"][1]["text"],
-        "thororen invited you to Equicord"
-    );
+    assert_eq!(invite["children"][0]["children"][1]["type"], "user_mention");
+    assert_eq!(invite["children"][0]["children"][1]["name"], "thororen");
+    assert_eq!(invite["children"][0]["children"][2]["text"], "invited you to Equicord");
     plugins::unregister("TidalEmbeds");
     plugins::unregister("BetterInvites");
     crate::api::rest::clear_test_mock();
@@ -10434,6 +10433,37 @@ fn settings_api_reads_writes_watches_and_migrates_like_equicord() {
     assert_eq!(
         settings_model::value("plugins.TestNewName.words"),
         Some(json!(["x", "y", "z"]))
+    );
+}
+
+#[test]
+fn plain_stores_skip_the_converters_and_special_values_survive() {
+    let mut rig = Rig::new();
+    rig.load(
+        "TestStores",
+        r#"
+        const { dataStore } = equicord;
+        equicord.definePlugin({ async start() {
+            const big = Object.fromEntries(Array.from({ length: 5000 }, (_, i) => [i, { f: i, u: "name" + i, n: { 1: null }, h: [] }]));
+            const timed = async run => { const at = Date.now(); await run(); return Date.now() - at; };
+            const plain = [await timed(() => dataStore.set("big", big)), await timed(() => dataStore.get("big"))];
+            big.last = { when: new Date(5), none: undefined, bad: NaN, zero: -0 };
+            const special = [await timed(() => dataStore.set("special", big)), await timed(() => dataStore.get("special"))];
+            const { last, 4999: other } = await dataStore.get("special");
+            equicord.storage.set("out", {
+                same: JSON.stringify((await dataStore.get("big"))[4999]) === JSON.stringify(other),
+                when: last.when.getTime(), none: "none" in last && last.none === undefined,
+                bad: Number.isNaN(last.bad), zero: Object.is(last.zero, -0),
+            });
+            equicord.storage.set("times", { plain, special });
+        } });
+        "#,
+    );
+    rig.pump();
+    println!("store times in ms: {}", rig.storage("TestStores")["times"]);
+    assert_eq!(
+        rig.storage("TestStores")["out"],
+        json!({ "same": true, "when": 5, "none": true, "bad": true, "zero": true })
     );
 }
 

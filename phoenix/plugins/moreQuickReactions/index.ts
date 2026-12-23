@@ -9,6 +9,7 @@ import definePlugin, { OptionType } from "@utils/types";
 
 const settings = definePluginSettings({
     reactionCount: {
+        hidden: true,
         description: "Number of reactions (0-42)",
         type: OptionType.NUMBER,
         restartNeeded: true,
@@ -17,6 +18,7 @@ const settings = definePluginSettings({
         max: 42,
     },
     frequentEmojis: {
+        hidden: true,
         description: "Use frequently used emojis instead of favorite emojis",
         type: OptionType.BOOLEAN,
         restartNeeded: true,
@@ -37,6 +39,7 @@ const settings = definePluginSettings({
         stickToMarkers: true,
     },
     compactMode: {
+        hidden: true,
         description: "Scales the buttons to 75% of their original scale, whilst increasing the inner emoji to 125% scale. Emojis will be 93.75% of the original size. Recommended to have a minimum of 5 columns",
         type: OptionType.BOOLEAN,
         default: false,

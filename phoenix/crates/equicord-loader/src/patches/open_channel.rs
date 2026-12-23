@@ -238,6 +238,60 @@ unsafe extern "C-unwind" fn in_workspace(
     }
 }
 
+static PROFILE_IN_WORKSPACE: Vtable = Vtable {
+    drop: 0,
+    size: size_of::<[u64; 2]>(),
+    align: align_of::<[u64; 2]>(),
+    call: [profile_in_workspace as *const c_void; 3],
+};
+
+unsafe extern "C-unwind" fn profile_in_workspace(
+    target: *const [u64; 2],
+    workspace: *mut c_void,
+    _vtable: *const c_void,
+    app: *mut c_void,
+) {
+    let [id, counts, low, high] = *HANDLE.lock().unwrap_or_else(|err| err.into_inner());
+    let mut cx = [app as u64, id, counts, low, high];
+    let window = crate::components::gpui::Gpui::main_window() as *mut c_void;
+    // SAFETY: open_profile() keeps the target alive for the update, and Phoenix leases the workspace to this closure.
+    let [user, guild] = unsafe { *target };
+    super::always_expand_profiles::open_profile(
+        workspace,
+        user,
+        [(guild != 0) as u64, guild],
+        window,
+        cx.as_mut_ptr().cast(),
+    );
+}
+
+/// Opens someone's full profile, as seen in `guild` unless it is 0. Runs between frames, with the main window idle.
+fn open_profile(app: *mut c_void, target: [u64; 2]) {
+    let handle = *HANDLE.lock().unwrap_or_else(|err| err.into_inner());
+    if handle[0] == 0 || crate::components::gpui::Gpui::main_window() == 0 {
+        return crate::log("open_profile: Phoenix has no workspace yet");
+    }
+    // SAFETY: as in open(), with a closure that only borrows the two ids.
+    unsafe {
+        let update: extern "C-unwind" fn(
+            *mut c_void,
+            *const [u64; 4],
+            *const u8,
+            usize,
+            *const [u64; 2],
+            *const Vtable,
+        ) = std::mem::transmute(UPDATE.load(Ordering::Relaxed));
+        update(
+            app,
+            &handle,
+            WORKSPACE.as_ptr(),
+            WORKSPACE.len(),
+            &target,
+            &PROFILE_IN_WORKSPACE,
+        );
+    }
+}
+
 fn open(app: *mut c_void, target: Target) {
     let handle = *HANDLE.lock().unwrap_or_else(|err| err.into_inner());
     if handle[0] == 0 {
@@ -293,6 +347,16 @@ pub fn install(image: &Image) -> String {
                 let target = parse(args)?;
                 Ok(Value::Bool(notifications::run_on_app(move |app| open(app, target))))
             });
+            if super::always_expand_profiles::can_open() {
+                natives::register("openProfile", |args| {
+                    let Target {
+                        guild, channel: user, ..
+                    } = parse(args).map_err(|error| error.replace("openChannel", "openProfile"))?;
+                    Ok(Value::Bool(notifications::run_on_app(move |app| {
+                        open_profile(app, [user, guild]);
+                    })))
+                });
+            }
             format!("open_channel: hooked at {:#x}", found.show - image.base)
         }
         Err(err) => format!("open_channel: hook failed: {err}"),

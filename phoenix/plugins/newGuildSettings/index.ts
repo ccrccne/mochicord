@@ -55,6 +55,7 @@ const settings = definePluginSettings({
         default: true,
     },
     voiceChannels: {
+        hidden: true,
         description: "Hide names in Voice channels automatically",
         type: OptionType.BOOLEAN,
         default: false,

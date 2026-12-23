@@ -381,6 +381,7 @@ const settings = definePluginSettings({
         stickToMarkers: true,
     },
     rememberCrop: {
+        hidden: true,
         type: OptionType.BOOLEAN,
         description: "Restore the zoom and position you last used for a picture.",
         default: true,

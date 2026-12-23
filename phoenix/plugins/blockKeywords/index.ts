@@ -35,6 +35,7 @@ const settings = definePluginSettings({
         onChange: () => compilePatterns(),
     },
     ignoreBlockedMessages: {
+        hidden: true,
         type: OptionType.BOOLEAN,
         description: "Completely ignores (recent) new messages bar",
         default: true,

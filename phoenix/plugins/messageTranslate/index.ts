@@ -3,13 +3,14 @@ import { updateMessage } from "@api/MessageUpdater";
 import { definePluginSettings } from "@api/Settings";
 import { ChannelStore, UserStore } from "@api/Stores";
 import { Devs } from "@utils/constants";
+import { t } from "@utils/i18n";
 import definePlugin, { OptionType } from "@utils/types";
 
 const settings = definePluginSettings({
     targetLanguage: {
         type: OptionType.STRING,
-        description: "Target language code for translations (e.g. en, es, fr, de, ja).",
-        default: "en",
+        description: "Target language code for translations (e.g. en, es, fr, de, ja). Empty uses Discord's language.",
+        default: "",
         onChange() {
             failed.clear();
             rerender();
@@ -19,7 +20,7 @@ const settings = definePluginSettings({
     excludedLanguages: {
         type: OptionType.STRING,
         description: "Language codes to exclude from translation (e.g. en, es, fr, de, ja).",
-        default: "en",
+        default: "",
         onChange() {
             failed.clear();
         },
@@ -184,7 +185,7 @@ async function autoTranslateMessage(msg: Record<string, any>): Promise<void> {
 
     inProgress.set(messageId, text);
     try {
-        const targetLang = settings.store.targetLanguage.trim().toLowerCase() || "en";
+        const targetLang = settings.store.targetLanguage.trim().toLowerCase() || (equicord.native.locale?.() ?? "en").toLowerCase().split("-")[0];
         const data = await fetchTranslation(text, targetLang);
         if (!running || inProgress.get(messageId) !== text) return;
         const sourceLang = String(data.src ?? "").trim().toLowerCase();
@@ -260,7 +261,7 @@ definePlugin({
                 }
                 : { type: "text", text: cached.translated };
             return settings.store.showIndicator
-                ? [translation, { type: "text", text: `translated from ${cached.sourceLang}`, size: 11, color: "muted" }]
+                ? [translation, { type: "text", text: t("translated from {}", cached.sourceLang), size: 11, color: "muted" }]
                 : translation;
         });
     },

@@ -42,6 +42,7 @@ const settings = definePluginSettings({
         },
     },
     userPopout: {
+        hidden: true,
         type: OptionType.BOOLEAN,
         description: "Show all activities in the profile popout/sidebar",
         default: true,
@@ -53,6 +54,7 @@ const settings = definePluginSettings({
         default: true,
     },
     allActivitiesStyle: {
+        hidden: true,
         type: OptionType.SELECT,
         description: "Style for showing all activities",
         options: [

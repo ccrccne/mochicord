@@ -140,6 +140,7 @@ function syncExportContactsButton(enabled: boolean): void {
 
 const settings = definePluginSettings({
     openFileAfterExport: {
+        hidden: true,
         type: OptionType.BOOLEAN,
         description: "Open the exported file in the default file handler after export",
         default: true,

@@ -5,6 +5,7 @@ import definePlugin, { OptionType } from "@utils/types";
 
 const settings = definePluginSettings({
     toolbarDevMenu: {
+        hidden: true,
         type: OptionType.BOOLEAN,
         description: "Change the Help (?) toolbar button (top right in chat) to Discord's developer menu",
         default: false,
