@@ -1,3 +1,4 @@
+import { dispatchGatewayEvent } from "@api/Gateway";
 import { RestAPI } from "@api/RestAPI";
 import { addServerListElement } from "@api/ServerList";
 import { definePluginSettings } from "@api/Settings";
@@ -17,6 +18,22 @@ const sleep = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, m
 let removeButton: (() => void) | undefined;
 let activeRun: symbol | undefined;
 let retryAt = 0;
+/** The newest message read in each channel while the batches go out. */
+const readSince = new Map<string, bigint>();
+
+/** Phoenix clears the marks at once, without waiting for Discord to confirm each channel. */
+async function clearMarks(unread: Equicord.ChannelAck[], run: symbol): Promise<void> {
+    for (let i = 0, tries = 0; i < unread.length && activeRun === run;) {
+        try {
+            dispatchGatewayEvent("MESSAGE_ACK", { ...unread[i], mention_count: 0 });
+            i++;
+        } catch {
+            // The queue is full, or this Discord does not take local events.
+            if (++tries > 20) return;
+            await sleep(100);
+        }
+    }
+}
 
 async function readAll(): Promise<void> {
     if (activeRun) return;
@@ -25,18 +42,22 @@ async function readAll(): Promise<void> {
         return;
     }
 
-    const unread = equicord.stores.unreadChannels().filter(ack => ChannelStore.getChannel(ack.channel_id)?.guild_id);
+    // One question for all the direct messages instead of one for each channel.
+    const direct = new Set(ChannelStore.getPrivateChannels().map(channel => channel.id));
+    const unread = equicord.stores.unreadChannels().filter(ack => !direct.has(ack.channel_id));
     if (!unread.length) return;
     const userId = UserStore.getCurrentUser()?.id;
     const run = activeRun = Symbol();
     let interval = BATCH_INTERVAL;
     let paused = false;
+    readSince.clear();
+    void clearMarks(unread, run);
     try {
         for (let i = 0; i < unread.length; i += BATCH_SIZE) {
             const snapshot = unread.slice(i, i + BATCH_SIZE);
             for (let attempt = 0; ; attempt++) {
                 if (activeRun !== run || UserStore.getCurrentUser()?.id !== userId) return;
-                const batch = equicord.stores.unreadChannels(snapshot);
+                const batch = snapshot.filter(ack => (readSince.get(ack.channel_id) ?? 0n) <= BigInt(ack.message_id));
                 if (!batch.length) break;
                 try {
                     const { headers } = await RestAPI.post({
@@ -112,6 +133,12 @@ definePlugin({
     isVencord: true,
     tags: ["Notifications", "Shortcuts"],
     settings,
+
+    gateway: {
+        MESSAGE_ACK({ channel_id, message_id }: { channel_id?: string; message_id?: string; }) {
+            if (activeRun && channel_id && message_id) readSince.set(channel_id, BigInt(message_id));
+        },
+    },
 
     start() {
         mountButton(Boolean(settings.store.compact));

@@ -12613,3 +12613,36 @@ fn plugins_that_now_work_in_phoenix_start_and_stop_cleanly() {
         .unwrap();
     assert_valid_ui_node(&modal, "FrequentQuickSwitcher");
 }
+
+#[test]
+fn read_all_clears_every_mark_at_once_and_still_tells_discord() {
+    let mut rig = Rig::new();
+    crate::api::state::reset();
+    let rest = rig.record_rest();
+    let channels: Vec<Value> = (0..250)
+        .map(|n| json!({ "id": (4000 + n).to_string(), "type": 0, "last_message_id": "15" }))
+        .collect();
+    let states: Vec<Value> = channels
+        .iter()
+        .map(|channel| json!({ "id": channel["id"], "last_message_id": "10" }))
+        .collect();
+    let ready = json!({ "read_state": { "entries": states }, "guilds": [{ "id": "90", "channels": channels }] });
+    crate::api::state::ingest("READY", &ready.to_string());
+    rig.builtin("ReadAllNotificationsButton");
+    crate::api::gateway::enable_local();
+    rig.click("server_list", "ReadAllNotificationsButton", "read-all", json!({}));
+    let mut cleared = 0;
+    while let Some(frame) = crate::api::gateway::next_local_frame() {
+        let frame: Value = serde_json::from_slice(&frame.bytes).unwrap();
+        assert_eq!(frame["t"], "MESSAGE_ACK");
+        assert_eq!(frame["d"]["message_id"], "15");
+        assert_eq!(frame["d"]["mention_count"], 0);
+        cleared += 1;
+    }
+    crate::api::gateway::disable_local();
+    assert_eq!(cleared, 250, "the marks waited for Discord");
+    let calls = rest.lock().unwrap();
+    assert_eq!(calls[0]["body"]["read_states"].as_array().unwrap().len(), 100);
+    drop(calls);
+    crate::api::state::reset();
+}

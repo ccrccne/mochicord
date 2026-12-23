@@ -266,7 +266,7 @@ fn changed_batch(data: &str) -> Option<String> {
     changed.then(|| serde_json::to_string(&batch).ok()).flatten()
 }
 
-pub const LOCAL_EVENTS: [&str; 9] = [
+pub const LOCAL_EVENTS: [&str; 10] = [
     "CHANNEL_UPDATE",
     "MESSAGE_CREATE",
     "MESSAGE_UPDATE",
@@ -274,10 +274,11 @@ pub const LOCAL_EVENTS: [&str; 9] = [
     "MESSAGE_DELETE_BULK",
     "MESSAGE_REACTION_ADD",
     "MESSAGE_REACTION_REMOVE",
+    "MESSAGE_ACK",
     "TYPING_START",
     "PRESENCE_UPDATE",
 ];
-pub(crate) const LOCAL_QUEUE: usize = 64;
+pub(crate) const LOCAL_QUEUE: usize = 512;
 
 enum LocalEvent {
     Gateway(&'static str, String),
