@@ -1,6 +1,7 @@
 //! Notes in the log where Discord crashed: the address and what the stack of that thread points to in Discord and in
 //! this loader. Discord's own report says nothing about the hooks.
 
+use core::cell::Cell;
 use core::ffi::c_void;
 use std::sync::OnceLock;
 use std::sync::atomic::{AtomicU32, Ordering};
@@ -35,6 +36,30 @@ const STACK_READ: usize = 0x3000;
 const MOST_FRAMES: usize = 40;
 // An access violation can be caught by whoever caused it, so a few are noted and the rest are let through.
 const MOST_NOTES: u32 = 4;
+
+// CONTEXT keeps Rax, Rcx, Rdx, Rbx, Rsp, Rbp, Rsi, Rdi and R8 to R15 together.
+const REGISTERS: usize = 0x78;
+const NAMES: [&str; 16] = [
+    "rax", "rcx", "rdx", "rbx", "rsp", "rbp", "rsi", "rdi", "r8", "r9", "r10", "r11", "r12", "r13", "r14", "r15",
+];
+const ELEMENT: usize = 40;
+
+thread_local! {
+    static DRAWN: Cell<([u8; ELEMENT], usize)> = const { Cell::new(([0; ELEMENT], 0)) };
+}
+
+/// Keeps the name of the last element this thread began to draw, for the note.
+pub fn drawing(element: &str) {
+    let len = element.len().min(ELEMENT);
+    let mut name = [0; ELEMENT];
+    name[..len].copy_from_slice(&element.as_bytes()[..len]);
+    let _ = DRAWN.try_with(|drawn| drawn.set((name, len)));
+}
+
+fn drawn() -> String {
+    let (name, len) = DRAWN.try_with(Cell::get).unwrap_or(([0; ELEMENT], 0));
+    String::from_utf8_lossy(&name[..len]).into_owned()
+}
 
 static NOTES: AtomicU32 = AtomicU32::new(0);
 static MODULES: OnceLock<[(&str, usize, usize); 2]> = OnceLock::new();
@@ -73,11 +98,24 @@ extern "system" fn note(pointers: *const Pointers) -> i32 {
             .filter_map(|at| place(modules, (at as *const usize).read()))
             .take(MOST_FRAMES)
             .collect();
+        let registers: Vec<String> = NAMES
+            .iter()
+            .enumerate()
+            .map(|(at, name)| {
+                let value = (*pointers).context.add(REGISTERS + at * 8).cast::<usize>().read();
+                format!(
+                    "{name} {}",
+                    place(modules, value).unwrap_or_else(|| format!("{value:#x}"))
+                )
+            })
+            .collect();
         crate::log(&format!(
-            "crash note: {:#x} at {}, target {:#x}, stack {}",
+            "crash note: {:#x} at {}, target {:#x}, last element {:?}, {}, stack {}",
             record.code,
             place(modules, record.address).unwrap_or_else(|| format!("{:#x}", record.address)),
             record.information[1],
+            drawn(),
+            registers.join(", "),
             frames.join(" ")
         ));
     }
@@ -112,4 +150,14 @@ fn an_address_is_told_by_its_module() {
     assert_eq!(place(&modules, 0x1010).as_deref(), Some("Discord+0x10"));
     assert_eq!(place(&modules, 0x90ff).as_deref(), Some("Mochicord+0xff"));
     assert_eq!(place(&modules, 0x1500), None);
+}
+
+#[cfg(test)]
+#[test]
+fn the_last_element_is_kept_even_when_its_name_is_long() {
+    drawing("message-list");
+    drawing("header");
+    assert_eq!(drawn(), "header");
+    drawing(&"ñ".repeat(60));
+    assert!(drawn().starts_with("ññ"));
 }

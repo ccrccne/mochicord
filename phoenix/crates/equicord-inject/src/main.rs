@@ -455,6 +455,14 @@ fn remove_if_present(path: &std::path::Path, what: &'static str) -> Result<(), S
 }
 
 #[cfg(windows)]
+fn same_file(one: &std::path::Path, other: &std::path::Path) -> bool {
+    let size = |path| std::fs::metadata(path).map(|file| file.len()).ok();
+    size(one).is_some()
+        && size(one) == size(other)
+        && matches!((std::fs::read(one), std::fs::read(other)), (Ok(one), Ok(other)) if one == other)
+}
+
+#[cfg(windows)]
 fn install(
     app: &std::path::Path,
     loader: &std::path::Path,
@@ -468,13 +476,17 @@ fn install(
     let val = flags.value;
     let mut patching = open_for_patching(&exe)?;
     branding::uninstall(app, &mut patching).map_err(|err| SetupError::Write("Equicord branding backup", err))?;
-    let staged = app.join("version.dll.new");
-    std::fs::copy(loader, &staged)
-        .and_then(|_| std::fs::rename(&staged, app.join("version.dll")))
-        .map_err(|err| {
-            let _ = std::fs::remove_file(&staged);
-            SetupError::Write("version.dll", err)
-        })?;
+    // Windows checks a new library from start to end the first time Discord loads it, so the same one stays.
+    let installed = app.join("version.dll");
+    if !same_file(loader, &installed) {
+        let staged = app.join("version.dll.new");
+        std::fs::copy(loader, &staged)
+            .and_then(|_| std::fs::rename(&staged, &installed))
+            .map_err(|err| {
+                let _ = std::fs::remove_file(&staged);
+                SetupError::Write("version.dll", err)
+            })?;
+    }
     if val.allows_app_dir() {
         drop(patching);
         if let Some(brand) = brand {

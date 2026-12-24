@@ -121,6 +121,18 @@ pub(super) struct DrawableMethods {
 }
 
 pub(super) fn drawable_x64(image: &Image, into_any: usize) -> Option<DrawableMethods> {
+    let found = image.settled(&format!("drawable {:#x}", into_any - image.base), || {
+        let methods = locate_drawable_x64(image, into_any)?;
+        Some([methods.layout, methods.prepaint, methods.paint.unwrap_or(0)])
+    });
+    found.map(|[layout, prepaint, paint]| DrawableMethods {
+        layout,
+        prepaint,
+        paint: (paint != 0).then_some(paint),
+    })
+}
+
+fn locate_drawable_x64(image: &Image, into_any: usize) -> Option<DrawableMethods> {
     // The actual Drawable<Div> vtable written into the returned AnyElement
     // identifies both monomorphized methods. Check each against its GPUI source.
     let (start, end) = image.function_bounds(into_any)?;
@@ -167,6 +179,12 @@ fn drawable_methods_match(image: &Image, layout: usize, prepaint: usize) -> bool
 // Both Drawable phases clone the optional ElementId before they push it on the
 // window stack. Require agreement on the field and the cloning function.
 pub(super) fn element_id(image: &Image, into_any: usize) -> Option<usize> {
+    let name = format!("element id {:#x}", into_any - image.base);
+    let [field] = image.settled(&name, || locate_element_id(image, into_any).map(|field| [field]))?;
+    Some(field)
+}
+
+fn locate_element_id(image: &Image, into_any: usize) -> Option<usize> {
     let DrawableMethods { layout, prepaint, .. } = drawable_x64(image, into_any)?;
     let a = element_id_fields(image, layout)?;
     let b = element_id_fields(image, prepaint)?;

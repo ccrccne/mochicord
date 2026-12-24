@@ -12,14 +12,16 @@ A Discord mod with plugins and themes, for regular Discord and Discord Phoenix. 
 
 ### Made for Mochicord
 
-These ten carry the slime badge inside Discord, and the plugin list has a filter for them.
+These twelve carry the slime badge inside Discord, and the plugin list has a filter for them.
 
 | Plugin | What it does |
 | --- | --- |
+| <img src="web/insignia.png" width="22" alt=""> **AutoCleanup** | Gives back the memory Discord no longer uses, while you are in another window. For Discord Phoenix. |
 | <img src="web/insignia.png" width="22" alt=""> **CallLog** | Notes who comes in and out of the calls of your servers even when you are not there, how long they stay, whether they share their screen, turn on the camera or mute, and the soundboard. |
 | <img src="web/insignia.png" width="22" alt=""> **HideOtherAccounts** | Shows your other accounts as offline while you are using a different one. For Discord Phoenix, which keeps all of them connected. |
 | <img src="web/insignia.png" width="22" alt=""> **ImageToGif** | Adds the /imagenagif command, which turns any picture into a GIF and sends it. |
 | <img src="web/insignia.png" width="22" alt=""> **LastSeen** | Shows the last time you saw someone online. It only notes it while Discord is open. |
+| <img src="web/insignia.png" width="22" alt=""> **LightMode** | Pauses the plugins that only decorate Discord while a game or a video fills the screen, and brings them back after. For Discord Phoenix. |
 | <img src="web/insignia.png" width="22" alt=""> **LongestMessages** | Finds the longest messages you wrote and the longest ones written to you. |
 | <img src="web/insignia.png" width="22" alt=""> **NameHistory** | Keeps the changes of username, display name, nicknames and picture of people. Right click someone → Name history. |
 | <img src="web/insignia.png" width="22" alt=""> **PeopleSearch** | Finds anyone in your servers by a bit of their name, and opens a direct message with them. |
@@ -51,14 +53,16 @@ Un mod de Discord con plugins y temas, para el Discord normal y Discord Phoenix.
 
 ### Hechos para Mochicord
 
-Estos diez llevan la insignia del slime dentro de Discord, y la lista de plugins tiene un filtro para verlos.
+Estos doce llevan la insignia del slime dentro de Discord, y la lista de plugins tiene un filtro para verlos.
 
 | Plugin | Qué hace |
 | --- | --- |
+| <img src="web/insignia.png" width="22" alt=""> **AutoCleanup** | Devuelve la memoria que Discord ya no usa, mientras estás en otra ventana. Para Discord Phoenix. |
 | <img src="web/insignia.png" width="22" alt=""> **CallLog** | Anota quién entra y sale de las llamadas de tus servidores aunque tú no estés, cuánto tiempo está, si transmite, prende la cámara o se silencia, y los sonidos del panel. |
 | <img src="web/insignia.png" width="22" alt=""> **HideOtherAccounts** | Hace que tus otras cuentas aparezcan desconectadas mientras usas una distinta. Para Discord Phoenix, que las mantiene todas conectadas. |
 | <img src="web/insignia.png" width="22" alt=""> **ImageToGif** | Añade el comando /imagenagif, que convierte cualquier imagen en GIF y lo envía. |
 | <img src="web/insignia.png" width="22" alt=""> **LastSeen** | Muestra la última vez que viste conectado a alguien. Solo lo anota mientras Discord está abierto. |
+| <img src="web/insignia.png" width="22" alt=""> **LightMode** | Pausa los plugins que solo decoran Discord mientras un juego o un video ocupa toda la pantalla, y los reactiva después. Para Discord Phoenix. |
 | <img src="web/insignia.png" width="22" alt=""> **LongestMessages** | Encuentra los mensajes más largos que escribiste y los más largos que te escribieron. |
 | <img src="web/insignia.png" width="22" alt=""> **NameHistory** | Guarda los cambios de nombre de usuario, nombre visible, apodos y foto de la gente. Clic derecho en alguien → Historial de nombres. |
 | <img src="web/insignia.png" width="22" alt=""> **PeopleSearch** | Busca a cualquier persona de tus servidores con un pedacito de su nombre, y le abre un mensaje directo. |

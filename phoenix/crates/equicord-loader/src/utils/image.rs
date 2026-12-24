@@ -101,6 +101,7 @@ enum Query {
     ByteStore(u32),
     PointerSlot(u32),
     RelativeSlot(u32),
+    Settled(Vec<u8>, u32),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -250,6 +251,8 @@ struct Answer {
 struct Answers {
     known: BTreeMap<Query, Answer>,
     changed: bool,
+    // The searches behind a settled result were not run, but the next version needs them.
+    settled: bool,
 }
 
 #[derive(Debug, PartialEq)]
@@ -950,6 +953,7 @@ impl Image {
                 11 => Query::ByteStore(int(&mut rest)?),
                 12 => Query::PointerSlot(int(&mut rest)?),
                 13 => Query::RelativeSlot(int(&mut rest)?),
+                14 => Query::Settled(bytes(&mut rest)?, int(&mut rest)?),
                 _ => return Err(MalformedAnswers),
             };
             let count = int(&mut rest)? as usize;
@@ -962,7 +966,7 @@ impl Image {
                 .iter()
                 .map(|&hit| u32::from_le_bytes(hit))
                 .collect();
-            if !hits.is_sorted_by(|a, b| a < b)
+            if !(matches!(query, Query::Settled(..)) || hits.is_sorted_by(|a, b| a < b))
                 || known
                     .insert(
                         query,
@@ -994,7 +998,12 @@ impl Image {
             saved.extend((bytes.len() as u32).to_le_bytes());
             saved.extend(bytes);
         };
-        for (query, answer) in answers.known.iter().filter(|(_, answer)| answer.used) {
+        let settled = answers.settled;
+        for (query, answer) in answers.known.iter() {
+            let kept = settled && !matches!(query, Query::Settled(..));
+            if !answer.used && !kept {
+                continue;
+            }
             match query {
                 Query::Find(needle) => {
                     saved.push(0);
@@ -1056,6 +1065,11 @@ impl Image {
                     saved.push(13);
                     saved.extend(target.to_le_bytes());
                 }
+                Query::Settled(name, sources) => {
+                    saved.push(14);
+                    put(&mut saved, name);
+                    saved.extend(sources.to_le_bytes());
+                }
             }
             saved.extend((answer.hits.len() as u32).to_le_bytes());
             saved.extend(answer.hits.iter().flat_map(|hit| hit.to_le_bytes()));
@@ -1112,11 +1126,17 @@ impl Image {
             Query::Column(..) | Query::File(_) => within(&self.literals, 24),
             Query::LiteralSlice(_) => within(&self.literals, 8),
             Query::Indirect(_) => within(&code, 6),
-            Query::CallsOver(..) | Query::CallersOver(..) | Query::PointerSlot(_) | Query::RelativeSlot(_) => true,
+            Query::CallsOver(..)
+            | Query::CallersOver(..)
+            | Query::PointerSlot(_)
+            | Query::RelativeSlot(_)
+            | Query::Settled(..) => true,
         } {
             return false;
         }
         match query {
+            // Only its name tells what it is, and it is read by whoever saved it.
+            Query::Settled(..) => true,
             Query::Find(needle) | Query::Code(needle) => self.read(at, needle.len()) == Some(&needle[..]),
             Query::ByteStore(displacement) => self.has_byte_store(at, *displacement),
             Query::Pointed(target, rest) => self.read(at, 8 + rest.len()).is_some_and(|bytes| {
@@ -1252,7 +1272,8 @@ impl Image {
             | Query::Pointed(_, needle)
             | Query::Column(_, needle)
             | Query::File(needle)
-            | Query::LiteralSlice(needle) => needle.len(),
+            | Query::LiteralSlice(needle)
+            | Query::Settled(needle, _) => needle.len(),
             Query::Lea(_)
             | Query::Call(_)
             | Query::Indirect(_)
@@ -1265,7 +1286,7 @@ impl Image {
         if self.build.is_err()
             || hits.len() > ANSWER_HITS_MAX
             || needle > ANSWER_NEEDLE_MAX
-            || !hits.is_sorted_by(|a, b| a < b)
+            || !(matches!(query, Query::Settled(..)) || hits.is_sorted_by(|a, b| a < b))
         {
             return;
         }
@@ -1289,6 +1310,47 @@ impl Image {
         if answers.known.remove(query).is_some() {
             answers.changed = true;
         }
+    }
+
+    /// What `locate` found in this build of Phoenix, without reading its code again at every launch. A failure is not
+    /// kept. The numbers are addresses in the image, or offsets and sizes below 2 GiB.
+    pub fn settled<const N: usize>(
+        &self,
+        name: &str,
+        locate: impl FnOnce() -> Option<[usize; N]>,
+    ) -> Option<[usize; N]> {
+        const SOURCES: &str = env!("LOADER_SOURCES");
+        const ADDRESS: usize = 1 << 31;
+        // The answers of a test image are looked for every time.
+        if cfg!(test) && !name.starts_with("test ") {
+            return locate();
+        }
+        let query = Query::Settled(name.as_bytes().to_vec(), SOURCES.parse().unwrap_or(0));
+        let known = self.recall(&query).and_then(|hits| <[usize; N]>::try_from(hits).ok());
+        if let Some(known) = known {
+            self.index
+                .answers
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .settled = true;
+            return Some(known.map(|number| {
+                let number = number - self.base;
+                if number & ADDRESS == 0 {
+                    number
+                } else {
+                    self.base + (number & !ADDRESS)
+                }
+            }));
+        }
+        let found = locate()?;
+        let kept = found.map(|number| match number.checked_sub(self.base) {
+            Some(offset) if offset < self.size.min(ADDRESS) => Some(offset | ADDRESS),
+            _ => Some(number).filter(|&number| number < ADDRESS),
+        });
+        if kept.iter().all(Option::is_some) {
+            self.remember(query, &kept.map(|number| self.base + number.unwrap_or_default()));
+        }
+        Some(found)
     }
 
     fn answered(&self, query: Query, search: impl FnOnce() -> Vec<usize>) -> Vec<usize> {
@@ -3044,6 +3106,32 @@ mod tests {
         assert_eq!(image.find(b"anchor"), [image.base + 0x2100]);
         assert!(image.find(b"missing").is_empty());
         assert_eq!(image.snapshot(), None);
+    }
+
+    #[test]
+    fn a_settled_result_comes_back_as_it_was_and_keeps_its_searches() {
+        let mut first = amd64_image(0x2100);
+        let image = loaded(&mut first);
+        assert_eq!(image.settled::<1>("test nothing", || None), None);
+        let found = image.settled("test fields", || {
+            image.find(b"anchor");
+            Some([0x90, image.base + 0x10, 0x10])
+        });
+        assert_eq!(found, Some([0x90, image.base + 0x10, 0x10]));
+        let saved = image.snapshot().unwrap();
+
+        let mut second = amd64_image(0x2100);
+        let image = loaded(&mut second);
+        assert_eq!(image.restore(&saved), Ok(2));
+        let again = image.settled::<3>("test fields", || panic!("it is known"));
+        assert_eq!(again, Some([0x90, image.base + 0x10, 0x10]));
+        // Another shape is another routine.
+        assert_eq!(image.settled("test fields", || Some([0x20])), Some([0x20]));
+        let saved = image.snapshot().unwrap();
+
+        let mut third = amd64_image(0x2100);
+        let image = loaded(&mut third);
+        assert_eq!(image.restore(&saved), Ok(2), "the search behind it is still saved");
     }
 
     #[test]

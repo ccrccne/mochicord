@@ -21,6 +21,7 @@ const SAVE_EVERY = 300_000;
 let loaded = false;
 let saveTimer: number | undefined;
 let waiting: (() => void)[] = [];
+let catchingUp = false;
 
 const tracker = createTracker(() => {
     saveTimer ??= setTimeout(() => {
@@ -32,8 +33,33 @@ const save = () => DataStore.set(STORE_KEY, tracker.getData());
 
 /** What arrives before the saved names are read waits, or everybody would look new. */
 function whenLoaded(run: () => void) {
-    if (loaded) run();
+    if (loaded && !waiting.length) run();
     else waiting.push(run);
+}
+
+const pause = () => new Promise<void>(resolve => { setTimeout(resolve, 0); });
+
+/** Runs what waits in order, letting the other plugins work in between. */
+async function catchUp() {
+    if (catchingUp) return;
+    catchingUp = true;
+    try {
+        let since = Date.now();
+        while (loaded && waiting.length) {
+            // It stays in the list while it runs, so what arrives goes after it.
+            try {
+                waiting[0]();
+            } catch (error) {
+                console.error("NameHistory:", error);
+            }
+            waiting.shift();
+            if (Date.now() - since < 10) continue;
+            await pause();
+            since = Date.now();
+        }
+    } finally {
+        catchingUp = false;
+    }
 }
 
 function person(user: Record<string, any> | undefined) {
@@ -50,10 +76,18 @@ function member(guildId: string | undefined, data: Record<string, any> | undefin
 }
 
 function ready(data: Record<string, any>) {
-    data.users?.forEach(person);
+    inParts(data.users ?? [], person);
     data.guilds?.forEach((guild: Record<string, any>, index: number) => {
-        for (const one of data.merged_members?.[index] ?? []) member(guild.id, one);
+        inParts(data.merged_members?.[index] ?? [], one => member(guild.id, one));
     });
+    if (loaded) void catchUp();
+}
+
+/** An account can bring thousands of people at once. */
+function inParts(list: Record<string, any>[], see: (one: Record<string, any>) => void) {
+    for (let from = 0; from < list.length; from += 100) {
+        waiting.push(() => list.slice(from, from + 100).forEach(one => see(one)));
+    }
 }
 
 async function known() {
@@ -61,8 +95,7 @@ async function known() {
         const members = guild.members ?? [];
         for (let from = 0; from <= members.length; from += 250) {
             for (const one of members.slice(from, from + 250)) member(guild.id, one);
-            // Lets the other plugins work in between.
-            await new Promise(resolve => setTimeout(resolve, 0));
+            await pause();
             if (!loaded) return;
         }
     }
@@ -132,8 +165,8 @@ definePlugin({
     },
 
     gateway: {
-        READY: data => whenLoaded(() => ready(data)),
-        READY_SUPPLEMENTAL: data => whenLoaded(() => ready(data)),
+        READY: ready,
+        READY_SUPPLEMENTAL: ready,
         MESSAGE_CREATE: message => whenLoaded(() => {
             if (message.webhook_id) return;
             person(message.author);
@@ -158,8 +191,7 @@ definePlugin({
     async start() {
         tracker.setData(await DataStore.get(STORE_KEY) ?? {});
         loaded = true;
-        for (const run of waiting.splice(0)) run();
-        void known();
+        void catchUp().then(known);
     },
 
     stop() {

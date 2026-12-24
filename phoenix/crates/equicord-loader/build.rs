@@ -43,6 +43,11 @@ fn main() {
     )
     .unwrap();
 
+    // What a routine that reads Phoenix found is kept for the next launch, until any source changes.
+    let sources = Path::new(&root).join("src");
+    println!("cargo:rerun-if-changed={}", sources.display());
+    println!("cargo:rustc-env=LOADER_SOURCES={}", hash_sources(&sources));
+
     let git = Path::new(&root).join("../../.git");
     for path in ["HEAD", "refs/heads", "packed-refs"] {
         println!("cargo:rerun-if-changed={}", git.join(path).display());
@@ -60,4 +65,19 @@ fn main() {
         "cargo:rustc-env=EQUICORD_SOURCE_DIR={}",
         Path::new(&root).ancestors().nth(2).unwrap().display()
     );
+}
+
+fn hash_sources(dir: &Path) -> u32 {
+    let mut entries: Vec<_> = fs::read_dir(dir).unwrap().map(|entry| entry.unwrap().path()).collect();
+    entries.sort();
+    entries.iter().fold(0x811c_9dc5, |hash, path| {
+        let bytes = if path.is_dir() {
+            hash_sources(path).to_le_bytes().to_vec()
+        } else {
+            fs::read(path).unwrap()
+        };
+        bytes.iter().fold(hash, |hash: u32, &byte| {
+            (hash ^ u32::from(byte)).wrapping_mul(0x0100_0193)
+        })
+    })
 }

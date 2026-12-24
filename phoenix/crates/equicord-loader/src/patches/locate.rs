@@ -73,7 +73,15 @@ pub(super) fn box_pool_click_field(
     {
         return Ok(field);
     }
-    let field = count_click_fields(image, make_mut, callers)?;
+    let mut counted = Vec::new();
+    let name = format!("click field {:#x}", make_mut - image.base);
+    let field = image.settled(&name, || {
+        count_click_fields(image, make_mut, callers)
+            .map_err(|fields| counted = fields)
+            .ok()
+            .map(|field| [field])
+    });
+    let Some([field]) = field else { return Err(counted) };
     *found = Some((make_mut, field));
     Ok(field)
 }

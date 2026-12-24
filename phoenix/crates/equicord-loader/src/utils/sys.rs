@@ -551,6 +551,19 @@ unsafe extern "system" {
     fn SHQueryUserNotificationState(state: *mut i32) -> i32;
 }
 
+#[cfg(windows)]
+#[link(name = "user32")]
+unsafe extern "system" {
+    fn GetForegroundWindow() -> *mut std::ffi::c_void;
+    fn GetShellWindow() -> *mut std::ffi::c_void;
+    fn GetWindowLongW(window: *mut std::ffi::c_void, index: i32) -> i32;
+    fn GetClassNameW(window: *mut std::ffi::c_void, name: *mut u16, len: i32) -> i32;
+    fn IsZoomed(window: *mut std::ffi::c_void) -> i32;
+    fn GetWindowRect(window: *mut std::ffi::c_void, bounds: *mut i32) -> i32;
+    fn MonitorFromWindow(window: *mut std::ffi::c_void, flags: u32) -> *mut std::ffi::c_void;
+    fn GetMonitorInfoW(monitor: *mut std::ffi::c_void, info: *mut i32) -> i32;
+}
+
 /// The memory only this process uses, in bytes.
 pub fn private_memory() -> Option<usize> {
     #[cfg(windows)]
@@ -592,13 +605,55 @@ pub fn trim_heaps() {
 pub fn fullscreen() -> bool {
     #[cfg(windows)]
     {
-        // QUNS_BUSY, QUNS_RUNNING_D3D_FULL_SCREEN and QUNS_PRESENTATION_MODE.
+        // QUNS_RUNNING_D3D_FULL_SCREEN and QUNS_PRESENTATION_MODE. QUNS_BUSY also says yes to a maximized window when
+        // the taskbar is hidden, so the window in front is looked at instead.
         let mut state = 0;
         // SAFETY: the call only writes the state.
-        unsafe { SHQueryUserNotificationState(&mut state) >= 0 && (2..=4).contains(&state) }
+        unsafe { SHQueryUserNotificationState(&mut state) >= 0 && matches!(state, 3 | 4) || fills_screen() }
     }
     #[cfg(not(windows))]
     false
+}
+
+/// Whether the window in front covers its monitor without a title bar. A maximized one keeps its title bar.
+#[cfg(windows)]
+unsafe fn fills_screen() -> bool {
+    const GWL_STYLE: i32 = -16;
+    const GWL_EXSTYLE: i32 = -20;
+    const WS_CAPTION: u32 = 0x00C0_0000;
+    const WS_EX_TOOLWINDOW: u32 = 0x80;
+    const MONITOR_DEFAULTTONEAREST: u32 = 2;
+    // SAFETY: every call takes a window handle, valid or not, and writes only the buffer given to it.
+    unsafe {
+        let window = GetForegroundWindow();
+        let style = GetWindowLongW(window, GWL_STYLE) as u32;
+        // The desktop is a window of the shell that covers the screen too, like the panels some people put over it.
+        let mut name = [0u16; 32];
+        let len = GetClassNameW(window, name.as_mut_ptr(), name.len() as i32).max(0) as usize;
+        let name = String::from_utf16_lossy(&name[..len]);
+        if window.is_null()
+            || window == GetShellWindow()
+            || matches!(name.as_str(), "Progman" | "WorkerW")
+            || IsZoomed(window) != 0
+            || style & WS_CAPTION == WS_CAPTION
+            || GetWindowLongW(window, GWL_EXSTYLE) as u32 & WS_EX_TOOLWINDOW != 0
+        {
+            return false;
+        }
+        let mut bounds = [0i32; 4];
+        // MONITORINFO: its size, the monitor, the work area and the flags.
+        let mut monitor = [0i32; 10];
+        monitor[0] = size_of_val(&monitor) as i32;
+        GetWindowRect(window, bounds.as_mut_ptr()) != 0
+            && GetMonitorInfoW(
+                MonitorFromWindow(window, MONITOR_DEFAULTTONEAREST),
+                monitor.as_mut_ptr(),
+            ) != 0
+            && bounds[0] <= monitor[1]
+            && bounds[1] <= monitor[2]
+            && bounds[2] >= monitor[3]
+            && bounds[3] >= monitor[4]
+    }
 }
 
 /// Whether `addr` could be an 8-byte aligned user-space pointer: above the first 64 KiB, below 2^48.

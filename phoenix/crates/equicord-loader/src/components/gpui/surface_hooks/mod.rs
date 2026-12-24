@@ -537,6 +537,8 @@ unsafe extern "C-unwind" fn prepaint(
             let inter = div.add(sites.div_field).cast::<*const u8>().read_unaligned();
             if !inter.is_null() {
                 with_id(inter.add(sites.id_field), |name, key| {
+                    #[cfg(all(windows, target_arch = "x86_64"))]
+                    crate::utils::crash_note::drawing(name);
                     header_cache::observe(name);
                     let overlay = match name {
                         "overlay-dialog" => Some(surface_refs::OverlayKind::Dialog),

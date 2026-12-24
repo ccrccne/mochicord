@@ -28,6 +28,11 @@ pub(super) fn target(ins: &iced_x86::Instruction) -> Option<usize> {
 }
 
 pub(super) fn draw(image: &Image) -> Option<usize> {
+    let [draw] = image.settled("window draw", || locate_draw(image).map(|draw| [draw]))?;
+    Some(draw)
+}
+
+fn locate_draw(image: &Image) -> Option<usize> {
     let owners = |path: &[u8], column| {
         image
             .locations_at_column(path, column)

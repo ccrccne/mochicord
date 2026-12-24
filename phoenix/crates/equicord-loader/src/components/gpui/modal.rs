@@ -2480,6 +2480,59 @@ fn output_size(image: &Image, function: usize, len: usize) -> Option<usize> {
 }
 
 fn prepare_views(image: &Image, api: usize, into_any: usize) -> Result<Views, String> {
+    let mut error = String::new();
+    let name = format!("view modals {:#x} {:#x}", api - image.base, into_any - image.base);
+    let found = image.settled(&name, || {
+        locate_views(image, api, into_any)
+            .map_err(|err| error = err)
+            .ok()
+            .map(|views| {
+                [
+                    views.open,
+                    views.close,
+                    views.upgrade,
+                    views.unlock_shared_slow.unwrap_or(0),
+                    views.modal_new,
+                    views.modal_child,
+                    views.modal_any,
+                    views.modal_size,
+                    views.on_close,
+                    views.size_offset.map_or(0, |offset| offset + 1),
+                ]
+            })
+    });
+    let Some(
+        [
+            open,
+            close,
+            upgrade,
+            unlock,
+            modal_new,
+            modal_child,
+            modal_any,
+            modal_size,
+            on_close,
+            size_offset,
+        ],
+    ) = found
+    else {
+        return Err(error);
+    };
+    Ok(Views {
+        open,
+        close,
+        upgrade,
+        unlock_shared_slow: (unlock != 0).then_some(unlock),
+        modal_new,
+        modal_child,
+        modal_any,
+        modal_size,
+        on_close,
+        size_offset: size_offset.checked_sub(1),
+    })
+}
+
+fn locate_views(image: &Image, api: usize, into_any: usize) -> Result<Views, String> {
     let abi = arguments::abi(image).map_err(|refusal| refusal.describe("view modals"))?;
     let args = flow::argument_registers(abi);
     // The calls the code in `[start, end)` makes, with the first three arguments each passes. A call into a

@@ -26,6 +26,14 @@ impl MaskStack {
     }
 
     pub(in crate::components::gpui) fn resolve(image: &Image) -> Option<Self> {
+        image
+            .settled("mask stack", || {
+                Self::locate(image).map(|mask| [mask.pointer, mask.viewport])
+            })
+            .map(|[pointer, viewport]| Self { pointer, viewport })
+    }
+
+    fn locate(image: &Image) -> Option<Self> {
         let roots = image
             .find("window root".as_bytes())
             .into_iter()
