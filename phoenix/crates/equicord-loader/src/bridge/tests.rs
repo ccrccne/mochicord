@@ -13361,6 +13361,27 @@ fn offline_activity_marks_only_who_is_known_to_be_offline() {
     assert_eq!(mark(&mut rig, 200), None);
     event(&mut rig, "PRESENCE_UPDATE", presence("200", "offline"));
     assert_eq!(mark(&mut rig, 200), None);
+
+    // A new name counts as possible, and only against how they looked while offline.
+    let member = |name: &str| json!({ "guild_id": "1", "roles": [], "user": { "id": "200", "username": name, "global_name": null, "avatar": null } });
+    event(&mut rig, "GUILD_MEMBER_UPDATE", member("hidden"));
+    assert_eq!(mark(&mut rig, 200), None);
+    event(&mut rig, "GUILD_MEMBER_UPDATE", member("renamed"));
+    assert_eq!(mark(&mut rig, 200).as_deref(), Some("possibly active a moment ago"));
+
+    // A preview that loads updates the message too, with no edit or an old one.
+    let update = |edited: Value| json!({ "id": "6", "channel_id": "9", "content": "hi", "author": { "id": "200", "username": "renamed" }, "edited_timestamp": edited });
+    event(&mut rig, "MESSAGE_UPDATE", update(Value::Null));
+    event(&mut rig, "MESSAGE_UPDATE", update(json!("2020-01-01T00:00:00+00:00")));
+    assert_eq!(mark(&mut rig, 200).as_deref(), Some("possibly active a moment ago"));
+    rig.load(
+        "ClockTest",
+        r#"equicord.definePlugin({ start() { equicord.storage.set("now", new Date().toISOString()); } })"#,
+    );
+    let now = rig.storage("ClockTest")["now"].clone();
+    assert!(now.is_string());
+    event(&mut rig, "MESSAGE_UPDATE", update(now));
+    assert_eq!(mark(&mut rig, 200).as_deref(), Some("active a moment ago"));
     rig.disable("OfflineActivity");
     crate::api::state::reset();
 }

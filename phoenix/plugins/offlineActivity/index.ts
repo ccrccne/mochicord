@@ -19,6 +19,8 @@ const DID = {
     typing: "Shows as offline, but was typing {}",
     reaction: "Shows as offline, but reacted to a message {}",
     call: "Shows as offline, but was in a call {}",
+    edit: "Shows as offline, but edited a message {}",
+    profile: "Shows as offline, but their picture or name changed {}. Discord may have told it late",
 };
 type Kind = keyof typeof DID;
 
@@ -26,6 +28,8 @@ interface Mark { kind: Kind; t: number; inCall: boolean; }
 
 // Kept in memory only: it is about now, not a record of anybody.
 const marks = new Map<string, Mark>();
+// Picture and names of who is offline, to notice when they change.
+const looks = new Map<string, string>();
 let timer: ReturnType<typeof setInterval> | undefined;
 
 const settings = definePluginSettings({
@@ -65,6 +69,24 @@ function note(id: string | undefined, kind: Kind, inCall = false) {
     if (!old && settings.store.messages) refreshMessageDecorations();
 }
 
+/** Discord updates messages for other reasons too, such as a preview that loads. */
+const justEdited = (when: unknown) => typeof when === "string" && Math.abs(Date.now() - Date.parse(when)) < MINUTE;
+
+const lookOf = (user: Record<string, any>) => [user.username, "global_name" in user ? user.global_name : user.globalName, user.avatar].map(part => part ?? "").join("\n");
+
+/** The first time is only to know what they look like. It also comes when Discord is late to tell, so it is the weakest sign. */
+function seeLook(user: Record<string, any> | undefined) {
+    if (!user?.id || !user.username || user.bot || !isOffline(user.id)) return;
+    const [old, now] = [looks.get(user.id), lookOf(user)];
+    looks.set(user.id, now);
+    const mark = marks.get(user.id);
+    if (old !== undefined && old !== now && (!mark || mark.kind === "profile" || isOver(mark))) note(user.id, "profile");
+}
+
+function seeFriends() {
+    for (const { id, user } of RelationshipStore.getFriends()) seeLook(user ?? UserStore.getUser(id));
+}
+
 function forget(id: string) {
     if (!marks.delete(id)) return false;
     refreshMemberListDecorators(id);
@@ -89,12 +111,12 @@ function ago(mark: Mark): string {
     return minutes < 1 ? t("a moment ago") : t("{} min ago", minutes);
 }
 
-const short = (mark: Mark) => mark.inCall ? t("in a call") : t("active {}", ago(mark));
+const short = (mark: Mark) => mark.inCall ? t("in a call") : t(mark.kind === "profile" ? "possibly active {}" : "active {}", ago(mark));
 const full = (mark: Mark) => mark.inCall ? t("Shows as offline, but is in a call now") : t(DID[mark.kind], ago(mark));
 
 definePlugin({
     name: "OfflineActivity",
-    description: "Shows next to the name when someone who appears offline writes, types, reacts or joins a call. Someone invisible who does nothing can't be told apart.",
+    description: "Shows next to the name when someone who appears offline writes, types, edits, reacts, joins a call or changes their picture or name. Someone invisible who does nothing can't be told apart.",
     authors: [{ name: "ccrccne" }],
     tags: ["Friends", "Utility"],
     settings,
@@ -113,6 +135,9 @@ definePlugin({
         MESSAGE_CREATE(message) {
             if (!message.webhook_id && !message.author?.bot) note(message.author?.id, "message");
         },
+        MESSAGE_UPDATE(message) {
+            if (!message.webhook_id && !message.author?.bot && justEdited(message.edited_timestamp)) note(message.author?.id, "edit");
+        },
         TYPING_START: data => note(data.user_id, "typing"),
         MESSAGE_REACTION_ADD: data => note(data.user_id, "reaction"),
         VOICE_STATE_UPDATE(state) {
@@ -124,18 +149,29 @@ definePlugin({
         },
         PRESENCE_UPDATE(data) {
             const id = data.user?.id;
-            if (id && data.status !== "offline" && forget(id) && settings.store.messages) refreshMessageDecorations();
+            if (!id) return;
+            if (data.status === "offline") return seeLook(data.user?.username ? data.user : UserStore.getUser(id));
+            looks.delete(id);
+            if (forget(id) && settings.store.messages) refreshMessageDecorations();
         },
+        GUILD_MEMBER_UPDATE: data => seeLook(data.user),
+        USER_UPDATE: data => seeLook(data),
         // Another account, or a new connection: what was known is from before.
-        READY: () => marks.clear(),
+        READY() {
+            marks.clear();
+            looks.clear();
+        },
+        READY_SUPPLEMENTAL: seeFriends,
     },
 
     start() {
+        seeFriends();
         timer = setInterval(tidy, MINUTE);
     },
 
     stop() {
         clearInterval(timer);
         marks.clear();
+        looks.clear();
     },
 });
