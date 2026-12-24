@@ -13302,3 +13302,65 @@ fn voice_log_keeps_who_comes_in_and_out_of_the_call() {
     state(&mut rig, "100", Value::Null);
     assert!(tooltip(&mut rig).is_none(), "{:?}", tooltip(&mut rig));
 }
+
+#[test]
+fn offline_activity_marks_only_who_is_known_to_be_offline() {
+    use crate::plugin_api::member_list_decorators::{Row, for_row};
+    let mut rig = Rig::new();
+    crate::api::state::reset();
+    let ready = json!({
+        "user": { "id": "100", "username": "me" },
+        "guilds": [],
+        "relationships": [
+            { "id": "200", "type": 1, "user": { "id": "200", "username": "hidden" } },
+            { "id": "201", "type": 1, "user": { "id": "201", "username": "here" } },
+        ],
+    });
+    crate::api::state::ingest("READY", &ready.to_string());
+    rig.builtin("OfflineActivity");
+    let event = |rig: &mut Rig, name: &str, data: Value| {
+        crate::api::state::ingest(name, &data.to_string());
+        rig.after(name, &data.to_string());
+        rig.pump();
+    };
+    let presence = |id: &str, status: &str| json!({ "user": { "id": id }, "status": status, "client_status": {}, "activities": [] });
+    let mark = |rig: &mut Rig, user: u64| {
+        let row = Row::Friend { user };
+        for_row(row);
+        let rows = json!({ "rows": [{ "type": "friend", "guildId": "", "userId": user.to_string(), "channelId": "", "isOwner": false }] });
+        rig.after("equicord:member-decorators", &rows.to_string());
+        for_row(row).into_iter().find_map(|shown| shown.text)
+    };
+    let typing = |id: &str| json!({ "user_id": id, "channel_id": "9", "timestamp": 1 });
+
+    event(&mut rig, "PRESENCE_UPDATE", presence("201", "online"));
+    for id in ["200", "201", "202", "100"] {
+        event(&mut rig, "TYPING_START", typing(id));
+    }
+    assert_eq!(mark(&mut rig, 200).as_deref(), Some("active a moment ago"));
+    // Online, unknown and yourself.
+    assert_eq!(mark(&mut rig, 201), None);
+    assert_eq!(mark(&mut rig, 202), None);
+    assert_eq!(mark(&mut rig, 100), None);
+
+    // Someone who is no friend counts once Discord says they went offline.
+    event(&mut rig, "PRESENCE_UPDATE", presence("202", "offline"));
+    assert_eq!(mark(&mut rig, 202), None);
+    let message = json!({ "id": "5", "channel_id": "9", "content": "hi", "author": { "id": "202", "username": "x" } });
+    event(&mut rig, "MESSAGE_CREATE", message);
+    assert!(mark(&mut rig, 202).is_some());
+
+    let voice = |channel: Value| json!({ "user_id": "200", "channel_id": channel, "guild_id": "1" });
+    event(&mut rig, "VOICE_STATE_UPDATE", voice(json!("8")));
+    assert_eq!(mark(&mut rig, 200).as_deref(), Some("in a call"));
+    event(&mut rig, "VOICE_STATE_UPDATE", voice(Value::Null));
+    assert_eq!(mark(&mut rig, 200).as_deref(), Some("active a moment ago"));
+
+    // Showing as online, there is nothing left to tell, also after going offline again.
+    event(&mut rig, "PRESENCE_UPDATE", presence("200", "online"));
+    assert_eq!(mark(&mut rig, 200), None);
+    event(&mut rig, "PRESENCE_UPDATE", presence("200", "offline"));
+    assert_eq!(mark(&mut rig, 200), None);
+    rig.disable("OfflineActivity");
+    crate::api::state::reset();
+}

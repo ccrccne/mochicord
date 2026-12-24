@@ -3679,3 +3679,14 @@ Every hour	Cada hora
 Pauses the plugins that only decorate Discord while a game or a video fills the screen, and brings them back after.	Pausa los plugins que solo decoran Discord mientras un juego o un video ocupa toda la pantalla, y los reactiva después.
 Plugins that are never paused, separated by commas	Plugins que nunca se pausan, separados por comas
 Also give back unused memory when it starts	También devuelve la memoria sin usar cuando empieza
+Shows next to the name when someone who appears offline writes, types, reacts or joins a call. Someone invisible who does nothing can't be told apart.	Muestra al lado del nombre cuando alguien que aparece desconectado escribe, reacciona o entra a una llamada. Si está en invisible y no hace nada, no se puede saber.
+How long the mark stays after the last thing they did	Cuánto dura la marca después de lo último que hizo
+Show the mark in messages too	Mostrar la marca también en los mensajes
+5 minutes	5 minutos
+10 minutes	10 minutos
+Shows as offline, but wrote a message {}	Aparece desconectado, pero escribió un mensaje {}
+Shows as offline, but was typing {}	Aparece desconectado, pero estaba escribiendo {}
+Shows as offline, but reacted to a message {}	Aparece desconectado, pero reaccionó a un mensaje {}
+Shows as offline, but was in a call {}	Aparece desconectado, pero estaba en una llamada {}
+Shows as offline, but is in a call now	Aparece desconectado, pero está en una llamada ahora
+active {}	activo {}
