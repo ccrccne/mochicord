@@ -287,6 +287,17 @@ fn may_check(state: &State) -> bool {
     }
 }
 
+fn latest_release() -> Value {
+    serde_json::json!({
+        "method": "GET",
+        "path": format!("https://api.github.com/repos/{REPO}/releases/latest"),
+        "headers": {
+            "Accept": "application/vnd.github+json",
+            "User-Agent": "Mochicord",
+        },
+    })
+}
+
 fn check() {
     let mut state = STATE.lock().unwrap_or_else(|err| err.into_inner());
     if !may_check(&state) {
@@ -324,15 +335,7 @@ fn check() {
         });
         return;
     }
-    let request = serde_json::json!({
-        "method": "GET",
-        "path": format!("https://api.github.com/repos/{REPO}/releases/latest"),
-        "headers": {
-            "Accept": "application/vnd.github+json",
-            "User-Agent": "Mochicord",
-        },
-    });
-    rest::public_get(request, |result| {
+    rest::public_get(latest_release(), |result| {
         let auto = AUTO.swap(false, Ordering::Relaxed);
         let state = match result {
             Ok(response) if response.status == 200 => match serde_json::from_str::<Value>(&response.text) {
@@ -672,6 +675,15 @@ mod tests {
         for same_or_unknown in ["v1.0.0", "v0.9.9", "", "beta", "v1.x"] {
             assert_eq!(newer(same_or_unknown, "1.0.0"), None, "{same_or_unknown}");
         }
+    }
+
+    #[test]
+    #[ignore = "asks GitHub"]
+    fn github_answers_with_a_version() {
+        let response = crate::api::fetch::send(&latest_release(), None, crate::api::fetch::Mode::External).unwrap();
+        assert_eq!(response.status, 200, "{}", response.text);
+        let release: Value = serde_json::from_str(&response.text).unwrap();
+        assert!(newer(release["tag_name"].as_str().unwrap(), "0.9.0").is_some());
     }
 
     #[test]
