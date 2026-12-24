@@ -141,6 +141,13 @@ pub enum Task {
     },
     Setting(String),
     #[cfg(feature = "quickjs")]
+    CleanMemory,
+    #[cfg(feature = "quickjs")]
+    Pause {
+        owner: String,
+        plugins: Vec<String>,
+    },
+    #[cfg(feature = "quickjs")]
     Image {
         plugin: String,
         id: u32,

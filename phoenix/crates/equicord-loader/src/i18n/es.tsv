@@ -3540,7 +3540,6 @@ Copy server ID	Copiar ID del servidor
 Copy server name	Copiar nombre del servidor
 Copy icon link	Copiar enlace del icono
 Later	Más tarde
-Restart Discord?	¿Reiniciar Discord?
 Plugins changed	Cambiaste plugins
 Most plugins already work. Restart if you do not see a change.	Casi todos los plugins ya funcionan. Reinicia si no ves algún cambio.
 #channel mention	Mención #canal
@@ -3672,3 +3671,11 @@ Mute and deafen others on the server when you have permission.	Silencia y ensord
 Mochicord {} is available	Mochicord {} está disponible
 Click here to download the new version.	Haz clic aquí para descargar la versión nueva.
 Shows your other accounts as offline while you are using a different one.	Hace que tus otras cuentas aparezcan desconectadas mientras usas una distinta.
+Gives back the memory Discord no longer uses, while you are in another window.	Devuelve la memoria que Discord ya no usa, mientras estás en otra ventana.
+How often memory is cleaned	Cada cuánto se limpia la memoria
+Every 10 minutes	Cada 10 minutos
+Every 30 minutes	Cada 30 minutos
+Every hour	Cada hora
+Pauses the plugins that only decorate Discord while a game or a video fills the screen, and brings them back after.	Pausa los plugins que solo decoran Discord mientras un juego o un video ocupa toda la pantalla, y los reactiva después.
+Plugins that are never paused, separated by commas	Plugins que nunca se pausan, separados por comas
+Also give back unused memory when it starts	También devuelve la memoria sin usar cuando empieza

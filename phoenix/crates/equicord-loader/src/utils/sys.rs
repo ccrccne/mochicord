@@ -537,6 +537,70 @@ pub fn release_memory_pressure() {
     }
 }
 
+#[cfg(windows)]
+#[link(name = "kernel32")]
+unsafe extern "system" {
+    fn HeapSetInformation(heap: *mut std::ffi::c_void, class: i32, info: *const u32, size: usize) -> i32;
+    fn K32GetProcessMemoryInfo(process: *mut std::ffi::c_void, counters: *mut usize, size: u32) -> i32;
+    fn GetCurrentProcess() -> *mut std::ffi::c_void;
+}
+
+#[cfg(windows)]
+#[link(name = "shell32")]
+unsafe extern "system" {
+    fn SHQueryUserNotificationState(state: *mut i32) -> i32;
+}
+
+/// The memory only this process uses, in bytes.
+pub fn private_memory() -> Option<usize> {
+    #[cfg(windows)]
+    {
+        // PROCESS_MEMORY_COUNTERS_EX: two u32, then nine sizes, PrivateUsage last.
+        let mut counters = [0usize; 10];
+        let size = size_of_val(&counters) as u32;
+        // The first field of the structure is its own size.
+        counters[0] = size as usize;
+        // SAFETY: the buffer is as long as the size given with it.
+        let read = unsafe { K32GetProcessMemoryInfo(GetCurrentProcess(), counters.as_mut_ptr(), size) };
+        (read != 0).then_some(counters[9])
+    }
+    #[cfg(not(windows))]
+    None
+}
+
+/// Gives the free pages every heap of Discord keeps back to the system.
+pub fn trim_heaps() {
+    release_memory_pressure();
+    #[cfg(windows)]
+    {
+        const HEAP_OPTIMIZE_RESOURCES: i32 = 3;
+        // HEAP_OPTIMIZE_RESOURCES_INFORMATION: version 1, no flags.
+        let info = [1u32, 0];
+        // SAFETY: without a heap Windows does it for all of them, under their own locks.
+        unsafe {
+            HeapSetInformation(
+                std::ptr::null_mut(),
+                HEAP_OPTIMIZE_RESOURCES,
+                info.as_ptr(),
+                size_of_val(&info),
+            );
+        }
+    }
+}
+
+/// Whether a game, a video or a presentation fills the screen.
+pub fn fullscreen() -> bool {
+    #[cfg(windows)]
+    {
+        // QUNS_BUSY, QUNS_RUNNING_D3D_FULL_SCREEN and QUNS_PRESENTATION_MODE.
+        let mut state = 0;
+        // SAFETY: the call only writes the state.
+        unsafe { SHQueryUserNotificationState(&mut state) >= 0 && (2..=4).contains(&state) }
+    }
+    #[cfg(not(windows))]
+    false
+}
+
 /// Whether `addr` could be an 8-byte aligned user-space pointer: above the first 64 KiB, below 2^48.
 #[inline]
 pub fn is_plausible_ptr(addr: usize) -> bool {
@@ -669,5 +733,20 @@ mod tests {
             );
             assert_eq!(std::hint::black_box(target as extern "C" fn() -> u32)(), 0x1111);
         }
+    }
+}
+
+#[cfg(all(test, windows))]
+mod memory_tests {
+    #[test]
+    fn trimming_the_heaps_gives_memory_back() {
+        let before = super::private_memory().unwrap();
+        assert!(before > 1 << 20 && before < 1 << 36, "{before}");
+        let mut blocks: Vec<Vec<u8>> = (0..200_000).map(|_| vec![1u8; 400]).collect();
+        let full = super::private_memory().unwrap();
+        assert!(full > before + (50 << 20), "{before} {full}");
+        blocks.clear();
+        super::trim_heaps();
+        assert!(super::private_memory().unwrap() < full - (30 << 20));
     }
 }

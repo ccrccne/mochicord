@@ -99,6 +99,11 @@ pub struct Engine {
     // What the plugin being called was called for, and how often each one was slow at it.
     doing: String,
     slow: std::collections::HashMap<(&'static str, String), u32>,
+    // How long each one has worked since the last cleaning.
+    worked: std::collections::HashMap<&'static str, Duration>,
+    worked_since: Instant,
+    // Who paused other plugins, and which. Never saved, so they are back after a restart.
+    paused: Option<(String, HashSet<String>)>,
 }
 
 fn fits_pending(def: &Value, value: &Value) -> bool {
@@ -713,6 +718,26 @@ fn host<'js>(ctx: &Ctx<'js>, shared: &Rc<Shared>, name: &str) -> rquickjs::Resul
                 rquickjs::TypedArray::<u8>::new(ctx, crate::patches::auto_zipper::zip(&entries, level.min(10)))
             },
         )?,
+    )?;
+    let owner = name.to_owned();
+    host.set(
+        "pausePlugins",
+        Function::new(ctx.clone(), move |plugins: Vec<String>| {
+            super::send(Task::Pause {
+                owner: owner.clone(),
+                plugins,
+            });
+        })?,
+    )?;
+    host.set(
+        "cleanMemory",
+        Function::new(ctx.clone(), || {
+            super::send(Task::CleanMemory);
+        })?,
+    )?;
+    host.set(
+        "isFullscreen",
+        Function::new(ctx.clone(), crate::utils::sys::fullscreen)?,
     )?;
     host.set(
         "storeQuery",
@@ -1462,6 +1487,9 @@ impl Engine {
             shared,
             doing: String::new(),
             slow: std::collections::HashMap::new(),
+            worked: std::collections::HashMap::new(),
+            worked_since: Instant::now(),
+            paused: None,
         })
     }
 
@@ -1776,6 +1804,7 @@ impl Engine {
         let interrupted = self.shared.interrupted.get();
         self.disarm();
         self.note_slow(index, began.elapsed());
+        *self.worked.entry(self.loaded[index].plugin.name).or_default() += began.elapsed();
         let leftover = self.runtime.is_job_pending();
         let mut retire = false;
         let loaded = &mut self.loaded[index];
@@ -1881,12 +1910,76 @@ impl Engine {
         if self.loaded[index].live.take().is_some() {
             self.trim_memory();
         }
+        // Whoever paused the others is gone, so they go on.
+        let name = self.loaded[index].plugin.name;
+        if self.paused.as_ref().is_some_and(|(owner, _)| owner == name) {
+            self.pause(name, Vec::new());
+        }
+    }
+
+    fn pause(&mut self, owner: &str, plugins: Vec<String>) {
+        let names: HashSet<String> = plugins.into_iter().filter(|name| name != owner).collect();
+        let before = self.running_count();
+        self.paused = (!names.is_empty()).then(|| (owner.to_owned(), names));
+        for index in 0..self.loaded.len() {
+            self.sync(index);
+        }
+        log(&format!(
+            "plugins: {} running, {before} before {owner} changed the pause",
+            self.running_count()
+        ));
+    }
+
+    fn running_count(&self) -> usize {
+        self.loaded.iter().filter(|loaded| loaded.running).count()
+    }
+
+    fn clean_memory(&mut self) {
+        let megabytes = |bytes: usize| bytes / (1 << 20);
+        let plugins = self.runtime.memory_usage().malloc_size as usize;
+        self.runtime.run_gc();
+        let left = self.runtime.memory_usage().malloc_size as usize;
+        let mut worked: Vec<_> = self.worked.drain().collect();
+        worked.sort_by_key(|&(_, time)| std::cmp::Reverse(time));
+        let total: Duration = worked.iter().map(|&(_, time)| time).sum();
+        let most: Vec<_> = worked
+            .iter()
+            .take(6)
+            .map(|(name, time)| format!("{name} {}", time.as_millis()))
+            .collect();
+        log(&format!(
+            "plugins: {} ms of work in {} s, most by {}",
+            total.as_millis(),
+            self.worked_since.elapsed().as_secs(),
+            most.join(", ")
+        ));
+        self.worked_since = Instant::now();
+        // The heaps take a moment, and no plugin has to wait for them.
+        std::thread::spawn(move || {
+            let before = crate::utils::sys::private_memory();
+            let began = Instant::now();
+            crate::utils::sys::trim_heaps();
+            let took = began.elapsed().as_millis();
+            if let (Some(before), Some(after)) = (before, crate::utils::sys::private_memory()) {
+                log(&format!(
+                    "memory: Discord {} MB, {} before, in {took} ms. Plugins {} MB, {} before",
+                    megabytes(after),
+                    megabytes(before),
+                    megabytes(left),
+                    megabytes(plugins)
+                ));
+            }
+        });
     }
 
     fn sync(&mut self, index: usize) {
         let loaded = &self.loaded[index];
         declared::toggle(loaded.plugin.name, loaded.plugin.enabled());
-        let wanted = loaded.plugin.enabled() && loaded.strikes < MAX_STRIKES;
+        let paused = self
+            .paused
+            .as_ref()
+            .is_some_and(|(_, names)| names.contains(loaded.plugin.name) && !loaded.plugin.required);
+        let wanted = loaded.plugin.enabled() && loaded.strikes < MAX_STRIKES && !paused;
         if wanted == loaded.running {
             return;
         }
@@ -2244,6 +2337,13 @@ impl Engine {
             } => {
                 self.refresh_surface_providers(surface, None, Some(deadline));
                 let _ = reply.try_send(());
+            }
+            Task::CleanMemory => self.clean_memory(),
+            Task::Pause { owner, plugins } => {
+                let running = |loaded: &Loaded| loaded.running && loaded.plugin.name == owner;
+                if self.loaded.iter().any(running) {
+                    self.pause(&owner, plugins);
+                }
             }
             Task::Setting(key) => {
                 let data = json!(key).to_string();

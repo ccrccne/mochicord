@@ -1784,6 +1784,14 @@ declare const equicord: {
         /** level 0 stores, 1 to 9 deflate, defaults to 6. */
         zipSync(files: Record<string, Uint8Array>, options?: { level?: number }): Uint8Array;
     };
+    readonly performance: {
+        /** Collects what the plugins no longer use and gives the free memory of Discord back to the system. */
+        cleanMemory(): void;
+        /** Whether a game, a video or a presentation fills the screen. Always false off Windows. */
+        isFullscreen(): boolean;
+        /** Stops other plugins without changing their settings, until this one is stopped or asks with an empty list. */
+        pausePlugins(names: string[]): void;
+    };
     /** Cached Discord user settings from Gateway READY / USER_SETTINGS_UPDATE + REST PATCH helper. */
     readonly userSettings: {
         get<T = any>(key: string, fallback?: T): T;

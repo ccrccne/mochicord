@@ -121,7 +121,6 @@ enum ModalMode {
     Custom { id: u64, owner: String },
     ScrollableAlert,
     ScrollableConfirm { id: u64, owner: String },
-    Restart,
 }
 
 #[derive(Clone)]
@@ -245,13 +244,6 @@ fn dispatch_modal_action(action: &str, value: Option<&str>) {
         }
         ModalMode::ScrollableAlert => {
             if action == CLOSE_ACTION {
-                let _ = close_view_modal();
-            }
-        }
-        ModalMode::Restart => {
-            if action == CONFIRM_ACTION {
-                crate::patches::relaunch::request();
-            } else if action == CLOSE_ACTION {
                 let _ = close_view_modal();
             }
         }
@@ -782,32 +774,6 @@ pub fn open_scrollable_confirm(id: u64, owner: String, title: String, message: S
     Gpui::reset_scroll_boxes();
     forget_places();
     if !open_custom_view_modal(shown_title, MODAL_SIZE_LG, render_active_modal) {
-        *ACTIVE_MODAL.lock().unwrap_or_else(|e| e.into_inner()) = None;
-        return false;
-    }
-    true
-}
-
-/// Asks whether to restart Discord now or later.
-pub fn open_restart(message: &str) -> bool {
-    let tr = |text: &str| crate::i18n::tr(text).into_owned();
-    let title = tr("Restart Discord?");
-    let button = |id: &str, label: &str, variant: &str, action: &str| json!({ "id": id, "label": tr(label), "variant": variant, "action": action });
-    let modal = ActivePluginModal {
-        mode: ModalMode::Restart,
-        title: title.clone(),
-        size: MODAL_SIZE_SM,
-        body: json!({ "type": "text", "text": tr(message), "size": 14, "color": "text" }),
-        footer: vec![
-            button("eq-restart-later", "Later", "secondary", CLOSE_ACTION),
-            button("eq-restart-now", "Restart Now", "primary", CONFIRM_ACTION),
-        ],
-    };
-    let prev = ACTIVE_MODAL.lock().unwrap_or_else(|e| e.into_inner()).replace(modal);
-    emit_modal_close(prev);
-    Gpui::reset_scroll_boxes();
-    forget_places();
-    if !open_custom_view_modal(title, MODAL_SIZE_SM, render_active_modal) {
         *ACTIVE_MODAL.lock().unwrap_or_else(|e| e.into_inner()) = None;
         return false;
     }

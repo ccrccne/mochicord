@@ -13120,3 +13120,79 @@ fn custom_timestamps_stand_for_the_native_time() {
     settings_model::put("plugins.CustomTimestamps.formats", json!({}));
     crate::api::state::reset();
 }
+
+#[test]
+fn paused_plugins_come_back_with_their_settings_untouched() {
+    let mut rig = Rig::new();
+    let counting = "equicord.definePlugin({
+        start() { equicord.storage.set('starts', equicord.storage.get('starts', 0) + 1) },
+        stop() { equicord.storage.set('stops', equicord.storage.get('stops', 0) + 1) },
+    })";
+    rig.load("PausedOne", counting);
+    rig.load("GoesOn", counting);
+    rig.load(
+        "Pauser",
+        "equicord.definePlugin({ start() { equicord.performance.pausePlugins(['PausedOne', 'Pauser', 'NotThere']) } })",
+    );
+    let pump = |rig: &mut Rig| {
+        while let Ok(task) = rig.tasks.try_recv() {
+            rig.engine.handle(task);
+        }
+    };
+    pump(&mut rig);
+    assert_eq!(rig.storage("PausedOne"), json!({ "starts": 1, "stops": 1 }));
+    assert_eq!(rig.storage("GoesOn"), json!({ "starts": 1 }));
+    assert!(settings_model::value("plugins.PausedOne.enabled") != Some(json!(false)));
+
+    // Turning a paused one off and on does not wake it.
+    rig.engine.handle(Task::Setting("plugins.PausedOne.enabled".to_owned()));
+    assert_eq!(rig.storage("PausedOne")["starts"], json!(1));
+
+    // The plugin that paused it stops without giving it back.
+    let key = "plugins.Pauser.enabled";
+    settings_model::set(key, false);
+    rig.engine.handle(Task::Setting(key.to_owned()));
+    pump(&mut rig);
+    assert_eq!(rig.storage("PausedOne"), json!({ "starts": 2, "stops": 1 }));
+    assert_eq!(rig.storage("GoesOn"), json!({ "starts": 1 }));
+
+    // What it asked for while it was stopping is too late.
+    rig.engine.handle(Task::Pause {
+        owner: "Pauser".to_owned(),
+        plugins: vec!["GoesOn".to_owned()],
+    });
+    assert_eq!(rig.storage("GoesOn"), json!({ "starts": 1 }));
+}
+
+#[test]
+fn light_mode_only_names_plugins_that_exist() {
+    let (_, code) = BUILTIN
+        .iter()
+        .find(|(_, code)| code.starts_with("// @name LightMode\n"))
+        .unwrap();
+    let list = code
+        .split("var DECORATION = [")
+        .nth(1)
+        .unwrap()
+        .split(']')
+        .next()
+        .unwrap();
+    let names: Vec<&str> = list.split('"').skip(1).step_by(2).collect();
+    assert!(names.len() > 15);
+    for name in names {
+        let header = format!("// @name {name}\n");
+        assert!(BUILTIN.iter().any(|(_, code)| code.starts_with(&header)), "{name}");
+    }
+}
+
+#[test]
+fn light_mode_and_auto_cleanup_run() {
+    let mut rig = Rig::new();
+    rig.builtin("LightMode");
+    rig.builtin("AutoCleanup");
+    assert_eq!(rig.engine.active_count(), 2);
+    rig.engine.handle(Task::CleanMemory);
+    assert_eq!(rig.engine.active_count(), 2);
+    rig.disable("LightMode");
+    rig.disable("AutoCleanup");
+}

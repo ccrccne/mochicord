@@ -239,7 +239,7 @@ mod tests {
         crate::api::state::apply(&mut state, "READY", &ready);
         kept().fill(&mut state, &ready);
 
-        let guild: Value = serde_json::from_str(&state.guilds["10"]).unwrap();
+        let guild: Value = serde_json::from_str(state.guilds.get("10").unwrap()).unwrap();
         assert_eq!(guild["name"], "New");
         assert_eq!(guild["icon"], "i");
         assert_eq!(guild["member_count"], 5);
@@ -263,9 +263,9 @@ mod tests {
             "id": "10", "data_mode": "full", "properties": { "name": "New" }, "roles": [], "channels": [],
         }] });
         crate::api::state::apply(&mut state, "READY", &ready);
-        let before = state.guilds["10"].clone();
+        let before = state.guilds.get("10").unwrap().to_owned();
         kept().fill(&mut state, &ready);
-        assert_eq!(state.guilds["10"], before);
+        assert_eq!(state.guilds.get("10").unwrap(), before);
         assert!(state.channels.is_empty());
     }
 

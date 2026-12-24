@@ -32,6 +32,9 @@ pub(super) const ICON: [f32; 4] = [0.0, 0.0, 0.73, 1.0];
 const LINK: [f32; 4] = [0.6, 0.85, 0.62, 1.0];
 const RED: [f32; 4] = [0.0, 0.8, 0.65, 1.0];
 const YELLOW: [f32; 4] = [0.11, 0.9, 0.55, 1.0];
+const GOLD: [f32; 4] = [0.13, 0.95, 0.6, 1.0];
+const GOLD_HOVER: [f32; 4] = [0.13, 0.95, 0.68, 1.0];
+const ON_GOLD: [f32; 4] = [0.0, 0.0, 0.08, 1.0];
 
 // GPUI AlignItems / JustifyContent discriminants.
 const START: u8 = 0;
@@ -115,7 +118,6 @@ static RESTART: AtomicBool = AtomicBool::new(false);
 // A plugin was turned on or off and Discord has not been restarted since. Most plugins work without it.
 static CHANGED: AtomicBool = AtomicBool::new(false);
 // The question comes once. After "Later" only the card at the top of the page stays.
-static ASKED: AtomicBool = AtomicBool::new(false);
 static ARMED_DISABLE: AtomicBool = AtomicBool::new(false);
 static MODAL_PLUGIN: Mutex<Option<&'static str>> = Mutex::new(None);
 // What a plugin said about the last value entered, by setting key.
@@ -253,6 +255,20 @@ fn chip(g: &Gpui, text: &str) -> Div {
     g.child(chip, g.text(text, 12.0, 0.0, TEXT))
 }
 
+/// Discord has no yellow button, so this one is drawn with the measures of the others.
+fn restart_button(g: &Gpui) -> Div {
+    let button = g.style(g.flex(g.div()), |style| {
+        style.px::<4>(style.layout.padding, 6.0);
+        style.px::<1>(style.layout.padding + 8, 12.0);
+        style.px::<1>(style.layout.padding + 24, 12.0);
+        style.px::<4>(style.layout.corner_radii, 8.0);
+        style.background(GOLD);
+    });
+    let button = g.hover_background(button, GOLD_HOVER);
+    let button = g.attach_left_click(button, "restart-now", |_, _| relaunch::request());
+    g.child(button, g.text("Restart Now", 14.0, 500.0, ON_GOLD))
+}
+
 fn favorites() -> BTreeSet<String> {
     settings_model::value(FAVORITES_KEY)
         .and_then(|v| v.as_array().cloned())
@@ -291,13 +307,6 @@ fn restart_text() -> &'static str {
     match RESTART.load(Ordering::Relaxed) {
         true => "Restart now to apply new plugins and their settings",
         false => "Most plugins already work. Restart if you do not see a change.",
-    }
-}
-
-fn set_and_ask(name: &'static str, enabled: bool) {
-    set(name, enabled);
-    if !ASKED.swap(true, Ordering::Relaxed) && !crate::components::plugin_modal::open_restart(restart_text()) {
-        ASKED.store(false, Ordering::Relaxed);
     }
 }
 
@@ -714,7 +723,7 @@ fn card_fast(g: &Gpui, plugin: &'static Plugin, meta: &'static CardMeta, enabled
         style.flex_shrink(0.0);
     });
     let controls = g.child(g.child(controls, source_icon), icon);
-    let change: fn(&'static str, bool) = if plugin.required { |_, _| {} } else { set_and_ask };
+    let change: fn(&'static str, bool) = if plugin.required { |_, _| {} } else { set };
     let controls = g.child(controls, g.switch_row(plugin.name, "", "", enabled, change));
     card_content(g, plugin, controls, CARD_HEIGHT, true)
 }
@@ -1041,7 +1050,7 @@ fn management(g: &Gpui, enabled: usize) -> Div {
         };
         let card = g.child(card, g.text(title, 16.0, 600.0, TEXT));
         let card = g.child(card, g.text(restart_text(), 14.0, 0.0, MUTED));
-        let buttons = g.button(row(g, 8.0, START), "Restart Now", PRIMARY, relaunch::request);
+        let buttons = g.child(row(g, 8.0, START), restart_button(g));
         return g.child(card, g.button(buttons, "Later", SECONDARY, restart_later));
     }
     let card = g.child(card, g.text("Plugin Management", 16.0, 600.0, TEXT));

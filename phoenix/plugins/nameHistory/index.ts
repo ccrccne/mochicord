@@ -58,10 +58,13 @@ function ready(data: Record<string, any>) {
 
 async function known() {
     for (const guild of GuildStore.getGuilds()) {
-        for (const one of guild.members ?? []) member(guild.id, one);
-        // Lets the other plugins work between two servers.
-        await new Promise(resolve => setTimeout(resolve, 0));
-        if (!loaded) return;
+        const members = guild.members ?? [];
+        for (let from = 0; from <= members.length; from += 250) {
+            for (const one of members.slice(from, from + 250)) member(guild.id, one);
+            // Lets the other plugins work in between.
+            await new Promise(resolve => setTimeout(resolve, 0));
+            if (!loaded) return;
+        }
     }
     for (const relation of RelationshipStore.getFriends()) person(relation.user ?? UserStore.getUser(relation.id));
 }

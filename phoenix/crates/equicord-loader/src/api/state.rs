@@ -110,6 +110,57 @@ static HYDRATE_FAILURE_LOGGED: OnceLock<()> = OnceLock::new();
 static HYDRATED_GUILDS: Mutex<Option<HashMap<u64, Instant>>> = Mutex::new(None);
 const HYDRATE_TTL: Duration = Duration::from_secs(60);
 
+struct Guild {
+    raw: Box<str>,
+    // Reading a server means reading all its members, and plugins ask for every server at once.
+    summary: OnceLock<Option<String>>,
+}
+
+#[derive(Default)]
+pub(super) struct Guilds(HashMap<String, Guild>);
+
+impl Guilds {
+    pub(super) fn get(&self, id: &str) -> Option<&str> {
+        self.0.get(id).map(|guild| guild.raw.as_ref())
+    }
+
+    /// Whoever asks for this changes the server, so its summary is made again.
+    pub(super) fn get_mut(&mut self, id: &str) -> Option<&mut Box<str>> {
+        let guild = self.0.get_mut(id)?;
+        guild.summary = OnceLock::new();
+        Some(&mut guild.raw)
+    }
+
+    pub(super) fn insert(&mut self, id: String, raw: Box<str>) {
+        let summary = OnceLock::new();
+        self.0.insert(id, Guild { raw, summary });
+    }
+
+    pub(super) fn remove(&mut self, id: &str) {
+        self.0.remove(id);
+    }
+
+    pub(super) fn clear(&mut self) {
+        self.0.clear();
+    }
+
+    pub(super) fn iter(&self) -> impl Iterator<Item = (&String, &Box<str>)> {
+        self.0.iter().map(|(id, guild)| (id, &guild.raw))
+    }
+
+    fn summary(&self, id: &str) -> Option<&str> {
+        Self::summary_of(self.0.get(id)?)
+    }
+
+    fn summaries(&self) -> impl Iterator<Item = &str> {
+        self.0.values().filter_map(Self::summary_of)
+    }
+
+    fn summary_of(guild: &Guild) -> Option<&str> {
+        guild.summary.get_or_init(|| guild_summary(&guild.raw)).as_deref()
+    }
+}
+
 pub(super) struct ClientState {
     me: Option<Box<str>>,
     me_id: Option<String>,
@@ -117,7 +168,7 @@ pub(super) struct ClientState {
     self_activities: Box<str>,
     users: HashMap<String, Box<str>>,
     user_order: VecDeque<String>,
-    pub(super) guilds: HashMap<String, Box<str>>,
+    pub(super) guilds: Guilds,
     pub(super) guild_owners: HashMap<u64, u64>,
     pub(super) channels: HashMap<String, (Option<String>, Box<str>)>,
     read_states: ReadStates,
@@ -181,7 +232,7 @@ impl Default for ClientState {
             self_activities: "[]".into(),
             users: HashMap::new(),
             user_order: VecDeque::new(),
-            guilds: HashMap::new(),
+            guilds: Guilds::default(),
             guild_owners: HashMap::new(),
             channels: HashMap::new(),
             read_states: ReadStates::default(),
@@ -1367,16 +1418,11 @@ pub fn query_json(op: &str, arg1: &str, arg2: &str) -> String {
             }
             "null".to_owned()
         }
-        "guild" => with_state(|s| s.guilds.get(arg1).map_or("null", |v| v.as_ref()).to_owned())
-            .unwrap_or_else(|| "null".to_owned()),
-        "guildSummary" => with_state(|s| guild_summary(s.guilds.get(arg1)?))
+        "guild" => with_state(|s| s.guilds.get(arg1).unwrap_or("null").to_owned()).unwrap_or_else(|| "null".to_owned()),
+        "guildSummary" => with_state(|s| s.guilds.summary(arg1).map(str::to_owned))
             .flatten()
             .unwrap_or_else(|| "null".to_owned()),
-        "guilds" => with_state(|s| {
-            let summaries: Vec<_> = s.guilds.values().filter_map(|raw| guild_summary(raw)).collect();
-            join_json_array(summaries.iter().map(String::as_str))
-        })
-        .unwrap_or_else(|| "[]".to_owned()),
+        "guilds" => with_state(|s| join_json_array(s.guilds.summaries())).unwrap_or_else(|| "[]".to_owned()),
         "guildList" => with_state(|s| Some(raw_fields(s.guilds.get(arg1)?)?.get(arg2)?.get().to_owned()))
             .flatten()
             .unwrap_or_else(|| "null".to_owned()),
@@ -1487,9 +1533,13 @@ pub fn query_json(op: &str, arg1: &str, arg2: &str) -> String {
         "voiceState" => with_state(|s| s.voice_states.get(arg1).map_or("null", |(_, v)| v.as_ref()).to_owned())
             .unwrap_or_else(|| "null".to_owned()),
         "voiceStates" => with_state(|s| {
+            // Most are of another server, and looking for the id is much faster than reading them.
+            let id = memchr::memmem::Finder::new(arg1);
             let here = |voice: &str| {
                 arg1.is_empty()
-                    || serde_json::from_str::<Value>(voice).is_ok_and(|voice| voice["guild_id"].as_str() == Some(arg1))
+                    || id.find(voice.as_bytes()).is_some()
+                        && serde_json::from_str::<Value>(voice)
+                            .is_ok_and(|voice| voice["guild_id"].as_str() == Some(arg1))
             };
             join_json_array(
                 s.voice_states
@@ -3019,5 +3069,35 @@ mod tests {
         assert_eq!(query("emojiGuilds", r#"["12"]"#, ""), json!(["1"]));
         assert_eq!(query("emojiGuilds", r#"["99"]"#, ""), json!([]));
         reset();
+    }
+
+    #[test]
+    fn the_summary_of_a_server_follows_its_changes() {
+        let raw = |name: &str| {
+            json!({ "id": "1", "name": name, "members": [{ "id": "9" }] })
+                .to_string()
+                .into_boxed_str()
+        };
+        let mut guilds = Guilds::default();
+        guilds.insert("1".to_owned(), raw("before"));
+        let name = |guilds: &Guilds| {
+            let summary: Value = serde_json::from_str(guilds.summary("1").unwrap()).unwrap();
+            assert_eq!(summary["lists"], json!(["members"]));
+            assert!(summary.get("members").is_none());
+            summary["name"].as_str().unwrap().to_owned()
+        };
+        assert_eq!(name(&guilds), "before");
+        // The same text is handed out again, not read again.
+        assert_eq!(
+            guilds.summary("1").unwrap().as_ptr(),
+            guilds.summary("1").unwrap().as_ptr()
+        );
+        *guilds.get_mut("1").unwrap() = raw("changed");
+        assert_eq!(name(&guilds), "changed");
+        guilds.insert("1".to_owned(), raw("replaced"));
+        assert_eq!(name(&guilds), "replaced");
+        assert_eq!(guilds.summaries().count(), 1);
+        guilds.remove("1");
+        assert!(guilds.summary("1").is_none());
     }
 }

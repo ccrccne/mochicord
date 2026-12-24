@@ -1777,6 +1777,11 @@
         storage,
         SurfaceClasses,
         stores,
+        performance: Object.freeze({
+            cleanMemory: () => host.cleanMemory(),
+            isFullscreen: () => host.isFullscreen(),
+            pausePlugins: names => host.pausePlugins(Array.from(names, String)),
+        }),
         commands,
         gateway: Object.freeze({
             before: listen("before"),
