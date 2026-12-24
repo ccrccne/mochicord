@@ -164,7 +164,7 @@ declare namespace Equicord {
         | { type: "plugin_card"; name: string; isNew?: boolean; }
         | { type: "plugin_settings"; name: string; }
         | { type: "checkbox"; label: string; value: boolean; action: string; }
-        | { type: "text"; text: string; size?: number; weight?: number; color?: "text" | "muted" | "danger" | "positive" | "brand" | "link" | "warn" | string; width?: number; flexGrow?: number; }
+        | { type: "text"; text: string; /** In a message decoration: this text is the time of the message, with the short one of the compact mode and the one shown on hover. */ time?: { compact?: string; tooltip?: string; }; size?: number; weight?: number; color?: "text" | "muted" | "danger" | "positive" | "brand" | "link" | "warn" | string; width?: number; flexGrow?: number; }
         | { type: "dot"; color?: string; size?: number; }
         | { type: "badge"; text: string; color?: string; bg?: string; }
         | { type: "user_mention"; userId: string; name?: string; }
@@ -821,6 +821,20 @@ declare namespace Equicord {
         selfVideo?(): boolean | null;
         /** Turns your camera on or off the way Phoenix's Toggle Camera keybind does. False when it can't. */
         toggleSelfVideo?(): boolean;
+        /** Shows this name in place of Discord in the title of the windows, `null` shows Discord again. Windows only. */
+        setWindowName?(name: string | null): void;
+        /** Lets message decorations whose text has a `time` stand for the time of their message. */
+        replaceMessageTimes?(on: boolean): void;
+        /** Colors names in messages and in the member list until called with null. A color in `users` ("#rrggbb" by user ID) comes before
+         * `everyone`, which makes one from each ID. Both percentages go from 0 to 100. */
+        setNameColors?(plugin: string, rules: {
+            users?: Record<string, string>;
+            everyone?: { seed: string; saturation: number; lightness: number; };
+            inServers?: boolean;
+            inMemberList?: boolean;
+            /** Leaves names that have a color, such as the one of a role. */
+            onlyUncolored?: boolean;
+        } | null): void;
         showToast?(text: string, kind?: number | "info" | "success" | "warning" | "danger" | "critical"): void;
         speak?(text: string, rate?: number, volume?: number, voice?: string): void;
         openExternal?(url: string): void;

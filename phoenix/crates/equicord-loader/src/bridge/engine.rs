@@ -1435,6 +1435,7 @@ impl Drop for Engine {
             crate::plugin_api::nickname_icons::clear_owner(name);
             crate::plugin_api::profile_sections::clear_owner(name);
             crate::plugin_api::member_list_decorators::clear_owner(name);
+            crate::plugin_api::name_colors::clear_owner(name);
             crate::plugin_api::extensions::clear_owner(name);
             crate::plugin_api::overlay::update(name, "[]");
             crate::plugin_api::notices::clear_owner(name);
@@ -1854,6 +1855,7 @@ impl Engine {
         crate::plugin_api::nickname_icons::clear_owner(name);
         crate::plugin_api::profile_sections::clear_owner(name);
         crate::plugin_api::member_list_decorators::clear_owner(name);
+        crate::plugin_api::name_colors::clear_owner(name);
         crate::plugin_api::extensions::clear_owner(name);
         crate::plugin_api::overlay::update(name, "[]");
         crate::plugin_api::notices::clear_owner(name);

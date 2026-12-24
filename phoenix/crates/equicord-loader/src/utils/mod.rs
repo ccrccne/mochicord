@@ -1,5 +1,7 @@
 pub mod arguments;
 pub mod arm64;
+#[cfg(all(windows, target_arch = "x86_64"))]
+pub mod crash_note;
 pub mod flow;
 pub mod fnv;
 pub mod gif;

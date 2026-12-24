@@ -1,5 +1,6 @@
 use std::collections::BTreeMap;
 use std::fmt;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, PoisonError, Weak};
 
 use iced_x86::{Code, Decoder, DecoderOptions, Instruction, MemorySize, Mnemonic, OpKind, Register};
@@ -299,7 +300,9 @@ impl fmt::Display for Uncached {
 }
 
 const ANSWERS_MAGIC: &[u8; 5] = b"EQLA\x01";
-const ANSWERS_MAX: usize = 4096;
+const ANSWERS_MAX: usize = 1 << 16;
+/// Searches this launch had to run because no saved answer covered them, and the time they took.
+pub static SEARCHED: (AtomicUsize, AtomicUsize) = (AtomicUsize::new(0), AtomicUsize::new(0));
 const ANSWER_NEEDLE_MAX: usize = 4096;
 const SEARCH_RULES: u32 = {
     let source = include_bytes!("image.rs");
@@ -1290,7 +1293,12 @@ impl Image {
 
     fn answered(&self, query: Query, search: impl FnOnce() -> Vec<usize>) -> Vec<usize> {
         self.recall(&query).unwrap_or_else(|| {
+            let started = std::time::Instant::now();
             let hits = search();
+            SEARCHED.0.fetch_add(1, Ordering::Relaxed);
+            SEARCHED
+                .1
+                .fetch_add(started.elapsed().as_micros() as usize, Ordering::Relaxed);
             self.remember(query, &hits);
             hits
         })
@@ -1564,6 +1572,7 @@ impl Image {
         if let Some(hits) = self.recall(&query) {
             return hits.into_iter().filter(|&site| keep(site)).take(max).collect();
         }
+        let started = std::time::Instant::now();
         let table = {
             let guard = slot.lock().unwrap_or_else(PoisonError::into_inner);
             if let Some(existing) = guard.as_ref() {
@@ -1598,6 +1607,10 @@ impl Image {
                 guard.get_or_insert_with(|| arc.clone()).clone()
             }
         };
+        SEARCHED.0.fetch_add(1, Ordering::Relaxed);
+        SEARCHED
+            .1
+            .fetch_add(started.elapsed().as_micros() as usize, Ordering::Relaxed);
         let from = table.partition_point(|&entry| entry >> 32 < rva as u64);
         let to = table.partition_point(|&entry| entry >> 32 <= rva as u64);
         let entries = &table[from..to];

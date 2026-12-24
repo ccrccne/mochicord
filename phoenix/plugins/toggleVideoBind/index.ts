@@ -47,7 +47,6 @@ function handleKeydown({ code, ctrlKey, shiftKey, altKey }: KeyboardEvent) {
 
 definePlugin({
     name: "ToggleVideoBind",
-    normalOnly: true,
     description: "Adds a customizable bind to toggle webcam.",
     tags: ["Utility", "Voice"],
     authors: [EquicordDevs.mochienya],

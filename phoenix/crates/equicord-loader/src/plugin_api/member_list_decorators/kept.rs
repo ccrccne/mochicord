@@ -58,10 +58,23 @@ fn pattern(text: &str) -> (Vec<u8>, Vec<bool>) {
 
 fn only(image: &Image, text: &str, within: Option<(usize, usize)>) -> Result<usize, String> {
     let (needle, mask) = pattern(text);
-    let mut found = image.find_masked(&needle, &mask);
-    if let Some((start, end)) = within {
-        found.retain(|at| (start..end).contains(at));
-    }
+    let matches = |at: usize| {
+        image.read(at, needle.len()).is_some_and(|code| {
+            code.iter()
+                .zip(&needle)
+                .zip(&mask)
+                .all(|((a, b), &fixed)| !fixed || a == b)
+        })
+    };
+    let found: Vec<usize> = match within {
+        Some((start, end)) => (start..end).filter(|&at| matches(at)).collect(),
+        None => {
+            // The answer to a search for fixed bytes is saved for the next launch.
+            let fixed = mask.iter().take_while(|&&fixed| fixed).count();
+            let starts = image.find_code(&needle[..fixed]).unwrap_or_default();
+            starts.into_iter().filter(|&at| matches(at)).collect()
+        }
+    };
     match found[..] {
         [one] => Ok(one),
         _ => Err(format!("{} matches of {text}", found.len())),

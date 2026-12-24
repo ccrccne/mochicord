@@ -50,7 +50,9 @@ impl MaskStack {
                     continue;
                 };
                 masks.extend(arm_masks(image, &body));
-            } else if let Some(body) = x64_function(image, entry) {
+            } else if scales_by_sixteen(image, entry)
+                && let Some(body) = x64_function(image, entry)
+            {
                 masks.extend(x64_masks(&body));
             }
         }
@@ -172,6 +174,14 @@ impl Drop for ViewportScope {
             }
         }
     }
+}
+
+/// Whether the function holds the bytes of the shift every mask lookup makes. Decoding each function without it is slow.
+fn scales_by_sixteen(image: &Image, function: usize) -> bool {
+    image
+        .function_bounds(function)
+        .and_then(|(start, end)| image.read(start, end - start))
+        .is_some_and(|code| code.windows(3).any(|code| matches!(code, [0xc1, 0xe0..=0xe7, 4])))
 }
 
 fn x64_masks(code: &[Instruction]) -> impl Iterator<Item = MaskStack> + '_ {

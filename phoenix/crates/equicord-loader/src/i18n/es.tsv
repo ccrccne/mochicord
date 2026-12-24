@@ -3539,3 +3539,133 @@ Copies the ID, name or icon of a server straight from its menu.	Copia el ID, el 
 Copy server ID	Copiar ID del servidor
 Copy server name	Copiar nombre del servidor
 Copy icon link	Copiar enlace del icono
+Later	Más tarde
+Restart Discord?	¿Reiniciar Discord?
+Plugins changed	Cambiaste plugins
+Most plugins already work. Restart if you do not see a change.	Casi todos los plugins ya funcionan. Reinicia si no ves algún cambio.
+#channel mention	Mención #canal
+1 use	1 uso
+5 uses	5 usos
+10 uses	10 usos
+25 uses	25 usos
+50 uses	50 usos
+100 uses	100 usos
+Advanced search	Búsqueda avanzada
+Any	Cualquiera
+Auto close modal when done	Cerrar la ventana al terminar
+Channel link	Enlace del canal
+Check this field: {}	Revisa este campo: {}
+Command ID	ID del comando
+Embed provider, such as YouTube	Origen de la vista previa, como YouTube
+Embed type	Tipo de vista previa
+Grant temporary membership.	Dar membresía temporal.
+Height of the text	Altura del texto
+Include age-restricted channels	Incluir canales con límite de edad
+Insert an invite in chat	Insertar una invitación en el chat
+Insert in chat	Insertar en el chat
+Invite expiration.	Cuándo vence la invitación.
+Invite max uses.	Usos máximos de la invitación.
+Mention user	Mencionar al usuario
+Mentions everyone	Menciona a todos
+Mentions this role ID	Menciona este ID de rol
+Newer	Más nuevos
+Older	Más viejos
+No	No
+Yes	Sí
+No messages found.	No se encontraron mensajes.
+No text	Sin texto
+Pick another character	Elegir otro personaje
+Replies to this message ID	Responde a este ID de mensaje
+Replies to this user ID	Responde a este ID de usuario
+Reuse existing invite instead of creating a new one.	Usar una invitación que ya existe en vez de crear otra.
+Right click a user, a channel or a server to insert a mention or an invite in the chat you are in.	Haz clic derecho en un usuario, canal o servidor para insertar una mención o una invitación en el chat donde estás.
+Search a character	Buscar un personaje
+Search messages by options Discord does not offer: replies, role mentions, embeds and commands. Type /advancedsearch.	Busca mensajes con opciones que Discord no ofrece: respuestas, menciones de roles, vistas previas y comandos. Escribe /advancedsearch.
+Search messages by replies, role mentions, embeds and commands	Busca mensajes por respuestas, menciones de roles, vistas previas y comandos
+Searching…	Buscando…
+Sending…	Enviando…
+The invite could not be created.	No se pudo crear la invitación.
+The search did not work. Try again in a moment.	La búsqueda no funcionó. Inténtalo de nuevo en un momento.
+The sticker could not be sent.	No se pudo enviar el sticker.
+User ID	ID del usuario
+What to insert for a channel.	Qué insertar para un canal.
+What to insert for a user.	Qué insertar para un usuario.
+Words allowed in between, 0 to 100	Palabras permitidas en medio, de 0 a 100
+Words to search for	Palabras que buscas
+Write on Project Sekai characters and send them as pictures, from the button in the chat box.	Escribe sobre personajes de Project Sekai y envíalos como imagen, desde el botón del chat.
+You cannot create invites in that server.	No puedes crear invitaciones en ese servidor.
+{} messages found	{} mensajes encontrados
+Pick a Color	Elige un color
+Custom Color	Color propio
+Set Color	Cambiar color del nombre
+Sunday Monday Tuesday Wednesday Thursday Friday Saturday	domingo lunes martes miércoles jueves viernes sábado
+Sun Mon Tue Wed Thu Fri Sat	dom lun mar mié jue vie sáb
+January February March April May June July August September October November December	enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre
+[Today at] HH:mm:ss	[Hoy a las] HH:mm:ss
+[Yesterday at] HH:mm:ss	[Ayer a las] HH:mm:ss
+{} seconds	{} segundos
+a minute	un minuto
+{} minutes	{} minutos
+an hour	una hora
+{} hours	{} horas
+a day	un día
+{} days	{} días
+a month	un mes
+{} months	{} meses
+a year	un año
+{} years	{} años
+in {}	en {}
+{} ago	hace {}
+Messages	Mensajes
+Same day	Hoy
+[calendar] format for today	Formato de [calendar] para hoy
+Last day	Ayer
+[calendar] format for yesterday	Formato de [calendar] para ayer
+Last week	Última semana
+[calendar] format for within the last week	Formato de [calendar] para la última semana
+Older date	Fecha más antigua
+[calendar] format for older dates	Formato de [calendar] para fechas más antiguas
+Calendar formats	Formatos de calendario
+How to format the [calendar] value if used in the above timestamps.	Cómo se muestra [calendar] si lo usas en la hora de arriba.
+This message is a month old	Este mensaje tiene un mes
+This message was sent in the last week	Este mensaje es de la última semana
+This message was sent yesterday	Este mensaje es de ayer
+Edit the formats below to see them live update here	Cambia los formatos de abajo y míralos aquí al momento
+How to use:	Cómo se usa:
+Moment.js formatting documentation	Guía de formatos de Moment.js
+Additionally you can use these in your inputs:	También puedes usar esto en los formatos:
+Today, yesterday or the date	Hoy, ayer o la fecha
+How long ago it was	Cuánto tiempo pasó
+Apply colors only to users who don't have a predefined color	Aplicar colores solo a quienes no tienen un color propio
+Apply colors only in direct messages; do not apply colors in servers.	Aplicar colores solo en mensajes directos, no en servidores.
+Replace role colors in the member list	Cambiar los colores de rol en la lista de miembros
+Apply Color Only In DMs	Colores solo en mensajes directos
+Lightness, in %. Change if the colors are too light or too dark	Luminosidad, en %. Cámbiala si los colores son muy claros u oscuros
+Saturation, in %. Change if the colors are too vibrant or dull	Saturación, en %. Cámbiala si los colores son muy vivos o apagados
+Changing this will shuffle everyone's username color to a new color	Al cambiarlo, todos reciben un color nuevo
+If name colors should be changed within servers	Cambiar también los nombres en los servidores
+Cozy mode	Modo normal
+Time format to use in messages on cozy mode	Formato de la hora en los mensajes del modo normal
+Compact mode	Modo compacto
+Time format on compact mode	Formato de la hora en el modo compacto
+Time format to use on tooltips	Formato de la hora al pasar el ratón
+Tooltip	Al pasar el ratón
+h:mm A	H:mm
+h:mm:ss A	H:mm:ss
+MM/DD/YYYY	DD/MM/YYYY
+MMMM D, YYYY	D [de] MMMM [de] YYYY
+MMMM D, YYYY h:mm A	D [de] MMMM [de] YYYY H:mm
+dddd, MMMM D, YYYY h:mm A	dddd, D [de] MMMM [de] YYYY H:mm
+M/D/YYYY	D/M/YYYY
+MMM D, YYYY	D [de] MMM [de] YYYY
+MMM D, YYYY h:mm A	D [de] MMM [de] YYYY H:mm
+ddd, MMM D, YYYY h:mm A	ddd, D [de] MMM [de] YYYY H:mm
+Greet Stickers	Stickers de saludo
+Send Greets	Enviar saludos
+Server Mute	Silenciar en el servidor
+Server Unmute	Quitar silencio en el servidor
+Server Deafen	Ensordecer en el servidor
+Server Undeafen	Quitar ensordecer en el servidor
+Undeafen	Quitar ensordecer
+Could not update voice state for {}.	No se pudo cambiar la voz de {}.
+Mute and deafen others on the server when you have permission.	Silencia y ensordece a otros en el servidor si tienes permiso.

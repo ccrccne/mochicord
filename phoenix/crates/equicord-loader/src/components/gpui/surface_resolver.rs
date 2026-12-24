@@ -324,16 +324,10 @@ fn refinement(image: &Image, start: usize, end: usize, style: usize) -> Option<u
 }
 
 fn x64_code(image: &Image, start: usize, end: usize) -> Option<Vec<Instruction>> {
-    Some(
-        Decoder::with_ip(
-            64,
-            image.read(start, end.checked_sub(start)?)?,
-            start as u64,
-            DecoderOptions::NONE,
-        )
-        .into_iter()
-        .collect(),
-    )
+    let bytes = image.read(start, end.checked_sub(start)?)?;
+    let mut code = Vec::with_capacity(crate::utils::ops::x86_capacity(bytes.len()));
+    code.extend(Decoder::with_ip(64, bytes, start as u64, DecoderOptions::NONE));
+    Some(code)
 }
 
 #[test]

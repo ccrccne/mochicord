@@ -8,17 +8,21 @@ How the plugins and plugin APIs here compare with Equicord for the web client. C
 
 ## Reworked after the comparison
 
-These were stubs or partial on 2026-12-16 and have been written again since: betterBlockedUsers, betterFolders, betterGifAltText, betterGifPicker, betterPollDetails, betterYoutubeEmbeds, blockKeywords, blurNsfw, callTimer, characterCounter, clientSideBlock, contentWarning, copyEmojiMarkdown, copyStatusUrls, customIdle, expressionManager, fixImagesQuality, friendCodes, friendTags, fullSearchContext, gifCollections, hideAttachments, iLoveSpam, imageFilename, imageLink, inRole, invisibleChat, markdownTables, messageClickActions, messageColors, moreQuickReactions, moreStickers, noBlockedMessages, noF1, normalizeMessageLinks, openInApp, petpet, pinDms, quoter, replyTimestamp, revealAllSpoilers, serverInfo, serverSearch, showHiddenChannels, showMeYourName, showTimeoutDuration, textReplace, tidalEmbeds, toneIndicators, unindent, urlHighlighter, userMessagesPronouns, userVoiceShow, usrbg, validReply, validUser, whoReacted, whosWatching.
+These were stubs or partial on 2026-12-16 and have been written again since: betterBlockedUsers, betterFolders, betterGifAltText, betterGifPicker, betterPollDetails, betterYoutubeEmbeds, blockKeywords, blurNsfw, callTimer, channelTabs, characterCounter, clientSideBlock, commandPalette, contentWarning, copyEmojiMarkdown, copyStatusUrls, customIdle, customTimestamps, customUserColors, expressionManager, fixImagesQuality, friendCodes, friendTags, fullSearchContext, gifCollections, greetStickerPicker, hideAttachments, iLoveSpam, imageFilename, imageLink, inRole, invisibleChat, ircColors, keyboardNavigation, markdownTables, messageClickActions, messageColors, moreQuickReactions, moreStickers, noBlockedMessages, noF1, normalizeMessageLinks, openInApp, petpet, pinDms, quickThemeSwitcher, quoter, replyTimestamp, revealAllSpoilers, serverInfo, serverSearch, showHiddenChannels, showMeYourName, showTimeoutDuration, textReplace, tidalEmbeds, toneIndicators, unindent, urlHighlighter, userMessagesPronouns, userVoiceShow, usrbg, validReply, validUser, voiceButtons, whoReacted, whosWatching, zipPreview.
 
 Known gaps that remain in them:
 
 - `messageClickActions`: Open Thread does nothing.
+- `customTimestamps`: the messages that follow another of the same person keep the native time when hovered, and the text read by screen readers too.
+- `ircColors` and `customUserColors`: names in the direct message list keep their colors.
+- `voiceButtons`: the people of your call and their buttons are at the top of the member list. Others are muted and deafened on the server, with permission, and never only for you.
+- `channelTabs`: up to 6 tabs in the header, without the size, position and animation settings.
 - `showHiddenChannels`: Discord no longer sends the names of hidden channels, so they show as locked.
 - `messageClickActions` replies and edits only on Windows x64.
 
 ## Only for the normal Discord
 
-These 54 cannot do their main job in Phoenix. Phoenix lists them only under "Show Normal Discord Only", and they work in the normal Discord: bannersEverywhere, betterAudioPlayer, betterBackreading, betterRoleDot, betterSearch, betterSettings, channelBadges, clipsEnhancements, consoleJanitor, crashHandler, customFolderIcons, customTimestamps, customUserColors, decor, discordDevBanner, dragFavoriteEmotes, dragify, f8break, fakeProfileThemes, fixCodeblockGap, fixSpotifyEmbeds, fullVcPfp, imageZoom, instantScreenshare, ircColors, loadingQuotes, mediaPlaybackSpeed, mentionAvatars, messageLinkTooltip, mutedServersActivityBadge, noDevtoolsWarning, noMaskedUrlPaste, noOnboardingDelay, noProfileThemes, noRoleHeaders, noServerEmojis, notificationTitle, noUnblockToJump, permissionFreeWill, pictureInPicture, reactErrorDecoder, remix, roleColorEverywhere, searchFix, sekaiStickers, shikiCodeblocks, themeAttributes, title, toggleVideoBind, typingTweaks, userpfp, vcPanelSettings, voiceMessageTranscriber, wigglyText.
+These 46 cannot do their main job in Phoenix. Phoenix lists them only under "Show Normal Discord Only", and they work in the normal Discord: bannersEverywhere, betterAudioPlayer, betterBackreading, betterRoleDot, betterSettings, channelBadges, clipsEnhancements, consoleJanitor, crashHandler, customFolderIcons, decor, discordDevBanner, dragFavoriteEmotes, f8break, fakeProfileThemes, fixCodeblockGap, fixSpotifyEmbeds, fullVcPfp, imageZoom, instantScreenshare, loadingQuotes, mediaPlaybackSpeed, mentionAvatars, messageLinkTooltip, mutedServersActivityBadge, noDevtoolsWarning, noMaskedUrlPaste, noOnboardingDelay, noProfileThemes, noRoleHeaders, noServerEmojis, notificationTitle, noUnblockToJump, permissionFreeWill, pictureInPicture, reactErrorDecoder, remix, roleColorEverywhere, searchFix, shikiCodeblocks, themeAttributes, typingTweaks, userpfp, vcPanelSettings, voiceMessageTranscriber, wigglyText.
 
 ## APIs
 
@@ -209,7 +213,7 @@ advancedPermissions, altKrispSwitch, alwaysExpandProfiles, alwaysExpandRoles, an
 | themeLibrary | name search shows up to 50 themes, no filters, previews, install, likes, info modal or authorization flow. Toolbox opens the tab in a modal |
 | tidalEmbeds | no in-message playable TIDAL player, a button opens the embed in the browser; native TIDAL embed only replaced on live gateway messages |
 | timezones | Set Local Timezone has no timezone picker, it only takes a timezone from the clipboard or the system timezone; message header time has no hover tooltip with the full date; profile time is a profile section button with a dialog instead of the time drawn on the banner |
-| title | window title prefix only applied on macOS (NSWindow setTitle hook), nothing on Windows or Linux |
+| title | nothing on Linux |
 | toastNotifications | the toast shows the author, place and plain text body with the avatar instead of the rendered message under a server or group icon header; right click dismisses without marking the message read; clicking does not open a voice channel's chat |
 | toggleVideoBind | Camera toggling needs live verification on Windows and Linux arm64. The bind can't be a right-side modifier (ShiftRight, ControlRight, AltRight, MetaRight), Pause, CapsLock, PrintScreen, ContextMenu, NumLock, ScrollLock or a numpad key, the keyboard API has no code for them |
 | toneIndicators | no inline tooltip on the indicator text, meanings shown as a message accessory instead; only live gateway messages are handled, not fetched history |
@@ -238,7 +242,7 @@ advancedPermissions, altKrispSwitch, alwaysExpandProfiles, alwaysExpandRoles, an
 | betterBackreading | no scroll or loading behaviour: image preload distance, message load buffer, message count, channel opening position, saved position history, jump to present sooner all unread; only the chatbar button and clear history control exist |
 | betterBanReasons | custom reasons not added to the ban modal options, isTextInputDefault not read; only applies a reason delete duration when the typed reason matches |
 | betterRoleDot | no implementation: copy role color on dot click, bothStyles, copyRoleColorInProfilePopout |
-| betterSearch | no implementation of the extra channel search options |
+| betterSearch | opens its own search window from /advancedsearch; Discord's search box does not get the new options |
 | betterSettings | organizeMenu not read (no categorized settings cog menu), disableFade is web CSS with no clear effect on Phoenix settings (unclear), eagerLoad only reads plugin settings and theme lists, not the settings menu |
 | channelBadges | no badges rendered on channels, only settings and CSS |
 | commandPalette | no palette: hotkey never registered, no command list, search, navigation, status, theme, plugin management, custom commands or DM sending |
@@ -252,7 +256,7 @@ advancedPermissions, altKrispSwitch, alwaysExpandProfiles, alwaysExpandRoles, an
 | disableCallIdle | only keeps outgoing presence non-idle while in voice; the client-side 3 minute DM call idle timeout and the client idle move to the AFK channel are not disabled (unclear whether presence rewriting affects either) |
 | discordDevBanner | format editor and preview only, no developer banner is shown in the client; build channel, number and hash are placeholders instead of the real Phoenix build |
 | dragFavoriteEmotes | metadata only, favorite emotes cannot be reordered by dragging |
-| dragify | settings only, dragging users, channels or servers into chat does nothing: no mention, link or invite insertion |
+| dragify | right click entries insert the text, nothing can be dragged |
 | f8break | metadata only, F8 does not pause the client |
 | fakeProfileThemes | settings only: no decoding of 3y3 colors from bios into profile themes, no profile editor color pickers or copy-3y3 button, nitroFirst never read |
 | fileUpload | only re-hosts remote URLs via Catbox, Litterbox or ShareX; Zipline, Nest, EzHost, encrypting host, S3, 0x0, Gofile, PixelVault, PixelDrain, WebDAV not implemented; no local file upload (Choose File) and no Upload to Host submenu of draft attachments since composer uploads and a file picker are not exposed; no upload interception of attachments, paste auto-upload, Discord size limit bypass (setting only toggled), progress bar, autoSend/autoFormat, APNG to GIF |
@@ -289,7 +293,7 @@ advancedPermissions, altKrispSwitch, alwaysExpandProfiles, alwaysExpandRoles, an
 | revealAllSpoilers | no implementation, no ctrl-click or ctrl+shift-click spoiler reveal |
 | roleColorEverywhere | settings only, nothing reads them; no role colors in mentions, member list headers, voice users, reactors, poll results or message text |
 | searchFix | search is a GET request whose URL cannot be rewritten, so offsets over 5000 are blocked with a toast instead of flipping sort order; the body rewrite path never applies to GET; magnifying glass error is avoided but results past 5000 are not reachable |
-| sekaiStickers | settings only, no chat bar button, no sticker maker modal, AutoCloseModal not read |
+| sekaiStickers | plain text in the system font, no rotation, curve or live preview; it is sent directly |
 | serverSearch | no implementation, no search button in the server list to open the quick switcher |
 | shikiCodeblocks | no Shiki syntax highlighting, no codeblock header with language name or devicon, no copy button; only registers CSS for theme background and foreground colors; tryDiscordHighlighter and ignoredLanguages not read |
 | themeAttributes | no per element attributes: no data-tab-id on tabs, no data-author-id, data-author-username or data-is-self on messages, no per avatar --avatar-url vars; only sets root CSS vars for your own user id, name and avatar |

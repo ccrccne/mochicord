@@ -288,55 +288,64 @@ pub fn code(image: &Image, start: usize, end: usize) -> Vec<Insn> {
 
 pub fn x86_code(bytes: &[u8], start: usize) -> Vec<Insn> {
     let mut info = InstructionInfoFactory::new();
-    Decoder::with_ip(64, bytes, start as u64, DecoderOptions::NONE)
-        .into_iter()
-        .map(|ins| {
-            let op = x86_op(&ins);
-            let used = info.info(&ins).used_registers();
-            let mask = |accesses: &[OpAccess]| {
-                used.iter()
-                    .filter(|used| accesses.contains(&used.access()))
-                    .filter_map(|used| x86_reg(used.register()))
-                    .fold(0, |mask, reg| mask | reg.bit())
-            };
-            let (flags, condition) = x86_flags(&ins);
-            let writes = match op {
-                Op::Call(_) | Op::Jump(_) | Op::Branch(_) | Op::Return | Op::Trap => 0,
-                _ => mask(&[
-                    OpAccess::Write,
-                    OpAccess::CondWrite,
-                    OpAccess::ReadWrite,
-                    OpAccess::ReadCondWrite,
-                ]),
-            };
-            let reads = match op {
-                Op::Immediate { .. } => 0,
-                _ => mask(&[
-                    OpAccess::Read,
-                    OpAccess::CondRead,
-                    OpAccess::ReadWrite,
-                    OpAccess::ReadCondWrite,
-                ]),
-            };
-            let mem = match op {
-                Op::Load { mem, .. } | Op::Store { mem, .. } => Some(mem),
-                _ => (0..ins.op_count())
-                    .any(|operand| ins.op_kind(operand) == OpKind::Memory)
-                    .then(|| x86_mem(&ins))
-                    .flatten(),
-            };
-            Insn {
-                at: ins.ip() as usize,
-                len: ins.len(),
-                op,
-                writes,
-                reads,
-                mem,
-                flags,
-                condition: condition.filter(|_| matches!(op, Op::Branch(_) | Op::Select { .. })),
-            }
-        })
-        .collect()
+    let mut code = Vec::with_capacity(x86_capacity(bytes.len()));
+    code.extend(
+        Decoder::with_ip(64, bytes, start as u64, DecoderOptions::NONE)
+            .into_iter()
+            .map(|ins| {
+                let op = x86_op(&ins);
+                let used = info.info(&ins).used_registers();
+                let mask = |accesses: &[OpAccess]| {
+                    used.iter()
+                        .filter(|used| accesses.contains(&used.access()))
+                        .filter_map(|used| x86_reg(used.register()))
+                        .fold(0, |mask, reg| mask | reg.bit())
+                };
+                let (flags, condition) = x86_flags(&ins);
+                let writes = match op {
+                    Op::Call(_) | Op::Jump(_) | Op::Branch(_) | Op::Return | Op::Trap => 0,
+                    _ => mask(&[
+                        OpAccess::Write,
+                        OpAccess::CondWrite,
+                        OpAccess::ReadWrite,
+                        OpAccess::ReadCondWrite,
+                    ]),
+                };
+                let reads = match op {
+                    Op::Immediate { .. } => 0,
+                    _ => mask(&[
+                        OpAccess::Read,
+                        OpAccess::CondRead,
+                        OpAccess::ReadWrite,
+                        OpAccess::ReadCondWrite,
+                    ]),
+                };
+                let mem = match op {
+                    Op::Load { mem, .. } | Op::Store { mem, .. } => Some(mem),
+                    _ => (0..ins.op_count())
+                        .any(|operand| ins.op_kind(operand) == OpKind::Memory)
+                        .then(|| x86_mem(&ins))
+                        .flatten(),
+                };
+                Insn {
+                    at: ins.ip() as usize,
+                    len: ins.len(),
+                    op,
+                    writes,
+                    reads,
+                    mem,
+                    flags,
+                    condition: condition.filter(|_| matches!(op, Op::Branch(_) | Op::Select { .. })),
+                }
+            }),
+    );
+    code
+}
+
+/// Room for the instructions in `len` bytes, which are four long on average. The decoder cannot tell how many come, and
+/// a list that grows over and over is a good part of the time a launch takes.
+pub fn x86_capacity(len: usize) -> usize {
+    len / 3 + 1
 }
 
 fn x86_flags(ins: &Instruction) -> (Flags, Option<Condition>) {

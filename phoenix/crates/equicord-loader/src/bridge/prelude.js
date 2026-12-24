@@ -3470,6 +3470,9 @@
     const seenMessages = new Map();
     const pendingRewrites = new Map();
     let rewriteTimer;
+    // Phoenix may keep a field in another form than the plugin wrote it, and two plugins can change the same field in turn.
+    const MOST_REWRITES = 4;
+    const sameValue = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
     const askRewrite = message => {
         const next = JSON.parse(JSON.stringify(message));
         const answer = guard("rewriteMessage", () => plugin.rewriteMessage(next));
@@ -3500,12 +3503,15 @@
         seenMessages.set(id, channelId);
         if (seenMessages.size > 512) seenMessages.delete(seenMessages.keys().next().value);
         const known = rewritten.get(id);
+        const source = { ...message };
         if (known) {
-            if (known.hidden) return;
-            const same = Object.entries(known.patch).every(([key, value]) => JSON.stringify(message[key]) === JSON.stringify(value));
-            if (same) return;
+            if (known.hidden || known.times >= MOST_REWRITES) return;
+            const own = Object.keys(known.patch).filter(key => sameValue(message[key], known.patch[key]) || known.shown && sameValue(message[key], known.shown[key]));
+            if (own.length === Object.keys(known.patch).length) return;
+            // The plugin starts from what the message said, not from what it wrote there itself.
+            for (const key of own) source[key] = known.original[key];
         }
-        const answer = askRewrite({ ...message, id, channel_id: channelId });
+        const answer = askRewrite({ ...source, id, channel_id: channelId });
         if (answer === undefined) {
             if (known) rewritten.delete(id);
             return;
@@ -3517,13 +3523,16 @@
             const patch = {};
             const original = {};
             for (const [key, value] of Object.entries(answer)) {
-                if (JSON.stringify(value) === JSON.stringify(message[key])) continue;
+                if (sameValue(value, source[key])) continue;
                 patch[key] = value;
-                original[key] = message[key] ?? null;
+                original[key] = source[key] ?? null;
             }
             if (!Object.keys(patch).length) return;
-            rewritten.set(id, { channelId, patch, original });
+            const entry = { channelId, patch, original, times: (known?.times ?? 0) + 1 };
+            rewritten.set(id, entry);
             patchShown(channelId, id, patch);
+            const after = stores.message(channelId, id);
+            if (after) entry.shown = Object.fromEntries(Object.keys(patch).map(key => [key, after[key]]));
         }
         if (rewritten.size > 512) rewritten.delete(rewritten.keys().next().value);
     };

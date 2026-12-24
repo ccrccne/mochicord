@@ -37,6 +37,7 @@ mod native_accessories;
 
 #[path = "message_header.rs"]
 mod header;
+pub use header::register_natives;
 
 pub(crate) use native_accessories::runtime::append_icon;
 #[cfg(any(
@@ -1362,6 +1363,32 @@ struct HeaderDecorations {
     row: RowIds,
 }
 
+/// A decoration that is the time of the message instead of something beside it.
+fn stands_for_time(entry: &ExtensionEntry) -> bool {
+    entry.meta["node"]["time"].is_object()
+}
+
+/// What a plugin writes in place of the times of a message.
+struct Times {
+    cozy: String,
+    compact: Option<String>,
+    tooltip: Option<String>,
+}
+
+fn message_times(channel: u64, message: u64) -> Option<Times> {
+    let slot = RowKind::Decoration.slot();
+    let [factories] = crate::plugin_api::extensions::visible_matching([slot], super::message_accessories::is_factory);
+    let entries =
+        super::message_accessories::resolve_nodes_with(slot, channel, message, factories, &json!({ "compact": false }));
+    let node = &entries.iter().find(|entry| stands_for_time(entry))?.meta["node"];
+    let text = |text: &serde_json::Value| text.as_str().filter(|text| !text.is_empty()).map(str::to_owned);
+    Some(Times {
+        cozy: text(&node["text"])?,
+        compact: text(&node["time"]["compact"]),
+        tooltip: text(&node["time"]["tooltip"]),
+    })
+}
+
 fn header_decorations(channel: u64, message: u64, compact: bool) -> Option<HeaderDecorations> {
     if crate::api::state::message_override(message).is_some_and(|row| row.hidden) {
         return None;
@@ -1371,13 +1398,14 @@ fn header_decorations(channel: u64, message: u64, compact: bool) -> Option<Heade
     let [entries] = crate::plugin_api::extensions::visible_matching([RowKind::Decoration.slot()], |e| {
         super::message_accessories::is_factory(e) || entry_matches_row(e, &message_str, &channel_str, &author)
     });
-    let entries = super::message_accessories::resolve_nodes_with(
+    let mut entries = super::message_accessories::resolve_nodes_with(
         RowKind::Decoration.slot(),
         channel,
         message,
         entries,
         &json!({ "compact": compact }),
     );
+    entries.retain(|entry| !stands_for_time(entry));
     (!entries.is_empty()).then(|| HeaderDecorations {
         entries,
         row: RowIds {

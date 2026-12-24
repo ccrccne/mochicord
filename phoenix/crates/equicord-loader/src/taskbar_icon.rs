@@ -148,7 +148,7 @@ impl ShellIdentity {
 }
 
 #[repr(C)]
-struct Message {
+pub(crate) struct Message {
     window: Handle,
     message: u32,
     wparam: usize,

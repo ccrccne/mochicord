@@ -20,6 +20,7 @@ pub(crate) mod message_content_layout;
 pub mod message_decorations;
 pub mod message_popover;
 pub mod messages_loaded;
+pub mod name_colors;
 pub mod nickname_icons;
 pub mod notices;
 pub mod notifications;
@@ -38,3 +39,5 @@ pub mod user_area;
 pub mod user_settings;
 #[cfg(all(windows, target_arch = "x86_64"))]
 pub mod voice_panel;
+#[cfg(windows)]
+pub mod window_title;

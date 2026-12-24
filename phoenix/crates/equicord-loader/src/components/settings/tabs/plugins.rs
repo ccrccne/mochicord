@@ -112,6 +112,10 @@ const STATUSES: [Choice; 7] = [
 ];
 
 static RESTART: AtomicBool = AtomicBool::new(false);
+// A plugin was turned on or off and Discord has not been restarted since. Most plugins work without it.
+static CHANGED: AtomicBool = AtomicBool::new(false);
+// The question comes once. After "Later" only the card at the top of the page stays.
+static ASKED: AtomicBool = AtomicBool::new(false);
 static ARMED_DISABLE: AtomicBool = AtomicBool::new(false);
 static MODAL_PLUGIN: Mutex<Option<&'static str>> = Mutex::new(None);
 // What a plugin said about the last value entered, by setting key.
@@ -277,9 +281,29 @@ fn set(name: &'static str, enabled: bool) {
     };
     super::super::keep_outer_scroll();
     settings_model::set(&plugin.key(), enabled);
+    CHANGED.store(true, Ordering::Relaxed);
     if plugin.restart_needed {
         RESTART.store(true, Ordering::Relaxed);
     }
+}
+
+fn restart_text() -> &'static str {
+    match RESTART.load(Ordering::Relaxed) {
+        true => "Restart now to apply new plugins and their settings",
+        false => "Most plugins already work. Restart if you do not see a change.",
+    }
+}
+
+fn set_and_ask(name: &'static str, enabled: bool) {
+    set(name, enabled);
+    if !ASKED.swap(true, Ordering::Relaxed) && !crate::components::plugin_modal::open_restart(restart_text()) {
+        ASKED.store(false, Ordering::Relaxed);
+    }
+}
+
+fn restart_later() {
+    CHANGED.store(false, Ordering::Relaxed);
+    RESTART.store(false, Ordering::Relaxed);
 }
 
 fn disable_all() {
@@ -690,7 +714,7 @@ fn card_fast(g: &Gpui, plugin: &'static Plugin, meta: &'static CardMeta, enabled
         style.flex_shrink(0.0);
     });
     let controls = g.child(g.child(controls, source_icon), icon);
-    let change: fn(&'static str, bool) = if plugin.required { |_, _| {} } else { set };
+    let change: fn(&'static str, bool) = if plugin.required { |_, _| {} } else { set_and_ask };
     let controls = g.child(controls, g.switch_row(plugin.name, "", "", enabled, change));
     card_content(g, plugin, controls, CARD_HEIGHT, true)
 }
@@ -918,6 +942,11 @@ fn shown_fast(
         || meta.desc_lower.contains(search_lower)
 }
 
+/// Among the enabled ones a favorite stays at its letter, where people look for it.
+fn favorites_first(status: &str) -> bool {
+    status != SHOW_ENABLED
+}
+
 struct RenderSnapshot {
     plugins: Vec<&'static Plugin>,
     metas: Vec<&'static CardMeta>,
@@ -953,7 +982,7 @@ fn grid(
                 )
         })
         .collect();
-    if !snap.favs.is_empty() {
+    if favorites_first(status) && !snap.favs.is_empty() {
         visible.sort_by_key(|&i| !snap.favs.contains(snap.plugins[i].name));
     }
     let heading = if filtered {
@@ -1003,16 +1032,17 @@ fn grid(
 
 fn management(g: &Gpui, enabled: usize) -> Div {
     let card = g.card(4.0, 16.0, SURFACE, true);
-    if RESTART.load(Ordering::Relaxed) {
-        let card = g.child(card, g.text("Restart required!", 16.0, 600.0, TEXT));
-        let card = g.child(
-            card,
-            g.text("Restart now to apply new plugins and their settings", 14.0, 0.0, MUTED),
-        );
-        return g.child(
-            card,
-            g.button(row(g, 0.0, START), "Restart", PRIMARY, relaunch::request),
-        );
+    let required = RESTART.load(Ordering::Relaxed);
+    if required || CHANGED.load(Ordering::Relaxed) {
+        let title = if required {
+            "Restart required!"
+        } else {
+            "Plugins changed"
+        };
+        let card = g.child(card, g.text(title, 16.0, 600.0, TEXT));
+        let card = g.child(card, g.text(restart_text(), 14.0, 0.0, MUTED));
+        let buttons = g.button(row(g, 8.0, START), "Restart Now", PRIMARY, relaunch::request);
+        return g.child(card, g.button(buttons, "Later", SECONDARY, restart_later));
     }
     let card = g.child(card, g.text("Plugin Management", 16.0, 600.0, TEXT));
     let card = g.child(
@@ -2301,6 +2331,10 @@ pub(crate) fn modal(g: &Gpui, name: &str) -> Div {
             |_| {},
         );
         settings = g.child(settings, g.notice("icons/Warning.svg", YELLOW, notice));
+        settings = g.child(
+            settings,
+            g.button(row(g, 0.0, START), "Restart Now", PRIMARY, relaunch::request),
+        );
     }
     let visible: Vec<_> = plugin.settings.iter().filter(|setting| !setting.hidden).collect();
     let footer = if plugin.userplugin {
@@ -2805,5 +2839,15 @@ mod tests {
             Some(serde_json::json!({"a": [1, true]}))
         );
         assert_eq!(parse_edit(Literal::Custom("{}"), "{bad json"), None);
+    }
+
+    #[test]
+    fn a_favorite_stays_among_the_enabled_plugins() {
+        let metas = card_meta_batch(&[&PLUGIN]);
+        let favs = HashSet::from([PLUGIN.name.to_owned()]);
+        let listed = |enabled, status| shown_fast(&PLUGIN, metas[0], enabled, "", "", status, &[], &favs);
+        assert!(listed(true, SHOW_ENABLED) && listed(true, SHOW_FAVORITES));
+        assert!(!listed(false, SHOW_ENABLED));
+        assert!(!favorites_first(SHOW_ENABLED) && favorites_first(SHOW_ALL));
     }
 }

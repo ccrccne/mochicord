@@ -365,19 +365,20 @@ const settings = definePluginSettings({
         default: {} as Record<string, BookmarkItem[]>,
         hidden: true,
     },
-    showStatusIndicators: { description: "Show status indicators for DM's", type: OptionType.BOOLEAN, default: true },
+    showStatusIndicators: { hidden: true, description: "Show status indicators for DM's", type: OptionType.BOOLEAN, default: true },
     showBookmarkBar: { description: "", type: OptionType.BOOLEAN, default: true },
     bookmarkNotificationDot: { description: "Show notification dot for bookmarks", type: OptionType.BOOLEAN, default: true },
     persistUnreadCountFallback: { description: "Persist unread badge fallbacks across reloads for tabs and bookmarks", type: OptionType.BOOLEAN, default: true, restartNeeded: false },
-    widerTabsAndBookmarks: { description: "Extend the length of tabs and bookmarks for larger monitors", type: OptionType.BOOLEAN, default: false, restartNeeded: false },
+    widerTabsAndBookmarks: { hidden: true, description: "Extend the length of tabs and bookmarks for larger monitors", type: OptionType.BOOLEAN, default: false, restartNeeded: false },
     tabWidthScale: { type: OptionType.NUMBER, description: "Tab width scale (percentage) - adjustable by dragging tab edges", default: 100, hidden: true, restartNeeded: false },
-    tabHeightScale: { type: OptionType.NUMBER, description: "Tab height scale (percentage).", default: 100, restartNeeded: false },
-    renderAllTabs: { type: OptionType.BOOLEAN, description: "Keep all tabs cached in memory for faster switching (caches scroll position and state)", default: false, restartNeeded: false },
+    tabHeightScale: { hidden: true, type: OptionType.NUMBER, description: "Tab height scale (percentage).", default: 100, restartNeeded: false },
+    renderAllTabs: { hidden: true, type: OptionType.BOOLEAN, description: "Keep all tabs cached in memory for faster switching (caches scroll position and state)", default: false, restartNeeded: false },
     switchToExistingTab: { type: OptionType.BOOLEAN, description: "Switch to tab if it already exists for the channel you're navigating to", default: false, restartNeeded: false },
     createNewTabIfNotExists: { type: OptionType.BOOLEAN, description: "Create a new tab if one doesn't exist for the channel you're navigating to", default: false, restartNeeded: false },
     enableRapidNavigation: { type: OptionType.BOOLEAN, description: "Enable rapid navigation behavior - quickly navigating between channels will replace the current tab instead of creating new ones", default: false, restartNeeded: false },
     rapidNavigationThreshold: { type: OptionType.SLIDER, description: "Time window (in seconds) for rapid navigation. Within this time, new channels replace the current tab instead of creating new ones.", markers: [1, 2, 3, 5, 10, 20, 30, 40, 50, 60], default: 3, stickToMarkers: false },
     tabBarPosition: {
+        hidden: true,
         type: OptionType.SELECT,
         description: "Where to show the tab bar.",
         options: [
@@ -414,6 +415,7 @@ const settings = definePluginSettings({
         restartNeeded: false,
     },
     animations: {
+        hidden: true,
         type: OptionType.COMPONENT,
         description: "Animation settings",
         render(): Equicord.UiNode {
@@ -457,13 +459,13 @@ const settings = definePluginSettings({
     animationTabPositioning: { type: OptionType.BOOLEAN, description: "Enable smooth transitions when tabs move positions", default: true, hidden: true },
     animationResizeHandle: { type: OptionType.BOOLEAN, description: "Enable fade animation for resize handle", default: true, hidden: true },
     animationQuestsActive: { type: OptionType.BOOLEAN, description: "Enable gradient animations on Quests tab when quests are actively running", default: true, hidden: true },
-    compactAutoExpandSelected: { type: OptionType.BOOLEAN, description: "Automatically expand compact tabs when selected to show the full channel name", default: true, restartNeeded: false },
-    compactAutoExpandOnHover: { type: OptionType.BOOLEAN, description: "Automatically expand compact tabs on hover to show the full channel name", default: true, restartNeeded: false },
+    compactAutoExpandSelected: { hidden: true, type: OptionType.BOOLEAN, description: "Automatically expand compact tabs when selected to show the full channel name", default: true, restartNeeded: false },
+    compactAutoExpandOnHover: { hidden: true, type: OptionType.BOOLEAN, description: "Automatically expand compact tabs on hover to show the full channel name", default: true, restartNeeded: false },
     openInNewTabAutoSwitch: { type: OptionType.BOOLEAN, description: "Automatically switch to new tabs opened from 'Open in New Tab' context menu", default: true, restartNeeded: false },
     bookmarksIndependentFromTabs: { type: OptionType.BOOLEAN, description: "Bookmarks navigate independently without affecting the active tabs bar", default: true, restartNeeded: false },
-    showResizeHandle: { type: OptionType.BOOLEAN, description: "Show resize handle when hovering over tabs to adjust tab width", default: true, restartNeeded: false },
+    showResizeHandle: { hidden: true, type: OptionType.BOOLEAN, description: "Show resize handle when hovering over tabs to adjust tab width", default: true, restartNeeded: false },
     openNewTabsInCompactMode: { type: OptionType.BOOLEAN, description: "Open all newly created tabs in compact mode by default", default: false, restartNeeded: false },
-    newTabButtonBehavior: { type: OptionType.BOOLEAN, description: "New tab (+) button follows tabs instead of staying pinned to the right", default: true, restartNeeded: false },
+    newTabButtonBehavior: { hidden: true, type: OptionType.BOOLEAN, description: "New tab (+) button follows tabs instead of staying pinned to the right", default: true, restartNeeded: false },
     oneTabPerServer: { type: OptionType.BOOLEAN, description: "Limit to one tab per server, so opening a new channel in that server will use the existing tab.", default: false, restartNeeded: false },
     maxOpenTabs: { type: OptionType.SLIDER, description: "Maximum number of open tabs (0 = unlimited)", markers: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20], default: 0, restartNeeded: false },
 });
@@ -964,6 +966,32 @@ async function hydrateFromStorage(expectedRun: number): Promise<void> {
     if (selectedTabId !== undefined) openTabHistory = [selectedTabId];
 }
 
+let lastNavigation = 0;
+
+/** Opening a channel moves through the tabs the way the settings say. Without any of them the tabs stay as they are. */
+function followChannel(): void {
+    const { switchToExistingTab, createNewTabIfNotExists, enableRapidNavigation, rapidNavigationThreshold } = settings.store;
+    const channelId = SelectedChannelStore.getChannelId();
+    if (channelId && !SPECIAL_PAGES[channelId]) {
+        const existing = openTabs.find(tab => tab.channelId === channelId);
+        if (existing) {
+            if (switchToExistingTab && existing.id !== selectedTabId) selectTabById(existing.id);
+        } else if (createNewTabIfNotExists && ChannelStore.getChannel(channelId)) {
+            const now = Date.now();
+            const rapid = enableRapidNavigation && now - lastNavigation < rapidNavigationThreshold * 1000;
+            lastNavigation = now;
+            const current = rapid ? getSelectedTab() : undefined;
+            if (current) {
+                current.channelId = channelId;
+                current.guildId = ChannelStore.getChannel(channelId)?.guild_id ?? null;
+                current.name = resolveChannelName(channelId);
+                persistTabs();
+            } else openChannelTab(channelId, { switchToTab: true });
+        }
+    }
+    drawTabs();
+}
+
 definePlugin({
     name: "ChannelTabs",
     description: "Keeps channels open as tabs at the top. Right click a channel to open it in a tab, and a tab to close it.",
@@ -1037,7 +1065,7 @@ definePlugin({
             persistUnreadFallbacks();
             drawTabs();
         },
-        "equicord:channel-select": drawTabs,
+        "equicord:channel-select": followChannel,
         MESSAGE_ACK(data: { channel_id?: string; }) {
             const cid = typeof data?.channel_id === "string" ? data.channel_id : "";
             if (!cid || !unreadStates.has(cid)) return;

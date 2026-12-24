@@ -1,5 +1,6 @@
 use std::collections::{BTreeSet, HashMap};
 use std::ops::ControlFlow;
+use std::sync::{Mutex, PoisonError};
 
 use iced_x86::{Decoder, DecoderOptions, Instruction, OpKind};
 
@@ -44,9 +45,9 @@ pub(super) fn x86_code(image: &Image, start: usize, end: usize) -> Vec<Instructi
     let Some(bytes) = end.checked_sub(start).and_then(|len| image.read(start, len)) else {
         return Vec::new();
     };
-    Decoder::with_ip(64, bytes, start as u64, DecoderOptions::NONE)
-        .into_iter()
-        .collect()
+    let mut code = Vec::with_capacity(ops::x86_capacity(bytes.len()));
+    code.extend(Decoder::with_ip(64, bytes, start as u64, DecoderOptions::NONE));
+    code
 }
 
 pub(super) fn box_pool_make_mut(image: &Image) -> Option<(usize, Vec<usize>)> {
@@ -57,11 +58,27 @@ pub(super) fn box_pool_make_mut(image: &Image) -> Option<(usize, Vec<usize>)> {
         .max_by_key(|(start, callers)| (callers.len(), *start))
 }
 
+/// Two plugins ask for the same field at launch, and following every caller takes a while.
 pub(super) fn box_pool_click_field(
     image: &Image,
     make_mut: usize,
     callers: &[usize],
 ) -> Result<usize, Vec<(usize, usize)>> {
+    static FOUND: Mutex<Option<(usize, usize)>> = Mutex::new(None);
+    // A test maps one build after another, maybe at the same address.
+    let mut found = FOUND.lock().unwrap_or_else(PoisonError::into_inner);
+    if !cfg!(test)
+        && let Some((known, field)) = *found
+        && known == make_mut
+    {
+        return Ok(field);
+    }
+    let field = count_click_fields(image, make_mut, callers)?;
+    *found = Some((make_mut, field));
+    Ok(field)
+}
+
+fn count_click_fields(image: &Image, make_mut: usize, callers: &[usize]) -> Result<usize, Vec<(usize, usize)>> {
     let mut fields: HashMap<usize, usize> = HashMap::new();
     for &site in callers {
         let mut field = None;

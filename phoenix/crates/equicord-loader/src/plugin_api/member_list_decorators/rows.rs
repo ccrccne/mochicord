@@ -8,7 +8,7 @@ use std::ffi::c_void;
 use std::mem::transmute;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::OnceLock;
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
 use super::{Decoration, Icon, Row, clicked, for_row};
 use crate::api::SharedString;
@@ -17,6 +17,7 @@ use crate::components::theme_engine::hsl_to_rgba_u32;
 use crate::patches::better_activities::{self, Child};
 use crate::patches::{clickable_roles, force_owner_crown};
 use crate::plugin_api::message_decorations::append_icon;
+use crate::plugin_api::name_colors;
 use crate::utils::arguments;
 use crate::utils::hook::Hook;
 use crate::utils::image::{Callees, Image};
@@ -30,6 +31,9 @@ const FONT_WEIGHT: f32 = 500.0;
 
 static NAME_TRAMP: AtomicUsize = AtomicUsize::new(0);
 static DM_TRAMP: AtomicUsize = AtomicUsize::new(0);
+/// Whether the name builder takes its color as `COLOR_ARGUMENT`, 1 before the four floats when there is one.
+static COLORED: AtomicBool = AtomicBool::new(false);
+const COLOR_ARGUMENT: u8 = 3;
 static TOOLTIP: OnceLock<usize> = OnceLock::new();
 
 thread_local! {
@@ -158,14 +162,23 @@ extern "C-unwind" fn name_detour(
     user: u64,
     name: usize,
     looks: usize,
-    extra: usize,
+    color: usize,
     font: usize,
     flag: usize,
 ) -> usize {
     // SAFETY: set before the entry is patched.
     let original: extern "C-unwind" fn(u64, usize, usize, usize, usize, usize) -> usize =
         unsafe { transmute(NAME_TRAMP.load(Ordering::Acquire)) };
-    let element = original(user, name, looks, extra, font, flag);
+    let picked = COLORED
+        .load(Ordering::Acquire)
+        // SAFETY: the builder reads this word itself, checked when it was hooked.
+        .then(|| name_colors::of_member(user, unsafe { (color as *const u32).read() } == 1))
+        .flatten()
+        .map(|color| (1u32, color));
+    let color = picked
+        .as_ref()
+        .map_or(color, |picked| std::ptr::from_ref(picked) as usize);
+    let element = original(user, name, looks, color, font, flag);
     let row = BUILDING
         .take()
         .filter(|row| matches!(row, Row::Member { user: building, .. } if *building == user));
@@ -345,6 +358,11 @@ fn install_member(image: &Image) -> Result<usize, String> {
     let targets = locate_member(image)?;
     arguments::forwards(image, targets.name, NAME_ARGUMENTS).map_err(|refusal| refusal.describe("name builder"))?;
     let _ = TOOLTIP.set(targets.tooltip);
+    let colored = name_colors::color_read(image, targets.name, COLOR_ARGUMENT) == Some(0);
+    COLORED.store(colored, Ordering::Release);
+    if !colored {
+        crate::log("member names keep their colors: the name builder takes none");
+    }
     // SAFETY: the name builder takes what the detour passes on and returns its element in a register.
     let hook = unsafe { Hook::install(targets.name, name_detour as *const () as usize, &NAME_TRAMP) }?;
     std::mem::forget(hook);
@@ -398,6 +416,10 @@ mod tests {
             };
             let at = |address: usize| Address(address - image.base);
             let member = super::locate_member(&image).expect(variable);
+            if variable == "EQUICORD_TEST_PE" {
+                let color = super::name_colors::color_read(&image, member.name, super::COLOR_ARGUMENT);
+                assert_eq!(color, Some(0));
+            }
             let mut pins = Pins::open(&image, "member_list_decorators");
             pins.pin("name", at(member.name));
             pins.pin("tooltip", at(member.tooltip));

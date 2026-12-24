@@ -138,7 +138,14 @@ mod tests {
         for (on, seen) in [(false, 7), (true, 0)] {
             settings_model::set(ENABLED, on);
             // SAFETY: `record` only reads the icon as a number.
-            unsafe { detour(null_mut(), 1 as *mut c_void, 7 as *mut c_void, std::ptr::null()) };
+            unsafe {
+                detour(
+                    null_mut(),
+                    std::ptr::without_provenance_mut(1),
+                    std::ptr::without_provenance_mut(7),
+                    std::ptr::null(),
+                )
+            };
             assert_eq!(LAST.load(Ordering::Relaxed), seen);
         }
         settings_model::set(ENABLED, false);

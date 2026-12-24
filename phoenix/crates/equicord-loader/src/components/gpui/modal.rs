@@ -2519,13 +2519,23 @@ fn prepare_views(image: &Image, api: usize, into_any: usize) -> Result<Views, St
         found.extend(pending);
         found
     };
-    let copy_size = |function: usize| {
+    let copies = |function: usize| {
         calls(function, function + 0x200)
             .into_iter()
             .find_map(|(_, _, passed)| match passed[2] {
                 Value::Constant(size) if size > 0 && size < 0x10000 => Some(size as usize),
                 _ => None,
             })
+    };
+
+    // Following the values through a function is slow, so on x86 one whose bytes hold no such size is left out first.
+    let copies_size = |function: usize, size: usize| {
+        let holds = |size: usize| {
+            image
+                .read(function, 0x200)
+                .is_none_or(|code| code.windows(4).any(|word| word == (size as u32).to_le_bytes()))
+        };
+        (image.arm64 || holds(size) || size.is_multiple_of(8) && holds(size / 8)) && copies(function) == Some(size)
     };
 
     // Modal into AnyElement first copies the Modal into the element, then names its type.
@@ -2681,10 +2691,12 @@ fn prepare_views(image: &Image, api: usize, into_any: usize) -> Result<Views, St
     };
     let mut fields = Vec::new();
     let mut closes = Vec::new();
-    for &setter in &callees {
-        if copy_size(setter) != Some(modal_size) {
-            continue;
-        }
+    let setters: Vec<usize> = callees
+        .iter()
+        .copied()
+        .filter(|&callee| copies_size(callee, modal_size))
+        .collect();
+    for &setter in &setters {
         if let Some((field, vtable)) = on_close_pair(setter) {
             fields.push(field);
             if let Some((_, slot)) = close_fn(vtable).and_then(|close| returned_slot(close, close + 0x200, 1)) {
@@ -2703,6 +2715,29 @@ fn prepare_views(image: &Image, api: usize, into_any: usize) -> Result<Views, St
         // only the lease and cx.
         for &helper in &api_callers {
             let end = helper + 0x140;
+            // On x86 the bytes tell which helpers call both, before the values are followed.
+            if !image.arm64
+                && let Some(code) = image.read(helper, 0x140)
+            {
+                let called: Vec<usize> = code
+                    .windows(5)
+                    .enumerate()
+                    .filter(|(_, code)| code[0] == 0xe8)
+                    .map(|(at, code)| {
+                        let to = i32::from_le_bytes([code[1], code[2], code[3], code[4]]);
+                        (helper + at + 5).wrapping_add_signed(to as isize)
+                    })
+                    .collect();
+                let made = match called.iter().position(|&callee| callee == api) {
+                    Some(getter) => called[..getter]
+                        .iter()
+                        .any(|callee| api_callers.binary_search(callee).is_ok()),
+                    None => code.windows(2).any(|code| code == [0xff, 0x15]),
+                };
+                if !made {
+                    continue;
+                }
+            }
             let made = calls(helper, end);
             let Some(getter) = made.iter().position(|&(_, callee, _)| callee == Some(api)) else {
                 continue;
@@ -2773,9 +2808,6 @@ fn prepare_views(image: &Image, api: usize, into_any: usize) -> Result<Views, St
     // Modal::child converts the child into an AnyElement and pushes it onto the children: through a call that
     // takes the children and the element on the stack, or inlined, scaling the index by the 32-byte element.
     let is_modal_child = |callee: usize| -> Option<usize> {
-        if copy_size(callee) != Some(modal_size) {
-            return None;
-        }
         let code = ops::code(image, callee, callee + 0x140);
         let ret = code
             .iter()
@@ -2822,7 +2854,7 @@ fn prepare_views(image: &Image, api: usize, into_any: usize) -> Result<Views, St
             _ => None,
         }
     };
-    let mut children: Vec<(usize, usize)> = callees
+    let mut children: Vec<(usize, usize)> = setters
         .iter()
         .copied()
         .filter_map(|callee| is_modal_child(callee).map(|off| (callee, off)))

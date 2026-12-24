@@ -275,7 +275,11 @@ export default function PluginSettings() {
         const requiredPlugins = [] as JSX.Element[];
 
         const showApi = searchValue.status === SearchStatus.API_PLUGINS;
-        for (const p of sortedPlugins) {
+        // Among the enabled ones a favorite stays at its letter, where people look for it.
+        const listed = searchValue.status === SearchStatus.ENABLED
+            ? sortedPlugins.toSorted((a, b) => a.name.localeCompare(b.name))
+            : sortedPlugins;
+        for (const p of listed) {
             if (p.hidden || (!p.settings?.def && p.name.endsWith("API") && !showApi))
                 continue;
 

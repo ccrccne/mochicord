@@ -153,7 +153,7 @@ fn registry() -> MutexGuard<'static, Registry> {
     REGISTRY.lock().unwrap_or_else(|err| err.into_inner())
 }
 
-fn redraw() {
+pub(super) fn redraw() {
     #[cfg(all(windows, target_arch = "x86_64"))]
     kept::changed();
     let _ = crate::plugin_api::notifications::on_app(|app| {

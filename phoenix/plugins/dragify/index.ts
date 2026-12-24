@@ -1,11 +1,22 @@
+/*
+ * Mochicord
+ * Copyright (c) 2026 ccrccne
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+
+import { RestAPI } from "@api/RestAPI";
 import { definePluginSettings } from "@api/Settings";
-import { EquicordDevs } from "@utils/constants";
+import { ChannelStore, GuildStore, PermissionStore, SelectedChannelStore } from "@api/Stores";
+import { EquicordDevs, PermissionsBits } from "@utils/constants";
+import { insertTextIntoChatInputBox } from "@utils/discord";
+import { t } from "@utils/i18n";
+import { showToast } from "@utils/native";
 import definePlugin, { OptionType } from "@utils/types";
 
 const settings = definePluginSettings({
     userOutput: {
         type: OptionType.SELECT,
-        description: "User drop output.",
+        description: "What to insert for a user.",
         options: [
             { label: "Mention user", value: "mention", default: true },
             { label: "User ID", value: "id" },
@@ -13,7 +24,7 @@ const settings = definePluginSettings({
     },
     channelOutput: {
         type: OptionType.SELECT,
-        description: "Channel drop output.",
+        description: "What to insert for a channel.",
         options: [
             { label: "#channel mention", value: "mention", default: true },
             { label: "Channel link", value: "link" },
@@ -55,19 +66,78 @@ const settings = definePluginSettings({
         default: false,
         description: "Reuse existing invite instead of creating a new one.",
     },
-    allowChatBodyDrop: {
-        type: OptionType.BOOLEAN,
-        default: false,
-        restartNeeded: true,
-        description: "Allow dropping into the main chat body to insert text.",
-    },
 });
+
+type Channel = Record<string, any>;
+
+/** Text, voice, announcement, stage, forum and media channels take invites. */
+const INVITABLE = new Set([0, 2, 5, 13, 15, 16]);
+
+const canInvite = (channel?: Channel) =>
+    !!channel && INVITABLE.has(channel.type) && PermissionStore.can(PermissionsBits.CREATE_INSTANT_INVITE, channel);
+
+function inviteChannel(guildId: string): Channel | undefined {
+    const guild = GuildStore.getGuild(guildId);
+    const current = ChannelStore.getChannel(SelectedChannelStore.getChannelId() ?? "");
+    const preferred = [guild?.system_channel_id, guild?.rules_channel_id, guild?.public_updates_channel_id]
+        .map(id => id && ChannelStore.getChannel(id));
+    const rest = ChannelStore.getChannels(guildId).slice().sort((a, b) => (a.position ?? 0) - (b.position ?? 0));
+    return [current?.guild_id === guildId ? current : undefined, ...preferred, ...rest].find(canInvite);
+}
+
+const usable = (invite: Record<string, any>) =>
+    typeof invite.code === "string"
+    && (!invite.expires_at || Date.parse(invite.expires_at) > Date.now())
+    && (!invite.max_uses || (invite.uses ?? 0) < invite.max_uses);
+
+async function insertInvite(guildId: string) {
+    const channel = inviteChannel(guildId);
+    if (!channel) return showToast?.(t("You cannot create invites in that server."), "danger");
+    const url = `/channels/${channel.id}/invites`;
+    const { reuseExistingInvites, inviteExpireAfter, inviteMaxUses, inviteTemporaryMembership } = settings.store;
+    try {
+        let code: string | undefined;
+        if (reuseExistingInvites) {
+            const { body } = await RestAPI.get<Record<string, any>[]>({ url });
+            code = Array.isArray(body) ? body.find(usable)?.code : undefined;
+        }
+        code ??= (await RestAPI.post<{ code?: string; }>({
+            url,
+            body: { max_age: inviteExpireAfter, max_uses: inviteMaxUses, temporary: inviteTemporaryMembership, unique: true },
+        })).body?.code;
+        if (!code) throw new Error("The answer has no code");
+        insertTextIntoChatInputBox(`https://discord.gg/${code} `);
+    } catch (error) {
+        console.warn("Dragify", error);
+        showToast?.(t("The invite could not be created."), "danger");
+    }
+}
+
+function channelText(id: string): string {
+    const guildId = ChannelStore.getChannel(id)?.guild_id;
+    return guildId && settings.store.channelOutput === "mention" ? `<#${id}> ` : `https://discord.com/channels/${guildId ?? "@me"}/${id} `;
+}
+
+const item = (label: string, onClick: () => void) => [{ id: "dragify-insert", label: t(label), onClick }];
 
 definePlugin({
     name: "Dragify",
-    normalOnly: true,
-    description: "Drop users, channels, or servers into chat to insert mentions or invites.",
+    description: "Right click a user, a channel or a server to insert a mention or an invite in the chat you are in.",
     tags: ["Chat", "Servers", "Utility", "Voice"],
     authors: [EquicordDevs.justjxke],
+    isModified: true,
     settings,
+
+    contextMenus: {
+        "user-context"(children, { userId }) {
+            if (userId) children.push(item("Insert in chat", () =>
+                insertTextIntoChatInputBox(settings.store.userOutput === "id" ? `${userId} ` : `<@${userId}> `)));
+        },
+        "channel-context"(children, { channelId }) {
+            if (channelId) children.push(item("Insert in chat", () => insertTextIntoChatInputBox(channelText(channelId))));
+        },
+        "guild-context"(children, { guildId }) {
+            if (guildId) children.push(item("Insert an invite in chat", () => void insertInvite(guildId)));
+        },
+    },
 });

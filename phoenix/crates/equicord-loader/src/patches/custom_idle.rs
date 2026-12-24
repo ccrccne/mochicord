@@ -15,8 +15,10 @@ use crate::api::settings_model;
 use crate::plugins::natives;
 use crate::utils::arguments;
 use crate::utils::hook::Hook;
-use crate::utils::image::Image;
+use crate::utils::image::{Bounded, Image};
 
+/// Calls that start the idle loop, of which there are two.
+const STARTS_MAX: u32 = 32;
 const PHOENIX_LIMIT_MS: u64 = 600_000;
 const DEVELOPER_LIMIT_MS: u64 = 10_000;
 // Long enough to never pass, short enough to add to a clock.
@@ -181,8 +183,11 @@ fn locate(image: &Image) -> Result<Sites, String> {
             .iter()
             .filter_map(direct_call)
             .filter(|&callee| {
-                let callers: BTreeSet<usize> = image
-                    .callers(callee)
+                // What the whole app calls has too many callers to save, and finding them again at each launch is slow.
+                let Bounded::Within(sites) = image.callers_within(callee, STARTS_MAX) else {
+                    return false;
+                };
+                let callers: BTreeSet<usize> = sites
                     .into_iter()
                     .filter_map(|site| image.function_start(site))
                     .collect();

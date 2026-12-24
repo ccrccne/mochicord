@@ -1649,6 +1649,11 @@ pub fn query(op: &str, arg1: &str, arg2: &str) -> Value {
     serde_json::from_str(&query_json(op, arg1, arg2)).unwrap_or(Value::Null)
 }
 
+/// The account this window shows.
+pub fn me_id() -> Option<String> {
+    with_state(|s| s.me_id.clone()).flatten()
+}
+
 /// The raw `author.id` text of a cached message, without parsing its JSON.
 pub fn message_author(channel_id: &str, message_id: &str) -> Option<String> {
     with_state(|s| {

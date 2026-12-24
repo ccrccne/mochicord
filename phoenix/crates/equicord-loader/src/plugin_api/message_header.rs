@@ -1,14 +1,16 @@
 use std::cell::Cell;
 use std::ops::ControlFlow;
 use std::sync::OnceLock;
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
+use crate::api::SharedString;
 use crate::components::gpui;
 use crate::plugin_api::extensions;
+use crate::plugin_api::name_colors::{self, Hsla};
 use crate::utils::flow::{self, Holder, Value};
 use crate::utils::hook::Hook;
 use crate::utils::image::{Image, Slots, Survivors, choose};
-use crate::utils::ops::{Op, Target};
+use crate::utils::ops::{Op, Operand, Target};
 use crate::utils::sys::is_plausible_ptr;
 
 use super::native_accessories::runtime::{decorations_box, empty_box};
@@ -308,6 +310,294 @@ pub fn locate_time(image: &Image, line: &LineTarget) -> Result<usize, String> {
     }
 }
 
+/// Where a message that is ready to be shown keeps what its header takes from it. It is not the message of the row.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ShownFields {
+    /// The function that builds the header of the message in its first argument.
+    pub header: usize,
+    /// The time, already written out as a `String`.
+    pub time: usize,
+    /// The whole date that hovering the time shows, a `SharedString`.
+    pub tooltip: usize,
+    /// The colors of a gradient role, a list that is not there when its first word is all ones.
+    pub colors: usize,
+}
+
+/// Finds them. Every function that builds a header line has the message. The tooltip is the only shared text of it
+/// they all copy, and what names the line gets the bytes of the time. The function that draws the name checks for the
+/// colors right away.
+pub fn locate_shown_fields(image: &Image, line: &LineTarget) -> Result<ShownFields, String> {
+    let mut common: Option<Vec<usize>> = None;
+    let mut builders: Vec<(usize, usize)> = image
+        .callers(line.named)
+        .into_iter()
+        .filter_map(|at| image.function_bounds(at))
+        .collect();
+    builders.sort_unstable();
+    builders.dedup();
+    for &(from, to) in &builders {
+        let texts = compared(image, from, to, crate::api::ARC_TAG.into(), |holder| {
+            matches!(
+                holder,
+                Value::Argument(0)
+                    | Value::Loaded {
+                        from: Holder::Argument(1),
+                        ..
+                    }
+            )
+        });
+        common = Some(match common {
+            Some(common) => common.into_iter().filter(|at| texts.contains(at)).collect(),
+            None => texts,
+        });
+    }
+    let tooltip = match common.as_deref() {
+        Some(&[tooltip]) if builders.len() > 1 => tooltip,
+        other => {
+            return Err(format!(
+                "message time tooltip not unique ({other:?} in {} headers)",
+                builders.len()
+            ));
+        }
+    };
+    let outer: Vec<usize> = builders
+        .iter()
+        .filter(|&&(from, to)| {
+            let calls = image.calls_in(from, to);
+            builders
+                .iter()
+                .any(|&(other, _)| other != from && calls.iter().any(|call| call.1 == other))
+        })
+        .map(|&(from, _)| from)
+        .collect();
+    let [header] = outer[..] else {
+        return Err(format!("message header not unique ({} matches)", outer.len()));
+    };
+    // The outer one also names lines after something else a message can have.
+    let mut times: Vec<i64> = builders
+        .iter()
+        .filter(|&&(from, _)| from != header)
+        .flat_map(|&(from, to)| named_with(image, from, to, line.named))
+        .collect();
+    times.sort_unstable();
+    times.dedup();
+    let time = match times[..] {
+        [time] => usize::try_from(time).map_err(|_| "message time before the message".to_owned())?,
+        _ => return Err(format!("message time not unique ({times:x?})")),
+    };
+    let names = crate::patches::locate::functions_referencing(image, b"\x05name-");
+    let mut colors: Vec<usize> = names
+        .into_iter()
+        .filter(|&name| {
+            builders
+                .iter()
+                .any(|&(from, to)| image.calls_in(from, to).iter().any(|call| call.1 == name))
+        })
+        .filter_map(|name| image.function_bounds(name))
+        .flat_map(|(from, to)| {
+            compared(image, from, to, -1, |holder| {
+                matches!(
+                    holder,
+                    Value::Loaded {
+                        from: Holder::Argument(0),
+                        offset: 0,
+                        ..
+                    }
+                )
+            })
+        })
+        .collect();
+    colors.sort_unstable();
+    colors.dedup();
+    match colors[..] {
+        [colors] => Ok(ShownFields {
+            header,
+            time,
+            tooltip,
+            colors,
+        }),
+        _ => Err(format!("message name colors not unique ({colors:x?})")),
+    }
+}
+
+/// The strings of the message whose bytes a function hands to `named`, after the context and the line.
+fn named_with(image: &Image, from: usize, to: usize, named: usize) -> Vec<i64> {
+    const BYTES: i64 = size_of::<usize>() as i64;
+    let mut found = Vec::new();
+    flow::walk::<()>(image, from, to, |insn, state| {
+        if let Op::Call(Target::Direct(called)) = insn.op
+            && called == named
+            && let Value::Loaded {
+                from: text, offset: at, ..
+            } = state.argument(2)
+            && let Value::Loaded { from: len, offset, .. } = state.argument(3)
+            && text == len
+            && offset == at + BYTES
+        {
+            found.push(at - BYTES);
+        }
+        ControlFlow::Continue(())
+    });
+    found
+}
+
+/// The offsets a function compares with a constant in what `holder` accepts.
+fn compared(image: &Image, from: usize, to: usize, with: i64, holder: impl Fn(Value) -> bool) -> Vec<usize> {
+    let mut found = Vec::new();
+    flow::walk::<()>(image, from, to, |insn, state| {
+        if let Op::Compare {
+            lhs: Operand::Mem(mem),
+            rhs: Operand::Imm(imm),
+        } = insn.op
+            && imm == with
+            && mem.base.is_some_and(|base| holder(state.value(base)))
+        {
+            found.extend(usize::try_from(mem.accessed()).ok());
+        }
+        ControlFlow::Continue(())
+    });
+    found.sort_unstable();
+    found.dedup();
+    found
+}
+
+static SHOWN: OnceLock<ShownFields> = OnceLock::new();
+/// A plugin writes the times of messages.
+static TIMES: AtomicBool = AtomicBool::new(false);
+
+pub fn register_natives() {
+    crate::plugins::natives::register("replaceMessageTimes", |args| {
+        TIMES.store(args[0].as_bool().unwrap_or_default(), Ordering::Release);
+        Ok(serde_json::Value::Null)
+    });
+}
+
+type Words = [u64; 3];
+
+/// Shows a message with the times and the name color of plugins, and puts its own back when dropped. The header
+/// copies them while it is built, so nothing keeps what is lent here.
+struct ShownAs {
+    own: Vec<(*mut Words, Words)>,
+    texts: Vec<Box<str>>,
+    tooltip: Option<SharedString>,
+    colors: Option<Box<[Hsla; 2]>>,
+}
+
+impl ShownAs {
+    /// # Safety
+    /// `message` is what Phoenix gives the header function `at` was read from, and outlives this.
+    unsafe fn enter(message: *mut u8, id: u64, channel: u64, at: ShownFields) -> Self {
+        let mut shown = ShownAs {
+            own: Vec::new(),
+            texts: Vec::new(),
+            tooltip: None,
+            colors: None,
+        };
+        let times = TIMES
+            .load(Ordering::Acquire)
+            .then(|| super::message_times(channel, id))
+            .flatten();
+        // SAFETY: the header function reads these fields itself, each one a word-aligned triple.
+        unsafe {
+            if let Some(times) = times {
+                shown.text(message.add(at.time).cast(), times.cozy);
+                // The short time of the compact mode is the string right before.
+                if let (Some(text), Some(place)) = (times.compact, at.time.checked_sub(size_of::<Words>())) {
+                    shown.text(message.add(place).cast(), text);
+                }
+                if let Some(text) = times.tooltip {
+                    let text = SharedString::owned(&text);
+                    shown.lend(
+                        message.add(at.tooltip).cast(),
+                        std::ptr::read((&raw const text).cast::<Words>()),
+                    );
+                    shown.tooltip = Some(text);
+                }
+            }
+            if let Some(color) = name_colors::of_message(channel, id) {
+                // As the colors of a gradient role: a capacity, a pointer and a length.
+                let colors = Box::new([color; 2]);
+                shown.lend(message.add(at.colors).cast(), [2, colors.as_ptr() as u64, 2]);
+                shown.colors = Some(colors);
+            }
+        }
+        shown
+    }
+
+    unsafe fn lend(&mut self, place: *mut Words, words: Words) {
+        // SAFETY: promised by the caller.
+        unsafe {
+            self.own.push((place, place.read()));
+            place.write(words);
+        }
+    }
+
+    /// Lends a text in place of a `String` with a time in it, and leaves anything else alone.
+    unsafe fn text(&mut self, place: *mut Words, text: String) {
+        // SAFETY: promised by the caller. The words are only followed when they look like a short string.
+        let is_time = unsafe {
+            let [capacity, bytes, len] = place.read();
+            (1..=MOST_TIME).contains(&len)
+                && (len..=2 * MOST_TIME).contains(&capacity)
+                && is_plausible_ptr(bytes as usize)
+                && std::slice::from_raw_parts(bytes as *const u8, len as usize)
+                    .iter()
+                    .any(u8::is_ascii_digit)
+        };
+        if !is_time {
+            return;
+        }
+        let text = text.into_boxed_str();
+        let len = text.len() as u64;
+        // SAFETY: as above.
+        unsafe { self.lend(place, [len, text.as_ptr() as u64, len]) };
+        self.texts.push(text);
+    }
+}
+
+/// In bytes, longer than Discord writes any time in a message.
+const MOST_TIME: u64 = 96;
+
+type Header = extern "C-unwind" fn(usize, usize, usize, usize, usize, usize, usize, usize) -> usize;
+static HEADER: AtomicUsize = AtomicUsize::new(0);
+const HEADER_ARGUMENTS: usize = 8;
+
+#[allow(clippy::too_many_arguments)]
+extern "C-unwind" fn message_header(
+    message: usize,
+    a: usize,
+    b: usize,
+    c: usize,
+    d: usize,
+    e: usize,
+    f: usize,
+    g: usize,
+) -> usize {
+    // SAFETY: the trampoline is stored before the entry is patched.
+    let original: Header = unsafe { std::mem::transmute(HEADER.load(Ordering::Acquire)) };
+    let _shown = SHOWN
+        .get()
+        .zip(LINE.get())
+        .filter(|_| gpui::is_ready())
+        .and_then(|(&at, line)| {
+            // SAFETY: the header names its line after this id, and keeps the message until it returns.
+            let id = unsafe { ((message + line.message) as *const u64).read() };
+            let channel = rendered_channel(id)?;
+            // SAFETY: as above.
+            Some(unsafe { ShownAs::enter(message as *mut u8, id, channel, at) })
+        });
+    original(message, a, b, c, d, e, f, g)
+}
+
+impl Drop for ShownAs {
+    fn drop(&mut self) {
+        for &(place, own) in &self.own {
+            // SAFETY: the message outlives this, see `enter`.
+            unsafe { place.write(own) };
+        }
+    }
+}
+
 extern "C-unwind" fn message_time(header: usize, compact: usize) -> usize {
     // SAFETY: the trampoline is stored before the entry is patched.
     let original: Time = unsafe { std::mem::transmute(TIME.load(Ordering::Acquire)) };
@@ -341,7 +631,7 @@ extern "C-unwind" fn message_time(header: usize, compact: usize) -> usize {
     let Some(row) = empty_box() else {
         return time;
     };
-    // SAFETY: the native append takes ownership of both boxes and returns the first one.
+    // SAFETY: the native append takes ownership of both boxes and returns the first one. The time is an owned box.
     unsafe {
         let append: Append = std::mem::transmute(target.append);
         append(append(styled(row), decorations), time)
@@ -456,6 +746,22 @@ pub(super) fn install(image: &Image) -> Result<(), String> {
                     "message time not hooked, decorations go under the name: {err}"
                 )),
             }
+            match locate_shown_fields(image, &line) {
+                Ok(fields) => {
+                    let _ = SHOWN.set(fields);
+                    let hook = forwards(image, fields.header, HEADER_ARGUMENTS)
+                        .map_err(|refusal| refusal.describe("message header"))
+                        // SAFETY: it takes these eight arguments, checked above, and returns a box or null.
+                        .and_then(|()| unsafe {
+                            Hook::install(fields.header, message_header as *const () as usize, &HEADER)
+                        });
+                    match hook {
+                        Ok(hook) => std::mem::forget(hook),
+                        Err(err) => crate::log(&format!("messages keep their time and name colors: {err}")),
+                    }
+                }
+                Err(err) => crate::log(&format!("messages keep their time and name colors: {err}")),
+            }
             let _ = LINE.set(line);
             // SAFETY: it takes these five arguments, checked above, and returns the line.
             match unsafe { Hook::install(line.named, name_line as *const () as usize, &NAMED) } {
@@ -493,6 +799,13 @@ fn locates_the_message_header_slots() {
             let time = locate_time(&image, &line).unwrap_or_else(|error| panic!("{fixture}: {error}"));
             crate::utils::arguments::forwards(&image, time, 2)
                 .unwrap_or_else(|refusal| panic!("{fixture}: {}", refusal.describe("message time")));
+            let shown = locate_shown_fields(&image, &line).unwrap_or_else(|error| panic!("{fixture}: {error}"));
+            crate::utils::arguments::forwards(&image, shown.header, HEADER_ARGUMENTS)
+                .unwrap_or_else(|refusal| panic!("{fixture}: {}", refusal.describe("message header")));
+            println!(
+                "message shows its time at {:#x}, its tooltip at {:#x}, its colors at {:#x}",
+                shown.time, shown.tooltip, shown.colors
+            );
             println!("message time at {:#x}", time - image.base);
         }
         let mut pins = Pins::open(&image, "message_header");

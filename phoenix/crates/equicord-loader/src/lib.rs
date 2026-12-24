@@ -23,7 +23,7 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use crate::utils::image::Image;
 
-const SAVED_ANSWERS_MAX: u64 = 4 << 20;
+const SAVED_ANSWERS_MAX: u64 = 32 << 20;
 const STALE_ANSWERS: std::time::Duration = std::time::Duration::from_secs(30 * 24 * 60 * 60);
 const SAVE_ANSWERS_AFTER: [std::time::Duration; 3] = [
     std::time::Duration::ZERO,
@@ -118,12 +118,72 @@ fn save_active_answers(host: &Image) -> Option<String> {
     save_answers(host, active.as_deref()?)
 }
 
+/// What every hook reported, with the time it was done, to tell which ones hold up the launch.
+struct Status {
+    lines: Vec<String>,
+    last: Instant,
+    slowest: Vec<(u128, String)>,
+}
+
+impl Status {
+    fn new() -> Self {
+        Self {
+            lines: Vec::new(),
+            last: Instant::now(),
+            slowest: Vec::new(),
+        }
+    }
+
+    fn push(&mut self, line: String) {
+        let took = self.last.elapsed().as_millis();
+        if took >= 20 {
+            let name = line.split([':', '=']).next().unwrap_or_default().to_owned();
+            self.slowest.push((took, name));
+        }
+        self.lines.push(line);
+        self.last = Instant::now();
+    }
+
+    fn extend(&mut self, lines: impl IntoIterator<Item = String>) {
+        for line in lines {
+            self.push(line);
+        }
+    }
+
+    fn finish(mut self) -> Vec<String> {
+        use std::sync::atomic::Ordering::Relaxed;
+        let (count, micros) = &utils::image::SEARCHED;
+        self.slowest.sort_by(|a, b| b.cmp(a));
+        let slowest: Vec<_> = self
+            .slowest
+            .iter()
+            .take(12)
+            .map(|(took, name)| format!("{name} {took} ms"))
+            .collect();
+        self.lines.push(format!(
+            "attach: {} searches without a saved answer in {} ms, slowest: {}",
+            count.load(Relaxed),
+            micros.load(Relaxed) / 1000,
+            slowest.join(", ")
+        ));
+        self.lines
+    }
+}
+
 fn on_attach() {
     let attach_started = Instant::now();
     let host = Image::host();
+    #[cfg(all(windows, target_arch = "x86_64"))]
+    if let Some(host) = &host {
+        utils::crash_note::install(host.base, host.size);
+    }
     let answers = host.as_ref().map(restore_answers);
     plugins::register_native();
-    let mut status = Vec::new();
+    plugin_api::name_colors::install();
+    plugin_api::message_decorations::register_natives();
+    #[cfg(windows)]
+    plugin_api::window_title::install();
+    let mut status = Status::new();
     status.extend(answers.iter().map(|answers| match answers {
         Ok((_, restored)) => restored.clone(),
         Err(off) => off.clone(),
@@ -353,6 +413,17 @@ fn on_attach() {
         && let Some(home) = phoenix_home()
     {
         hidden_channels::restore(&home);
+    }
+    let status = status.finish();
+    // Times the hooks in a copy of Phoenix that ends before it opens a window.
+    #[cfg(all(windows, feature = "dev"))]
+    if std::env::var_os("MOCHICORD_ATTACH_ONLY").is_some() {
+        log(&format!("attach only: {} ms", attach_started.elapsed().as_millis()));
+        status.iter().for_each(|line| log(line));
+        if let Some((host, Ok((path, _)))) = host.as_ref().zip(answers.as_ref().map(|answers| answers.as_ref())) {
+            log(&save_answers(host, path).unwrap_or_default());
+        }
+        std::process::abort();
     }
     let mut timings = StartupTimings::new(attach_started.elapsed());
     std::thread::spawn(move || {
@@ -863,6 +934,9 @@ fn log_file(home: &Path) -> Option<std::sync::Arc<std::fs::File>> {
 }
 
 pub(crate) fn log(message: &str) {
+    // Shown with the output of a test that fails.
+    #[cfg(test)]
+    eprintln!("{message}");
     let Some(file) = log_file(&home()) else {
         return;
     };

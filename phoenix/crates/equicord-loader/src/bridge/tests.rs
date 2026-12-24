@@ -8444,7 +8444,7 @@ fn batch11_tabs_rpc_spoilers_voicebuttons_and_friendcodes_plugins() {
             "member_list",
             "VoiceButtons",
             "voice-buttons",
-            json!({ "userId": "100", "action": action }),
+            json!({ "action": format!("{action}:100") }),
         );
     }
     assert_eq!(*VOICE_ACTIONS.lock().unwrap(), ["mute", "deafen"]);
@@ -12241,6 +12241,42 @@ fn rewrite_message_covers_new_and_shown_messages_and_puts_them_back() {
 }
 
 #[test]
+fn rewrite_message_never_piles_up_on_its_own_changes() {
+    let mut rig = Rig::new();
+    crate::api::state::reset();
+    let shown = || crate::api::state::query("message", "1", "7000");
+    crate::api::state::ingest(
+        "MESSAGE_CREATE",
+        &json!({ "id": "7000", "channel_id": "1", "content": "hi", "author": { "id": "5", "username": "ana" } })
+            .to_string(),
+    );
+    rig.load(
+        "Piler",
+        r#"equicord.definePlugin({
+            rewriteMessage(message) {
+                message.content += "!";
+                message.author.style = 1;
+                return message;
+            },
+        })"#,
+    );
+    rig.pump();
+    let row = json!({ "channelId": "1", "messageId": "7000" }).to_string();
+    for turn in 0..10 {
+        // Phoenix hands the author back without what it does not know.
+        let author = json!({ "id": "5", "username": "ana", "turn": turn });
+        crate::api::state::patch_message("1", "7000", &json!({ "author": author }));
+        rig.after("equicord:message-shown", &row);
+        rig.pump();
+    }
+    assert_eq!(shown()["content"], "hi!");
+    rig.disable("Piler");
+    rig.pump();
+    assert_eq!(shown()["content"], "hi");
+    crate::api::state::reset();
+}
+
+#[test]
 fn normalize_message_links_drops_the_branch() {
     let mut rig = Rig::new();
     rig.builtin("NormalizeMessageLinks");
@@ -12644,5 +12680,376 @@ fn read_all_clears_every_mark_at_once_and_still_tells_discord() {
     let calls = rest.lock().unwrap();
     assert_eq!(calls[0]["body"]["read_states"].as_array().unwrap().len(), 100);
     drop(calls);
+    crate::api::state::reset();
+}
+
+#[test]
+fn better_search_asks_discord_for_what_was_picked_and_shows_the_messages() {
+    let mut rig = Rig::new();
+    crate::components::plugin_modal::SHOWN_IN_TEST.set(true);
+    crate::api::state::reset();
+    let (guild, channel) = ("300000000000000050", "300000000000000000");
+    crate::api::state::ingest(
+        "GUILD_CREATE",
+        &json!({ "id": guild, "name": "Casa", "channels": [{ "id": channel, "name": "general", "type": 0, "guild_id": guild }] })
+            .to_string(),
+    );
+    crate::plugin_api::extensions::record_active_channel(300000000000000000);
+    let asked = std::sync::Arc::new(Mutex::new(Vec::<String>::new()));
+    let sink = asked.clone();
+    crate::api::rest::set_test_mock(Some(move |req: &Value| {
+        sink.lock().unwrap().push(req.to_string());
+        let text = json!({ "total_results": 1, "messages": [[{
+            "id": "7000", "channel_id": channel, "content": "hallado", "timestamp": "2026-01-02T03:04:05Z",
+            "author": { "id": "5", "username": "ana" }, "hit": true,
+        }]] })
+        .to_string();
+        Ok(crate::api::rest::Response {
+            status: 200,
+            headers: std::collections::BTreeMap::new(),
+            bytes: text.as_bytes().to_vec(),
+            text,
+        })
+    }));
+    rig.builtin("BetterSearch");
+    let act = |rig: &mut Rig, action: &str, value: Option<&str>| {
+        let (payload, _) = crate::components::plugin_modal::act(action, value);
+        rig.after("equicord:modal-action", &payload);
+        rig.pump();
+        let shown = crate::components::plugin_modal::act("", None).1;
+        assert_valid_ui_node(&shown, action);
+        shown.to_string()
+    };
+    let command = json!({ "channelId": channel, "content": "/advancedsearch", "nonce": "1" }).to_string();
+    assert!(matches!(rig.before("equicord:send", &command), Some(Verdict::Drop)));
+    rig.engine.fire_all_timers();
+    rig.pump();
+    act(&mut rig, "content", Some("hola"));
+    act(&mut rig, "set:mentions_role_id", Some("12"));
+    act(&mut rig, "search", None);
+    assert!(asked.lock().unwrap().is_empty(), "a wrong ID was sent to Discord");
+    act(&mut rig, "set:mentions_role_id", Some("300000000000000099"));
+    act(&mut rig, "set:embed_type", Some("gif"));
+    let shown = act(&mut rig, "search", None);
+    assert!(shown.contains("hallado"), "{shown}");
+    let asked = asked.lock().unwrap().join(" ");
+    for part in [
+        "/guilds/300000000000000050/messages/search",
+        "300000000000000099",
+        "embed_type",
+        "hola",
+    ] {
+        assert!(asked.contains(part), "{part} is missing in {asked}");
+    }
+    crate::api::rest::clear_test_mock();
+    crate::plugin_api::extensions::clear_active_channel();
+    crate::api::state::reset();
+}
+
+#[test]
+fn dragify_inserts_mentions_from_the_context_menus() {
+    let mut rig = Rig::new();
+    crate::api::state::reset();
+    static INSERTED: Mutex<Vec<String>> = Mutex::new(Vec::new());
+    plugins::natives::register("insertText", |args| {
+        INSERTED
+            .lock()
+            .unwrap()
+            .push(args[0].as_str().unwrap_or_default().to_owned());
+        Ok(json!(true))
+    });
+    crate::api::state::ingest(
+        "GUILD_CREATE",
+        r#"{"id":"300000000000000050","name":"Casa","channels":[{"id":"300000000000000000","name":"general","type":0,"guild_id":"300000000000000050"}]}"#,
+    );
+    rig.builtin("Dragify");
+    rig.pump();
+    for (target, key, id) in [
+        ("user-context", "userId", "300000000000000005"),
+        ("channel-context", "channelId", "300000000000000000"),
+    ] {
+        let mut menu =
+            json!({ "navId": target, "navIds": [target], "children": [[{ "id": "privacy", "native": true }]] });
+        menu[key] = json!(id);
+        let _ = rig.before("equicord:context-menu-patch", &menu.to_string());
+        let mut click = json!({ "target": target });
+        click[key] = json!(id);
+        rig.click("context_menu", "Dragify", "dragify-insert", click);
+    }
+    assert_eq!(
+        *INSERTED.lock().unwrap(),
+        ["<@300000000000000005> ", "<#300000000000000000> "]
+    );
+    crate::api::state::reset();
+}
+
+#[test]
+fn sekai_stickers_sends_the_character_with_its_text() {
+    let mut rig = Rig::new();
+    crate::components::plugin_modal::SHOWN_IN_TEST.set(true);
+    crate::api::state::reset();
+    crate::plugin_api::extensions::record_active_channel(300000000000000000);
+    let mut picture = std::io::Cursor::new(Vec::new());
+    image::RgbaImage::from_pixel(64, 64, image::Rgba([10, 20, 30, 255]))
+        .write_to(&mut picture, image::ImageFormat::Png)
+        .unwrap();
+    let picture = picture.into_inner();
+    let sent = std::sync::Arc::new(Mutex::new(Vec::<Value>::new()));
+    let sink = sent.clone();
+    crate::api::rest::set_test_mock(Some(move |req: &Value| {
+        let path = req["path"].as_str().unwrap_or_default();
+        let bytes = if path.starts_with("https://st.ayaka.one/") {
+            picture.clone()
+        } else {
+            sink.lock().unwrap().push(req.clone());
+            br#"{"attachments":[{"upload_url":"https://discord-attachments-uploads-prd.storage.googleapis.com/a","upload_filename":"a/b.png"}]}"#.to_vec()
+        };
+        Ok(crate::api::rest::Response {
+            status: 200,
+            headers: std::collections::BTreeMap::new(),
+            text: String::from_utf8_lossy(&bytes).into_owned(),
+            bytes,
+        })
+    }));
+    rig.builtin("SekaiStickers");
+    rig.pump();
+    rig.click("chat_button", "SekaiStickers", "sekai-stickers", json!({}));
+    for (action, value) in [
+        ("change", None),
+        ("query", Some("Miku")),
+        ("pick:3", None),
+        ("text", Some("hola")),
+        ("size", Some("40")),
+        ("send", None),
+    ] {
+        let (payload, shown) = crate::components::plugin_modal::act(action, value);
+        assert_valid_ui_node(&shown, action);
+        rig.after("equicord:modal-action", &payload);
+        rig.pump();
+    }
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(20);
+    while sent.lock().unwrap().len() < 3 && std::time::Instant::now() < deadline {
+        rig.pump();
+        std::thread::sleep(std::time::Duration::from_millis(5));
+    }
+    let sent = sent.lock().unwrap();
+    assert_eq!(sent.len(), 3, "{sent:?}");
+    assert_eq!(sent[2]["path"], "/channels/300000000000000000/messages");
+    assert_eq!(sent[2]["body"]["attachments"][0]["uploaded_filename"], "a/b.png");
+    crate::api::rest::clear_test_mock();
+    crate::plugin_api::extensions::clear_active_channel();
+    crate::api::state::reset();
+}
+
+#[test]
+fn title_names_the_window_while_it_is_on() {
+    let mut rig = Rig::new();
+    static NAMES: Mutex<Vec<Value>> = Mutex::new(Vec::new());
+    plugins::natives::register("setWindowName", |args| {
+        NAMES.lock().unwrap().push(args[0].clone());
+        Ok(Value::Null)
+    });
+    rig.builtin("Title");
+    rig.pump();
+    rig.disable("Title");
+    assert_eq!(*NAMES.lock().unwrap(), [json!("Mochicord"), Value::Null]);
+}
+
+#[test]
+fn name_colors_follow_the_settings_and_the_color_picked_by_hand() {
+    static ASKED: Mutex<Vec<(String, Value)>> = Mutex::new(Vec::new());
+    let mut rig = Rig::new();
+    crate::components::plugin_modal::SHOWN_IN_TEST.set(true);
+    plugins::natives::register("setNameColors", |args| {
+        let plugin = args[0].as_str().unwrap_or_default().to_owned();
+        ASKED.lock().unwrap().push((plugin, args[1].clone()));
+        Ok(Value::Null)
+    });
+    let last = || ASKED.lock().unwrap().last().cloned().unwrap();
+    rig.builtin("IrcColors");
+    rig.pump();
+    let everyone = json!({ "seed": "", "saturation": 100, "lightness": 70 });
+    assert_eq!(
+        last(),
+        (
+            "IrcColors".to_owned(),
+            json!({ "everyone": everyone, "inServers": true, "inMemberList": true, "onlyUncolored": false })
+        )
+    );
+    settings_model::set("plugins.IrcColors.applyColorOnlyInDms", true);
+    rig.engine
+        .handle(Task::Setting("plugins.IrcColors.applyColorOnlyInDms".to_owned()));
+    rig.pump();
+    assert_eq!(last().1["inServers"], false);
+    settings_model::set("plugins.IrcColors.applyColorOnlyInDms", false);
+    rig.disable("IrcColors");
+    rig.pump();
+    assert_eq!(last(), ("IrcColors".to_owned(), Value::Null));
+
+    rig.builtin("CustomUserColors");
+    rig.pump();
+    let menu = json!({ "navId": "user-context", "navIds": ["user-context"], "userId": "200", "children": [[{ "id": "privacy", "native": true }]] });
+    let _ = rig.before("equicord:context-menu-patch", &menu.to_string());
+    let clicked = json!({ "target": "user-context", "userId": "200" });
+    rig.click("context_menu", "CustomUserColors", "set-color", clicked);
+    for (action, value) in [("set-color", Some("#00ff66")), ("save", None)] {
+        let (payload, shown) = crate::components::plugin_modal::act(action, value);
+        assert_valid_ui_node(&shown, action);
+        rig.after("equicord:modal-action", &payload);
+        rig.pump();
+    }
+    let (plugin, rules) = last();
+    assert_eq!(
+        (plugin.as_str(), &rules["users"]),
+        ("CustomUserColors", &json!({ "200": "00ff66" }))
+    );
+}
+
+#[test]
+fn channel_tabs_follow_the_channel_only_when_asked() {
+    let mut rig = Rig::new();
+    crate::api::state::reset();
+    crate::api::state::ingest(
+        "READY",
+        &json!({ "user": { "id": "1" }, "guilds": [{ "id": "9", "name": "Lab", "channels": [
+            { "id": "300000000000000001", "guild_id": "9", "name": "uno", "type": 0 },
+            { "id": "300000000000000002", "guild_id": "9", "name": "dos", "type": 0 }
+        ] }] })
+        .to_string(),
+    );
+    rig.builtin("ChannelTabs");
+    rig.pump();
+    let mut open = |channel: u64| {
+        crate::plugin_api::extensions::record_active_channel(channel);
+        rig.after(
+            "equicord:channel-select",
+            &json!({ "channel_id": channel.to_string() }).to_string(),
+        );
+        rig.pump();
+        crate::plugin_api::extensions::visible_for_slot("header_bar")
+            .into_iter()
+            .filter(|entry| entry.owner == "ChannelTabs")
+            .map(|entry| entry.meta["label"].as_str().unwrap_or_default().to_owned())
+            .collect::<Vec<_>>()
+    };
+    assert!(open(300000000000000001).is_empty());
+    settings_model::set("plugins.ChannelTabs.createNewTabIfNotExists", true);
+    let (one, two) = (open(300000000000000001), open(300000000000000002));
+    let again = open(300000000000000001);
+    settings_model::set("plugins.ChannelTabs.createNewTabIfNotExists", false);
+    crate::plugin_api::extensions::clear_active_channel();
+    crate::api::state::reset();
+    assert_eq!(one.len(), 1, "{one:?}");
+    assert_eq!(two.len(), 2, "{two:?}");
+    assert_eq!(again.len(), 2, "{again:?}");
+}
+
+#[test]
+fn voice_buttons_act_on_the_person_in_their_row() {
+    let mut rig = Rig::new();
+    crate::api::state::reset();
+    crate::api::state::ingest(
+        "READY",
+        &json!({
+            "user": { "id": "100", "username": "me" },
+            "guilds": [{
+                "id": "1", "name": "Lab", "owner_id": "100",
+                "channels": [{ "id": "2", "guild_id": "1", "name": "Voz", "type": 2 }],
+                "voice_states": [
+                    { "user_id": "100", "guild_id": "1", "channel_id": "2" },
+                    { "user_id": "200", "guild_id": "1", "channel_id": "2" }
+                ]
+            }]
+        })
+        .to_string(),
+    );
+    rig.builtin("VoiceButtons");
+    let shown = || {
+        crate::plugin_api::extensions::visible_for_slot("member_list")
+            .into_iter()
+            .find(|entry| entry.owner == "VoiceButtons")
+            .map(|entry| entry.meta["node"].clone())
+    };
+    let node = shown().expect("the people of the call");
+    assert_valid_ui_node(&node, "voice buttons");
+    assert_eq!(node["children"].as_array().map(Vec::len), Some(2), "{node}");
+    for action in ["chat:200", "mute:200", "deafen:200", "mute:100"] {
+        assert!(node.to_string().contains(action), "{action}: {node}");
+    }
+    assert!(!node.to_string().contains("chat:100"), "{node}");
+
+    let left = json!({ "user_id": "100", "guild_id": "1", "channel_id": null }).to_string();
+    crate::api::state::ingest("VOICE_STATE_UPDATE", &left);
+    rig.after("VOICE_STATE_UPDATE", &left);
+    rig.engine.fire_all_timers();
+    rig.pump();
+    assert!(shown().is_none());
+    crate::api::state::reset();
+}
+
+#[test]
+fn the_chosen_greet_sticker_is_the_one_sent() {
+    let mut rig = Rig::new();
+    let sent = rig.record_rest();
+    crate::components::plugin_modal::SHOWN_IN_TEST.set(true);
+    rig.builtin("GreetStickerPicker");
+    rig.pump();
+    let menu = json!({ "target": "message", "channelId": "234567890123456789", "messageId": "123456789012345678" });
+    rig.click("context_menu", "GreetStickerPicker", "greet-with-sticker", menu);
+    let shown = crate::components::plugin_modal::act("", None).1;
+    assert_valid_ui_node(&shown, "greet stickers");
+    assert_eq!(shown["children"].as_array().map(Vec::len), Some(5), "{shown}");
+    let (payload, _) = crate::components::plugin_modal::act("greet:751606379340365864", None);
+    rig.after("equicord:modal-action", &payload);
+    rig.pump();
+    let sent = sent.lock().unwrap();
+    let [greet] = &sent[..] else { panic!("{sent:?}") };
+    assert_eq!(
+        greet["path"],
+        "/channels/234567890123456789/messages/123456789012345678/greet"
+    );
+    assert!(greet.to_string().contains("751606379340365864"), "{greet}");
+}
+
+#[test]
+fn custom_timestamps_stand_for_the_native_time() {
+    use crate::plugin_api::extensions::visible_for_slot;
+    use crate::plugin_api::message_accessories::{DECORATION, resolve_nodes};
+
+    const CHANNEL: u64 = 234567890123456789;
+    const MESSAGE: u64 = 123456789012345678;
+    static HIDDEN: Mutex<Vec<bool>> = Mutex::new(Vec::new());
+    let mut rig = Rig::new();
+    crate::api::state::reset();
+    plugins::natives::register("replaceMessageTimes", |args| {
+        HIDDEN.lock().unwrap().push(args[0].as_bool().unwrap());
+        Ok(Value::Null)
+    });
+    crate::api::state::ingest(
+        "MESSAGE_CREATE",
+        &json!({
+            "id": MESSAGE.to_string(), "channel_id": CHANNEL.to_string(), "content": "hi", "type": 0,
+            "timestamp": "2024-03-05T14:07:09.000Z", "author": { "id": "200", "username": "alex" },
+        })
+        .to_string(),
+    );
+    settings_model::put(
+        "plugins.CustomTimestamps.formats",
+        json!({ "cozyFormat": "YYYY-MM [x] ss", "compactFormat": "ss", "tooltipFormat": "[L] LL" }),
+    );
+    rig.builtin("CustomTimestamps");
+    let shown = || resolve_nodes(DECORATION, CHANNEL, MESSAGE, visible_for_slot(DECORATION));
+    shown();
+    rig.pump();
+    let nodes = shown();
+    assert_eq!(nodes[0].meta["node"]["text"], "2024-03 x 09", "{:?}", nodes[0].meta);
+    assert_eq!(
+        nodes[0].meta["node"]["time"],
+        json!({ "compact": "09", "tooltip": "L March 5, 2024" })
+    );
+    rig.disable("CustomTimestamps");
+    rig.pump();
+    assert_eq!(*HIDDEN.lock().unwrap(), [true, false]);
+    settings_model::put("plugins.CustomTimestamps.formats", json!({}));
     crate::api::state::reset();
 }
