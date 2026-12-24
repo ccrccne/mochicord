@@ -72,10 +72,11 @@ fn show_queued(app: *mut c_void) {
     }
 }
 
-// A mouse leave makes GPUI update its window, which flushes, so queued work does not wait out an idle spell. Not sent
-// to a window under the cursor, whose hover it would drop.
+// A mouse leave makes GPUI update its window, which flushes, so queued work does not wait out an idle spell. A
+// window under the cursor would drop its hover, so that one gets a move that goes nowhere.
 #[cfg(windows)]
 pub fn wake() {
+    #[derive(Clone, Copy)]
     #[repr(C)]
     struct Point {
         x: i32,
@@ -88,19 +89,29 @@ pub fn wake() {
         fn PostMessageW(window: *mut c_void, message: u32, wparam: usize, lparam: isize) -> i32;
         fn GetCursorPos(point: *mut Point) -> i32;
         fn WindowFromPoint(point: Point) -> *mut c_void;
+        fn ScreenToClient(window: *mut c_void, point: *mut Point) -> i32;
+        fn GetAsyncKeyState(key: i32) -> i16;
     }
     const WM_MOUSELEAVE: u32 = 0x02a3;
+    const WM_MOUSEMOVE: u32 = 0x0200;
     extern "system" fn leave(window: *mut c_void, _: isize) -> i32 {
         let mut process = 0;
         let mut cursor = Point { x: 0, y: 0 };
         // SAFETY: EnumWindows passes a live window, the rest only fill the locals.
         unsafe {
             GetWindowThreadProcessId(window, &mut process);
-            if process == std::process::id()
-                && IsWindowVisible(window) != 0
-                && (GetCursorPos(&mut cursor) == 0 || WindowFromPoint(cursor) != window)
-            {
+            if process != std::process::id() || IsWindowVisible(window) == 0 {
+                return 1;
+            }
+            if GetCursorPos(&mut cursor) == 0 || WindowFromPoint(cursor) != window {
                 PostMessageW(window, WM_MOUSELEAVE, 0, 0);
+            } else if ![1, 2, 4].iter().any(|&button| GetAsyncKeyState(button) < 0)
+                && ScreenToClient(window, &mut cursor) != 0
+            {
+                // The pointer rests on Discord, so a move to the same spot wakes it and keeps what is hovered.
+                // While a button is held the release does that.
+                let at = (cursor.y as u16 as u32) << 16 | cursor.x as u16 as u32;
+                PostMessageW(window, WM_MOUSEMOVE, 0, at as isize);
             }
         }
         1

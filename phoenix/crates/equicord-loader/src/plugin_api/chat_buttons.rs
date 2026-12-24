@@ -199,7 +199,15 @@ pub(crate) fn remember_action_view(view: u64) {
     }
 }
 
+static VIEW: AtomicU64 = AtomicU64::new(0);
+
+/// The view the buttons were last drawn in, 0 before the first time.
+pub(crate) fn view() -> u64 {
+    VIEW.load(Ordering::Relaxed)
+}
+
 fn render_actions(g: &Gpui, row: Div, entries: &[ExtensionEntry]) -> Div {
+    VIEW.store(Gpui::active_render_view_id(), Ordering::Relaxed);
     let Some(restore) = entries
         .iter()
         .find(|entry| collapsible_menu::matches(entry, collapsible_menu::COMPOSER))

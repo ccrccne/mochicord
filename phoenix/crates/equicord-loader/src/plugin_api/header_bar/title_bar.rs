@@ -199,7 +199,8 @@ fn install_title_scope(image: &Image) -> String {
 
 static TITLE_VIEW: AtomicU64 = AtomicU64::new(0);
 
-/// Draws the title bar and the Friends tabs again. Each is in a view of its own, so notifying the workspace is not enough.
+/// Draws every place with plugin buttons again. The title bar, the Friends tabs and the message box are in views of
+/// their own, so notifying the workspace is not enough.
 pub(crate) fn redraw() {
     // The plugins ask one by one as Phoenix starts, more often than the queue has places.
     static QUEUED: AtomicBool = AtomicBool::new(false);
@@ -207,6 +208,7 @@ pub(crate) fn redraw() {
         QUEUED.store(false, Ordering::Release);
         Gpui::notify_view(app, TITLE_VIEW.load(Ordering::Relaxed));
         Gpui::notify_view(app, super::friends::view());
+        Gpui::notify_view(app, crate::plugin_api::chat_buttons::view());
         Gpui::notify_current_view(app);
     };
     if QUEUED.swap(true, Ordering::AcqRel) {

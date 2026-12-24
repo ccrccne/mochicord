@@ -243,11 +243,16 @@ pub fn register(owner: &str, slot: &str, target: &str, id: &str, meta: Value) ->
     if slot == "message_accessory" || row_factory {
         redraw_accessories(accessory_factory || row_factory);
     }
-    if matches!(slot, "header_bar" | "server_list") {
+    if is_button_slot(slot) {
         super::header_bar::title_bar::redraw();
     }
     redraw_voice_panel(slot);
     Ok(())
+}
+
+// Phoenix draws these again only when something of its own changes there, so a button would show its old state.
+fn is_button_slot(slot: &str) -> bool {
+    matches!(slot, "header_bar" | "server_list" | "user_area" | "chat_button")
 }
 
 fn redraw_voice_panel(slot: &str) {
@@ -300,7 +305,7 @@ pub fn unregister(owner: &str, slot: &str, target: &str, id: &str) -> bool {
         recompute_active_slots(&reg);
     }
     drop(reg);
-    if changed && matches!(slot, "header_bar" | "server_list") {
+    if changed && is_button_slot(slot) {
         super::header_bar::title_bar::redraw();
     }
     if changed {
@@ -327,7 +332,7 @@ pub fn update(owner: &str, slot: &str, target: &str, id: &str, patch: Value) -> 
     else {
         return false;
     };
-    let header_changed = slot == "header_bar"
+    let button_changed = is_button_slot(slot)
         && patch
             .as_object()
             .is_none_or(|patch| patch.iter().any(|(key, value)| entry.meta[key.as_str()] != *value));
@@ -352,7 +357,7 @@ pub fn update(owner: &str, slot: &str, target: &str, id: &str, patch: Value) -> 
     if redraw {
         crate::components::gpui::redraw_workspace();
     }
-    if header_changed {
+    if button_changed {
         super::header_bar::title_bar::redraw();
     }
     redraw_voice_panel(slot);
