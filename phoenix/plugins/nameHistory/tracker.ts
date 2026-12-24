@@ -37,7 +37,7 @@ export interface UserSeen {
     avatar?: string | null;
 }
 
-export function createTracker(onChange: () => void, now = () => Date.now()) {
+export function createTracker(onChange: (id: string) => void, now = () => Date.now()) {
     let data: Data = {};
 
     const rec = (id: string) => data[id] ??= { f: now(), n: {}, h: [] };
@@ -65,17 +65,17 @@ export function createTracker(onChange: () => void, now = () => Date.now()) {
         check("u", "username", username);
         check("g", "globalName", globalName);
         check("a", "avatar", avatar);
-        if (changed) onChange();
+        if (changed) onChange(id);
     }
 
     function seeNick(guildId: string, id: string, nick: string | null | undefined) {
         if (!guildId || !id || nick === undefined) return;
         const r = rec(id);
-        if (!(guildId in r.n)) { r.n[guildId] = nick; onChange(); return; }
+        if (!(guildId in r.n)) { r.n[guildId] = nick; onChange(id); return; }
         if (r.n[guildId] === nick) return;
         push(r, { kind: "nick", old: r.n[guildId], new: nick, guildId });
         r.n[guildId] = nick;
-        onChange();
+        onChange(id);
     }
 
     // Nombres que tuvo antes y ya no usa.
@@ -96,7 +96,8 @@ export function createTracker(onChange: () => void, now = () => Date.now()) {
         pastNames,
         get: (id: string) => data[id] as Rec | undefined,
         getData: () => data,
-        setData: (d: Data) => { data = d ?? {}; }
+        setData: (d: Data) => { data = d ?? {}; },
+        addData: (d: Data) => { Object.assign(data, d); }
     };
 }
 

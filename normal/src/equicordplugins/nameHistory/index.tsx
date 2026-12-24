@@ -29,6 +29,17 @@ const tracker = createTracker(() => {
     }, SAVE_EVERY);
 });
 
+// Phoenix lo guarda en partes, y así llega en una copia de seguridad hecha allí.
+async function read() {
+    const whole = await DataStore.get(STORE_KEY) ?? {};
+    const keys = (await DataStore.keys()).filter(key => typeof key === "string" && key.startsWith("NameHistory_v2:"));
+    if (!keys.length) return whole;
+    Object.assign(whole, ...await DataStore.getMany(keys));
+    await DataStore.set(STORE_KEY, whole);
+    await DataStore.delMany(keys);
+    return whole;
+}
+
 const seeRaw = (user: any) => {
     const u = fromRaw(user);
     if (u) tracker.seeUser(u);
@@ -206,7 +217,7 @@ export default definePlugin({
     },
 
     async start() {
-        tracker.setData((await DataStore.get(STORE_KEY)) ?? {});
+        tracker.setData(await read());
         loaded = true;
         scanStores();
     },

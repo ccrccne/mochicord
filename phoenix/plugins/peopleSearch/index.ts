@@ -4,7 +4,6 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
-import * as DataStore from "@api/DataStore";
 import { sendGatewayPayload } from "@api/Gateway";
 import { addKeyListener, type KeyboardEvent, removeKeyListener } from "@api/Keyboard";
 import { addServerListElement } from "@api/ServerList";
@@ -17,6 +16,7 @@ import { memberId, openDm } from "@utils/people";
 import { isBlocked } from "@utils/places";
 import definePlugin from "@utils/types";
 
+import { readPeople } from "../nameHistory/store";
 import { scorer } from "./match";
 
 const MAX_RESULTS = 60;
@@ -83,11 +83,12 @@ function collect() {
 async function collectPast() {
     past = new Map();
     if (!equicord.PluginManager.isPluginEnabled("NameHistory")) return;
-    const saved = await DataStore.get<Record<string, { h?: { kind: string; old: string | null; }[]; }>>("NameHistory_v1");
-    for (const [id, { h = [] }] of Object.entries(saved ?? {})) {
-        const names = h.flatMap(change => change.kind !== "avatar" && change.old ? [change.old] : []);
-        if (names.length) past.set(id, [...new Set(names)].reverse());
-    }
+    await readPeople(people => {
+        for (const [id, { h = [] }] of Object.entries(people)) {
+            const names = h.flatMap(change => change.kind !== "avatar" && change.old ? [change.old] : []);
+            if (names.length) past.set(id, [...new Set(names)].reverse());
+        }
+    });
 }
 
 const oldNames = (person: Person) => (past.get(person.id) ?? []).filter(name => !person.names.has(name) && ![...person.nicks.values()].includes(name));

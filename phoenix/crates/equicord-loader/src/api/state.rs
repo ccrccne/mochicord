@@ -914,12 +914,39 @@ pub fn ingest(event: &str, data_json: &str) {
     {
         map.clear();
     }
-    let kept = (event == "READY").then(|| Kept::read(&data)).flatten();
+    if event == "READY" {
+        return ingest_ready(&data);
+    }
+    with_state_mut(|state| apply(state, event, &data));
+}
+
+/// Reads the whole account aside, because plugins can't ask for anything while the state is being changed.
+fn ingest_ready(data: &Value) {
+    let mut next = with_state(|state| ClientState {
+        me: state.me.clone(),
+        me_id: state.me_id.clone(),
+        status: state.status.clone(),
+        self_activities: state.self_activities.clone(),
+        ..ClientState::default()
+    })
+    .unwrap_or_default();
+    apply(&mut next, "READY", data);
+    if let Some(kept) = Kept::read(data) {
+        kept.fill(&mut next, data);
+    }
+    // Reading them here saves whoever asks for the servers first from doing it.
+    next.guilds.summaries().for_each(drop);
     with_state_mut(|state| {
-        apply(state, event, &data);
-        if let Some(kept) = kept {
-            kept.fill(state, &data);
+        // The history being read is about messages, not about the account.
+        next.history = std::mem::take(&mut state.history);
+        next.history_read = state.history_read.take();
+        #[cfg(any(windows, target_os = "macos", target_os = "linux", test))]
+        {
+            next.history_read_started = state.history_read_started;
+            next.history_queue = std::mem::take(&mut state.history_queue);
+            next.history_worker = state.history_worker;
         }
+        std::mem::swap(state, &mut next);
     });
 }
 
@@ -3099,5 +3126,32 @@ mod tests {
         assert_eq!(guilds.summaries().count(), 1);
         guilds.remove("1");
         assert!(guilds.summary("1").is_none());
+    }
+
+    #[test]
+    fn plugins_can_ask_while_a_big_account_is_read() {
+        let _lock = LOCK.lock().unwrap_or_else(|err| err.into_inner());
+        reset();
+        ingest("READY", r#"{"user":{"id":"1","username":"before"}}"#);
+        let members: Vec<_> = (0..900)
+            .map(|id| json!({ "user": { "id": format!("7{id}"), "username": "someone" }, "roles": [] }))
+            .collect();
+        let guilds: Vec<_> = (0..60)
+            .map(|id| json!({ "id": format!("8{id}"), "name": "server", "members": members }))
+            .collect();
+        let ready = json!({ "user": { "id": "2", "username": "after" }, "guilds": guilds }).to_string();
+        let began = Instant::now();
+        let reading = std::thread::spawn(move || ingest("READY", &ready));
+        let mut longest = Duration::ZERO;
+        while !reading.is_finished() {
+            let asked = Instant::now();
+            assert!(matches!(me_id().as_deref(), Some("1" | "2")));
+            longest = longest.max(asked.elapsed());
+        }
+        reading.join().unwrap();
+        assert!(longest < began.elapsed() / 4, "{longest:?} of {:?}", began.elapsed());
+        assert_eq!(me_id().as_deref(), Some("2"));
+        assert_eq!(query("guilds", "", "").as_array().unwrap().len(), 60);
+        reset();
     }
 }

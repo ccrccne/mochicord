@@ -4,7 +4,6 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
-import * as DataStore from "@api/DataStore";
 import { GuildStore, MessageStore, RelationshipStore, UserStore } from "@api/Stores";
 import { t } from "@utils/i18n";
 import { openModal } from "@utils/modal";
@@ -12,24 +11,28 @@ import { formatDate, userNames } from "@utils/places";
 import { memberId } from "@utils/people";
 import definePlugin from "@utils/types";
 
+import { createStore, pause, readPeople, turns } from "./store";
 import { type Change, createTracker, fromRaw } from "./tracker";
 
-const STORE_KEY = "NameHistory_v1";
-// Everything is written at once, so not often. What a crash loses is seen again.
+// What a crash loses is seen again.
 const SAVE_EVERY = 300_000;
 
 let loaded = false;
+// Each start is another one, so what an earlier one was reading stops.
+let session = 0;
+let readyCame = false;
 let saveTimer: number | undefined;
 let waiting: (() => void)[] = [];
 let catchingUp = false;
 
-const tracker = createTracker(() => {
+const tracker = createTracker(id => {
+    store.touch(id);
     saveTimer ??= setTimeout(() => {
         saveTimer = undefined;
-        if (loaded) void save();
+        if (loaded) void store.save();
     }, SAVE_EVERY);
 });
-const save = () => DataStore.set(STORE_KEY, tracker.getData());
+const store = createStore(tracker.getData);
 
 /** What arrives before the saved names are read waits, or everybody would look new. */
 function whenLoaded(run: () => void) {
@@ -37,14 +40,12 @@ function whenLoaded(run: () => void) {
     else waiting.push(run);
 }
 
-const pause = () => new Promise<void>(resolve => { setTimeout(resolve, 0); });
-
 /** Runs what waits in order, letting the other plugins work in between. */
 async function catchUp() {
     if (catchingUp) return;
     catchingUp = true;
     try {
-        let since = Date.now();
+        const rest = turns();
         while (loaded && waiting.length) {
             // It stays in the list while it runs, so what arrives goes after it.
             try {
@@ -53,9 +54,7 @@ async function catchUp() {
                 console.error("NameHistory:", error);
             }
             waiting.shift();
-            if (Date.now() - since < 10) continue;
-            await pause();
-            since = Date.now();
+            await rest();
         }
     } finally {
         catchingUp = false;
@@ -76,6 +75,7 @@ function member(guildId: string | undefined, data: Record<string, any> | undefin
 }
 
 function ready(data: Record<string, any>) {
+    readyCame = true;
     inParts(data.users ?? [], person);
     data.guilds?.forEach((guild: Record<string, any>, index: number) => {
         inParts(data.merged_members?.[index] ?? [], one => member(guild.id, one));
@@ -90,7 +90,9 @@ function inParts(list: Record<string, any>[], see: (one: Record<string, any>) =>
     }
 }
 
+/** Who Discord had already told about when this was turned on. */
 async function known() {
+    if (readyCame) return;
     for (const guild of GuildStore.getGuilds()) {
         const members = guild.members ?? [];
         for (let from = 0; from <= members.length; from += 250) {
@@ -189,16 +191,25 @@ definePlugin({
     },
 
     async start() {
-        tracker.setData(await DataStore.get(STORE_KEY) ?? {});
+        const mine = ++session;
+        const going = () => mine === session;
+        tracker.setData({});
+        await readPeople(tracker.addData, going);
+        if (!going()) return;
+        await store.split(going);
+        if (!going()) return;
         loaded = true;
-        void catchUp().then(known);
+        await catchUp();
+        if (going()) await known();
     },
 
     stop() {
+        session++;
         clearTimeout(saveTimer);
         saveTimer = undefined;
-        if (loaded) void save();
+        if (loaded) store.saveNow();
         loaded = false;
+        readyCame = false;
         waiting = [];
     },
 });

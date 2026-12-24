@@ -13196,3 +13196,109 @@ fn light_mode_and_auto_cleanup_run() {
     rig.disable("LightMode");
     rig.disable("AutoCleanup");
 }
+
+#[test]
+fn name_history_moves_an_old_history_into_parts_and_writes_only_what_changes() {
+    use crate::api::datastore;
+    let mut rig = Rig::new();
+    let person = |name: &str| json!({ "f": 1, "u": name, "g": null, "a": null, "n": {}, "h": [] });
+    let mut old = serde_json::Map::new();
+    for id in 1000..2000 {
+        old.insert(id.to_string(), person(&format!("user{id}")));
+    }
+    old["1001"]["h"] = json!([{ "t": 1, "kind": "username", "old": "before", "new": "user1001" }]);
+    datastore::set(None, "NameHistory_v1".to_owned(), Value::Object(old)).unwrap();
+
+    let part = |part: &str| datastore::get(None, &format!("NameHistory_v2:{part}"));
+    let wait = |rig: &mut Rig, done: &dyn Fn() -> bool| {
+        let end = Instant::now() + Duration::from_secs(20);
+        while !done() {
+            assert!(Instant::now() < end, "it never finished: {:?}", datastore::keys(None));
+            rig.engine.fire_all_timers();
+            rig.pump();
+        }
+    };
+    rig.builtin("NameHistory");
+    // What arrives while it still reads is not lost.
+    rig.after(
+        "MESSAGE_CREATE",
+        &json!({ "id": "5", "channel_id": "1", "author": { "id": "1002", "username": "renamed", "avatar": null } })
+            .to_string(),
+    );
+    wait(&mut rig, &|| datastore::get(None, "NameHistory_v1").is_none());
+    let kept: usize = (0..100)
+        .map(|n| part(&format!("{n:02}")).unwrap().as_object().unwrap().len())
+        .sum();
+    assert_eq!(kept, 1000);
+    assert_eq!(part("01").unwrap()["1001"]["h"][0]["old"], "before");
+
+    // Turned off, it writes what changed and nothing else.
+    for _ in 0..100 {
+        rig.engine.fire_all_timers();
+        rig.pump();
+    }
+    datastore::set(None, "NameHistory_v2:03".to_owned(), json!({ "untouched": true })).unwrap();
+    rig.disable("NameHistory");
+    let changed = part("02").unwrap()["1002"].clone();
+    assert_eq!(changed["u"], "renamed");
+    assert_eq!(changed["h"][0]["old"], "user1002");
+    assert_eq!(part("03").unwrap(), json!({ "untouched": true }));
+
+    // Turned on again it still knows everybody, so the same name is no change.
+    datastore::del(None, "NameHistory_v2:03").unwrap();
+    rig.engine
+        .handle(Task::Setting("plugins.NameHistory.enabled".to_owned()));
+    rig.builtin("NameHistory");
+    rig.after(
+        "USER_UPDATE",
+        &json!({ "id": "1002", "username": "again", "avatar": null }).to_string(),
+    );
+    for _ in 0..100 {
+        rig.engine.fire_all_timers();
+        rig.pump();
+    }
+    rig.disable("NameHistory");
+    let names: Vec<_> = part("02").unwrap()["1002"]["h"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|change| change["old"].as_str().unwrap().to_owned())
+        .collect();
+    assert_eq!(names, ["user1002", "renamed"]);
+}
+
+#[test]
+fn voice_log_keeps_who_comes_in_and_out_of_the_call() {
+    let mut rig = Rig::new();
+    crate::api::state::ingest("READY", r#"{"user":{"id":"100","username":"me"},"guilds":[]}"#);
+    rig.builtin("VoiceLog");
+    let state = |rig: &mut Rig, user: &str, channel: Value| {
+        let data = json!({ "user_id": user, "channel_id": channel, "guild_id": "1", "member": { "nick": format!("nick{user}") } })
+            .to_string();
+        crate::api::state::ingest("VOICE_STATE_UPDATE", &data);
+        rig.after("VOICE_STATE_UPDATE", &data);
+        rig.pump();
+    };
+    let tooltip = |rig: &mut Rig| {
+        rig.after("equicord:render-header-bar", "{}");
+        crate::plugin_api::extensions::visible_for_slot("header_bar")
+            .into_iter()
+            .find(|entry| entry.owner == "VoiceLog")
+            .filter(|entry| entry.meta["visible"] != false)
+            .map(|entry| entry.meta.to_string())
+    };
+    state(&mut rig, "200", json!("9"));
+    state(&mut rig, "100", json!("9"));
+    // Who was there before did not come in.
+    assert!(
+        tooltip(&mut rig).is_some_and(|meta| meta.contains("0 came in")),
+        "{:?}",
+        tooltip(&mut rig)
+    );
+    state(&mut rig, "300", json!("9"));
+    state(&mut rig, "300", Value::Null);
+    assert!(tooltip(&mut rig).unwrap().contains("1 came in"));
+    assert!(tooltip(&mut rig).unwrap().contains("1 left"));
+    state(&mut rig, "100", Value::Null);
+    assert!(tooltip(&mut rig).is_none(), "{:?}", tooltip(&mut rig));
+}
