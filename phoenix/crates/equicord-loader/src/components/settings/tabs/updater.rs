@@ -17,7 +17,7 @@ use crate::components::gpui::interned;
 use crate::components::gpui::{Div, Gpui, SharedString};
 use crate::log;
 use crate::patches::relaunch;
-use crate::plugin_api::notifications;
+use crate::plugin_api::notifications::{self, card::Click};
 
 const REPO: &str = "ccrccne/mochicord";
 const HASH: &str = env!("EQUICORD_GIT_HASH");
@@ -32,10 +32,11 @@ const ASSET: &str = "mochicord.dll";
 const ASSET: &str = "libequicord.dylib";
 #[cfg(target_os = "linux")]
 const ASSET: &str = "libequicord.so";
-#[cfg(windows)]
-const MAGIC: &[u8] = b"MZ";
-#[cfg(target_os = "linux")]
-const MAGIC: &[u8] = b"\x7fELF";
+const RELEASES: &str = "https://github.com/ccrccne/mochicord/releases/latest";
+// The app, regular Discord and Phoenix are one download, so they share its number.
+const VERSION: &str = env!("CARGO_PKG_VERSION");
+const EVERY: Duration = Duration::from_secs(6 * 60 * 60);
+const RETRY: Duration = Duration::from_secs(10 * 60);
 const SURFACE: [f32; 4] = [0.65, 0.08, 0.52, 0.05];
 const TEXT: [f32; 4] = [0.0, 0.0, 1.0, 1.0];
 const LINK: [f32; 4] = [0.6, 0.85, 0.62, 1.0];
@@ -62,8 +63,7 @@ enum State {
     Checking,
     UpToDate,
     Newer(Commits),
-    // The download URL and size of a release asset. None in dev builds, which rebuild instead.
-    Outdated(String, Commits, Option<(String, usize)>),
+    Outdated(String, Commits),
     Updating(&'static str),
     Updated,
     Failed(Cow<'static, str>),
@@ -71,6 +71,8 @@ enum State {
 
 static STATE: Mutex<State> = Mutex::new(State::Idle);
 static AUTO: AtomicBool = AtomicBool::new(false);
+// The version already announced since Discord opened.
+static TOLD: Mutex<String> = Mutex::new(String::new());
 
 #[cfg(windows)]
 #[link(name = "kernel32")]
@@ -224,25 +226,56 @@ fn failure(result: Result<rest::Response, String>) -> State {
     })
 }
 
-fn outdated(commits: Commits, download: Option<(String, usize)>) -> State {
+fn outdated(commits: Commits) -> State {
     let text = match commits.len() {
         1 => "There is 1 update available.".to_owned(),
         count => format!("There are {count} updates available."),
     };
-    State::Outdated(text, commits, download)
+    State::Outdated(text, commits)
 }
 
 fn finish(state: State) {
     let outdated = matches!(state, State::Outdated(..));
     set(state);
-    if !outdated || !AUTO.load(Ordering::Relaxed) {
-        AUTO.store(false, Ordering::Relaxed);
-    } else if settings_model::get("autoUpdate") && !cfg!(feature = "dev") {
-        update();
-    } else {
-        AUTO.store(false, Ordering::Relaxed);
+    if AUTO.swap(false, Ordering::Relaxed) && outdated {
         notifications::show("A new version of Mochicord is available!");
     }
+}
+
+fn numbers(version: &str) -> Option<Vec<u32>> {
+    let version = version.trim().trim_start_matches('v');
+    version.split('.').map(|part| part.parse().ok()).collect()
+}
+
+/// The version in `tag`, when it is newer than `current`.
+fn newer<'a>(tag: &'a str, current: &str) -> Option<&'a str> {
+    (numbers(tag)? > numbers(current)?).then(|| tag.trim().trim_start_matches('v'))
+}
+
+/// True once for each version, so a Discord left open is not told twice.
+fn first_time(told: &Mutex<String>, version: &str) -> bool {
+    let mut told = told.lock().unwrap_or_else(|err| err.into_inner());
+    let first = *told != version;
+    version.clone_into(&mut told);
+    first
+}
+
+fn announce(version: &str) {
+    if !first_time(&TOLD, version) {
+        return;
+    }
+    log(&format!("updater: version {version} is out, this is {VERSION}"));
+    let title = format!("Mochicord {version} is available");
+    let notice = serde_json::json!({
+        "title": crate::i18n::tr(&title),
+        "body": crate::i18n::tr("Click here to download the new version."),
+        "permanent": true,
+    });
+    notifications::show_clicking(&notice, Click::Update);
+}
+
+pub(crate) fn open_download() {
+    super::equicord::open(OsStr::new(RELEASES));
 }
 
 // An installed update waits for its restart, a check then would compare the
@@ -285,155 +318,53 @@ fn check() {
             finish(match found {
                 Ok((newer, _)) if !newer.is_empty() => State::Newer(newer),
                 Ok((_, behind)) if behind.is_empty() => State::UpToDate,
-                Ok((_, behind)) => outdated(behind, None),
+                Ok((_, behind)) => outdated(behind),
                 Err(err) => State::Failed(err),
             });
         });
         return;
-    }
-    if HASH.is_empty() {
-        return finish(State::Failed("This build has no commit hash.".into()));
     }
     let request = serde_json::json!({
         "method": "GET",
         "path": format!("https://api.github.com/repos/{REPO}/releases/latest"),
         "headers": {
             "Accept": "application/vnd.github+json",
-            "User-Agent": "Mochicord/0.1",
+            "User-Agent": "Mochicord",
         },
     });
     rest::public_get(request, |result| {
-        let release: Value = match result {
-            Ok(response) if response.status == 200 => match serde_json::from_str(&response.text) {
-                Ok(val) => val,
-                Err(_) => return finish(State::Failed("GitHub returned unreadable release data.".into())),
-            },
-            Ok(response) if response.status == 404 => {
-                return finish(State::Failed("No release found on GitHub.".into()));
-            }
-            other => return finish(failure(other)),
-        };
-        let Some(tag) = release["tag_name"].as_str().filter(|s| !s.is_empty()) else {
-            return finish(State::Failed("GitHub release is missing a tag name.".into()));
-        };
-        let download = release["assets"]
-            .as_array()
-            .into_iter()
-            .flatten()
-            .find(|asset| asset["name"] == ASSET)
-            .and_then(|asset| {
-                Some((
-                    asset["browser_download_url"].as_str()?.to_owned(),
-                    asset["size"].as_u64()? as usize,
-                ))
-            });
-        let request = serde_json::json!({
-            "method": "GET",
-            "path": format!("https://api.github.com/repos/{REPO}/compare/{HASH}...{tag}"),
-            "headers": {
-                "Accept": "application/vnd.github+json",
-                "User-Agent": "Mochicord/0.1",
-            },
-        });
-        rest::public_get(request, move |result| {
-            finish(match result {
-                Ok(response) if response.status == 200 => match serde_json::from_str::<Value>(&response.text) {
-                    Ok(json) => {
-                        let commits = json["commits"].as_array().into_iter().flatten().rev().map(|commit| {
-                            let message = commit["commit"]["message"].as_str().unwrap_or_default();
-                            let sha = commit["sha"].as_str().unwrap_or_default();
-                            let author = commit["author"]["login"]
-                                .as_str()
-                                .or(commit["commit"]["author"]["name"].as_str())
-                                .unwrap_or("Unknown");
-                            Commit {
-                                short: sha.get(..7).unwrap_or(sha).to_owned(),
-                                url: format!("https://github.com/{REPO}/commit/{sha}"),
-                                by: format!("by {author}"),
-                                message: message.lines().next().unwrap_or_default().to_owned(),
-                            }
-                        });
-                        let list: Vec<Commit> = commits.collect();
-                        match (json["ahead_by"].as_u64(), download) {
-                            (Some(0), _) => State::UpToDate,
-                            (None, _) => State::Failed("GitHub returned incomplete comparison data.".into()),
-                            (_, None) => State::Failed(format!("The latest release has no {ASSET}.").into()),
-                            (_, download) => outdated(list, download),
+        let auto = AUTO.swap(false, Ordering::Relaxed);
+        let state = match result {
+            Ok(response) if response.status == 200 => match serde_json::from_str::<Value>(&response.text) {
+                Ok(release) => match newer(release["tag_name"].as_str().unwrap_or_default(), VERSION) {
+                    Some(version) => {
+                        if auto {
+                            announce(version);
                         }
+                        State::Outdated(format!("Mochicord {version} is available"), Vec::new())
                     }
-                    Err(_) => State::Failed("GitHub returned unreadable comparison data.".into()),
+                    None => State::UpToDate,
                 },
-                Ok(response) if response.status == 404 => State::Failed("This build's commit is not on GitHub.".into()),
-                other => failure(other),
-            });
-        });
-    });
-}
-
-fn is_valid_binary(bytes: &[u8]) -> bool {
-    #[cfg(target_os = "macos")]
-    {
-        bytes.starts_with(b"\xcf\xfa\xed\xfe")
-            || bytes.starts_with(b"\xca\xfe\xba\xbe")
-            || bytes.starts_with(b"\xbe\xba\xfe\xca")
-    }
-    #[cfg(not(target_os = "macos"))]
-    {
-        bytes.starts_with(MAGIC)
-    }
-}
-
-fn download_update(url: String, size: usize, redirects_left: u8) {
-    let request = serde_json::json!({
-        "method": "GET",
-        "path": url,
-        "headers": { "Accept": "application/octet-stream" },
-    });
-    rest::external(&request, move |result| match result {
-        Ok(response) if (300..400).contains(&response.status) => {
-            let loc = response
-                .headers
-                .iter()
-                .find(|(k, _)| k.eq_ignore_ascii_case("location"))
-                .map(|(_, v)| v.clone());
-            match loc {
-                Some(next) if redirects_left > 0 && next.starts_with("https://") => {
-                    download_update(next, size, redirects_left - 1);
-                }
-                _ => set(State::Failed("Could not download the update (redirect).".into())),
-            }
-        }
-        Ok(response) if response.status == 200 && response.bytes.len() == size && is_valid_binary(&response.bytes) => {
-            std::thread::spawn(move || {
-                let installed = module().map_err(Cow::from).and_then(|live| {
-                    replace(&live, &response.bytes).map_err(|err| format!("Could not install the update: {err}").into())
-                });
-                set(match installed {
-                    Ok(()) => State::Updated,
-                    Err(err) => State::Failed(err),
-                });
-            });
-        }
-        Ok(response) if response.status == 200 => {
-            set(State::Failed(format!("The download is not a valid {ASSET}.").into()))
-        }
-        other => set(failure(other)),
+                Err(_) => State::Failed("GitHub returned unreadable release data.".into()),
+            },
+            Ok(response) if response.status == 404 => State::Failed("No release found on GitHub.".into()),
+            other => failure(other),
+        };
+        set(state);
     });
 }
 
 fn update() {
+    if !cfg!(feature = "dev") {
+        return open_download();
+    }
     let mut state = STATE.lock().unwrap_or_else(|err| err.into_inner());
-    let State::Outdated(_, _, download) = &*state else {
+    if !matches!(&*state, State::Outdated(..)) {
         return;
-    };
-    let download = download.clone();
+    }
     *state = State::Updating("Updating...");
     drop(state);
-    let Some((url, size)) = download else {
-        std::thread::spawn(rebuild);
-        return;
-    };
-    download_update(url, size, 4);
+    std::thread::spawn(rebuild);
 }
 
 fn rebuild() {
@@ -527,14 +458,23 @@ pub fn start() {
     if cfg!(feature = "dev") && !settings_model::get("autoUpdate") {
         return;
     }
-    AUTO.store(true, Ordering::Relaxed);
     if cfg!(feature = "dev") {
+        AUTO.store(true, Ordering::Relaxed);
         return check();
     }
-    // Phoenix's HTTP client is not ready this early.
     std::thread::spawn(|| {
+        // Phoenix's HTTP client is not ready this early.
         std::thread::sleep(Duration::from_secs(60));
-        check();
+        loop {
+            AUTO.store(true, Ordering::Relaxed);
+            check();
+            std::thread::sleep(Duration::from_secs(30));
+            let failed = matches!(
+                *STATE.lock().unwrap_or_else(|err| err.into_inner()),
+                State::Failed(_) | State::Checking
+            );
+            std::thread::sleep(if failed { RETRY } else { EVERY });
+        }
     });
 }
 
@@ -542,41 +482,25 @@ pub fn render(g: &Gpui) -> Div {
     if matches!(*STATE.lock().unwrap_or_else(|err| err.into_inner()), State::Idle) {
         check();
     }
-    let page = g.child(
-        g.stack(16.0),
-        g.heading(
-            SharedString::label("Update Preferences"),
-            SharedString::label("Control how Mochicord keeps itself up to date. You can choose to update automatically in the background or be notified when new updates are available."),
-        ),
-    );
-    let page = g.child(
-        page,
-        g.switch_row(
-            "autoUpdate",
-            "Automatically update",
-            if cfg!(feature = "dev") {
-                "When enabled, Mochicord checks for new commits when Discord starts. Dev builds are never rebuilt automatically."
-            } else {
-                "When enabled, Mochicord will automatically download and install updates in the background without asking for confirmation. You'll need to restart Discord to apply the changes."
-            },
-            settings_model::get("autoUpdate"),
-            settings_model::set,
-        ),
-    );
-    let page = g.child(
-        page,
-        g.switch_with(
-            "autoUpdateNotification",
-            "Get notified when an automatic update completes",
-            "Receive a notification when Mochicord finishes downloading an update in the background, so you know when to restart Discord.",
-            settings_model::get("autoUpdateNotification"),
-            !settings_model::get("autoUpdate"),
-            settings_model::set,
-        ),
-    );
+    let page = g.stack(16.0);
+    let page = if cfg!(feature = "dev") {
+        let page = g.child(
+            page,
+            g.switch_row(
+                "autoUpdate",
+                "Automatically update",
+                "When enabled, Mochicord checks for new commits when Discord starts. Dev builds are never rebuilt automatically.",
+                settings_model::get("autoUpdate"),
+                settings_model::set,
+            ),
+        );
+        g.child(page, g.divider())
+    } else {
+        page
+    };
     let (hash, commit) = match HASH {
         "" => (
-            format!("(v{})", env!("CARGO_PKG_VERSION")),
+            format!("(v{})", VERSION),
             interned(&format!("commit\x1f{REPO_URL}")).ok(),
         ),
         hash => (format!("({})", hash.get(..7).unwrap_or(hash)), Some(BUILD_URL)),
@@ -585,7 +509,6 @@ pub fn render(g: &Gpui) -> Div {
         true => (SOURCE, None),
         false => (REPO, Some(REPO_URL)),
     };
-    let page = g.child(page, g.divider());
     let page = g.child(
         page,
         g.heading(
@@ -646,7 +569,20 @@ pub fn render(g: &Gpui) -> Div {
             let row = g.button_with(row, "Check for Updates", SECONDARY, SMALL, false, None, false, check);
             g.child(
                 page,
-                g.button_with(row, "Update Now", PRIMARY, SMALL, false, None, false, update),
+                g.button_with(
+                    row,
+                    if cfg!(feature = "dev") {
+                        "Update Now"
+                    } else {
+                        "Download"
+                    },
+                    PRIMARY,
+                    SMALL,
+                    false,
+                    None,
+                    false,
+                    update,
+                ),
             )
         }
         _ => g.child(
@@ -655,7 +591,7 @@ pub fn render(g: &Gpui) -> Div {
         ),
     };
     let page = match &state {
-        State::Newer(commits) | State::Outdated(_, commits, _) => {
+        State::Newer(commits) | State::Outdated(_, commits) => {
             let list = commits.iter().fold(g.stack(8.0), |list, entry| {
                 let target = super::LOG_IDS.get(&format!("commit\x1f{}", entry.url)).ok();
                 let header = g.rich_text(&[(&entry.short, target), (&entry.by, None)], 12.0, LINK, open_url);
@@ -722,11 +658,37 @@ mod tests {
             State::Idle,
             State::UpToDate,
             State::Newer(Vec::new()),
-            State::Outdated("1 update available".to_owned(), Vec::new(), None),
+            State::Outdated("1 update available".to_owned(), Vec::new()),
             State::Failed("made-up failure".into()),
         ] {
             assert!(may_check(&state));
         }
+    }
+
+    #[test]
+    fn only_a_higher_version_counts_as_new() {
+        assert_eq!(newer("v1.10.0", "1.9.0"), Some("1.10.0"));
+        assert_eq!(newer("1.0.1", "1.0.0"), Some("1.0.1"));
+        for same_or_unknown in ["v1.0.0", "v0.9.9", "", "beta", "v1.x"] {
+            assert_eq!(newer(same_or_unknown, "1.0.0"), None, "{same_or_unknown}");
+        }
+    }
+
+    #[test]
+    fn each_version_is_announced_once() {
+        let told = Mutex::new(String::new());
+        assert!(first_time(&told, "1.0.1"));
+        assert!(!first_time(&told, "1.0.1"));
+        assert!(first_time(&told, "1.0.2"));
+    }
+
+    #[test]
+    fn phoenix_and_the_app_have_the_same_version() {
+        let app = include_str!("../../../../../../../programa/src/Instalacion.cs");
+        assert!(
+            app.contains(&format!("const string Version = \"{VERSION}\"")),
+            "{VERSION}"
+        );
     }
 
     #[test]

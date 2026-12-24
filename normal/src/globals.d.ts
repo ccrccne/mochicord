@@ -45,6 +45,8 @@ declare global {
     export var IS_VESKTOP: boolean;
     export var IS_EQUIBOP: boolean;
     export var VERSION: string;
+    /** The version of the whole Mochicord download, only defined on desktop. */
+    export var MOCHICORD_VERSION: string;
     export var BUILD_TIMESTAMP: number;
     export var DESKTOP_MONACO_EDITOR_URL: string;
 

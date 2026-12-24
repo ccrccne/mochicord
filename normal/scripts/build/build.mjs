@@ -20,7 +20,7 @@
 // @ts-check
 
 import { createPackage } from "@electron/asar";
-import { readdir, writeFile } from "fs/promises";
+import { readdir, writeFile, readFile } from "fs/promises";
 import { dirname, join, resolve } from "path";
 import { fileURLToPath } from "url";
 
@@ -38,6 +38,7 @@ const defines = stringifyValues({
     IS_USERSCRIPT: false,
     VERSION,
     BUILD_TIMESTAMP,
+    MOCHICORD_VERSION: (await readFile(new URL("../../../programa/src/Instalacion.cs", import.meta.url), "utf8")).match(/const string Version = "([\d.]+)"/)?.[1],
     DESKTOP_MONACO_EDITOR_URL: await getMonacoEditorCdnUrl(),
 });
 
