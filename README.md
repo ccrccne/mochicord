@@ -12,11 +12,12 @@ A Discord mod with plugins and themes, for regular Discord and Discord Phoenix. 
 
 ### Made for Mochicord
 
-These nine carry the slime badge inside Discord, and the plugin list has a filter for them.
+These ten carry the slime badge inside Discord, and the plugin list has a filter for them.
 
 | Plugin | What it does |
 | --- | --- |
 | <img src="web/insignia.png" width="22" alt=""> **CallLog** | Notes who comes in and out of the calls of your servers even when you are not there, how long they stay, whether they share their screen, turn on the camera or mute, and the soundboard. |
+| <img src="web/insignia.png" width="22" alt=""> **HideOtherAccounts** | Shows your other accounts as offline while you are using a different one. For Discord Phoenix, which keeps all of them connected. |
 | <img src="web/insignia.png" width="22" alt=""> **ImageToGif** | Adds the /imagenagif command, which turns any picture into a GIF and sends it. |
 | <img src="web/insignia.png" width="22" alt=""> **LastSeen** | Shows the last time you saw someone online. It only notes it while Discord is open. |
 | <img src="web/insignia.png" width="22" alt=""> **LongestMessages** | Finds the longest messages you wrote and the longest ones written to you. |
@@ -50,11 +51,12 @@ Un mod de Discord con plugins y temas, para el Discord normal y Discord Phoenix.
 
 ### Hechos para Mochicord
 
-Estos nueve llevan la insignia del slime dentro de Discord, y la lista de plugins tiene un filtro para verlos.
+Estos diez llevan la insignia del slime dentro de Discord, y la lista de plugins tiene un filtro para verlos.
 
 | Plugin | Qué hace |
 | --- | --- |
 | <img src="web/insignia.png" width="22" alt=""> **CallLog** | Anota quién entra y sale de las llamadas de tus servidores aunque tú no estés, cuánto tiempo está, si transmite, prende la cámara o se silencia, y los sonidos del panel. |
+| <img src="web/insignia.png" width="22" alt=""> **HideOtherAccounts** | Hace que tus otras cuentas aparezcan desconectadas mientras usas una distinta. Para Discord Phoenix, que las mantiene todas conectadas. |
 | <img src="web/insignia.png" width="22" alt=""> **ImageToGif** | Añade el comando /imagenagif, que convierte cualquier imagen en GIF y lo envía. |
 | <img src="web/insignia.png" width="22" alt=""> **LastSeen** | Muestra la última vez que viste conectado a alguien. Solo lo anota mientras Discord está abierto. |
 | <img src="web/insignia.png" width="22" alt=""> **LongestMessages** | Encuentra los mensajes más largos que escribiste y los más largos que te escribieron. |

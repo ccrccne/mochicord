@@ -4,7 +4,7 @@ const EN = {
     elegir: "Discord", normal: "Regular Discord", "nav-descargar": "Download", descargar: "Download the beta",
     requisitos: "Mochicord 1.0.0 beta. Free, for Windows 10 and 11, with Discord already installed. It is 15 MB.",
     smartscreen: "If Windows says it protected your PC, that is because the app is new and has no paid signature: choose “More info” and “Run anyway”.",
-    "t-propios": "Home-made", "b-propios": "Nine plugins created for Mochicord. Inside Discord, look for the slime next to their name.",
+    "t-propios": "Home-made", "b-propios": "Ten plugins created for Mochicord. Inside Discord, look for the slime next to their name.",
     "t-buscador": "Find a plugin", "b-buscador": "And see whether the Discord you use has it. The Phoenix version is new, so some may still fail.", buscar: "Name or what it does", donde: "Works in",
     todos: "Either one", mochi: "Made for Mochicord", mas: "Show more",
     "t-cambio": "Switching Discords", "b-cambio": "If your Nitro runs out one day and you go back to regular Discord, you don't have to turn everything on again.",

@@ -150,6 +150,10 @@ fn handle(
 }
 
 fn local(session: *mut u8, now: u64, events: *mut u8) {
+    if let Some(presence) = catch_unwind(|| accounts::due_presence(session as usize)).ok().flatten() {
+        // SAFETY: both callers pass the live event list of this session.
+        unsafe { send_on(events, &presence) };
+    }
     if gateway::has_queued_sends() && accounts::takes_sends(session as usize) {
         // SAFETY: both callers pass the live event list of this session.
         unsafe { drain_into_events(events) };
@@ -270,17 +274,37 @@ unsafe fn drain_into_events(events: *mut u8) {
     if events.is_null() || !gateway::has_queued_sends() {
         return;
     }
+    if EVENTS_PUSH.load(Ordering::Acquire) == 0 {
+        return;
+    }
+    for wire in gateway::drain_queued_sends() {
+        send_on(events, &wire);
+    }
+}
+
+// Sends one frame on the session that owns `events`.
+// SAFETY: `events` must be the live `&mut Vec<SessionAction>` of a session.
+unsafe fn send_on(events: *mut u8, wire: &str) {
     let push_addr = EVENTS_PUSH.load(Ordering::Acquire);
-    if push_addr == 0 {
+    if events.is_null() || push_addr == 0 {
         return;
     }
     let push: EventsPush = std::mem::transmute(push_addr);
-    for wire in gateway::drain_queued_sends() {
-        if let Some([cap, ptr, len]) = alloc_phoenix_string(&wire) {
-            let action = [ACTION_SEND_TAG, cap, ptr, len, 0, 0, 0, 0, 0];
-            push(events, &action);
-        }
+    if let Some([cap, ptr, len]) = alloc_phoenix_string(wire) {
+        let action = [ACTION_SEND_TAG, cap, ptr, len, 0, 0, 0, 0, 0];
+        push(events, &action);
     }
+}
+
+// Changes the presence of an account that is hidden, and says whether it did.
+// SAFETY: `text` must point to a valid Phoenix `String`.
+unsafe fn hide_presence(session: *const u8, text: *mut [usize; 3]) -> bool {
+    let hidden = catch_unwind(|| accounts::outgoing(session as usize, phoenix_string_bytes(text)));
+    let Some(hidden) = hidden.ok().flatten() else {
+        return false;
+    };
+    replace_phoenix_string(text, hidden);
+    true
 }
 
 // Injects any queued `equicord.gateway.send()` frames directly into `SendQueue::push_foreground`.
@@ -577,6 +601,10 @@ unsafe extern "C-unwind" {
 extern "C-unwind" fn eq_gateway_encode_detour(session: *const u8, text: *mut [usize; 3], out: *mut u8) -> arm64::Pair {
     let tramp = OUT_ENCODE_TRAMP.load(Ordering::Acquire);
     let call = || unsafe { arm64::call_sret(tramp, out, [session as usize, text as usize, 0, 0, 0, 0, 0, 0]) };
+    // SAFETY: `text` is a valid Phoenix `String`.
+    if unsafe { hide_presence(session, text) } {
+        return call();
+    }
     if !gateway::has_outbound_listeners() {
         return call();
     }
@@ -602,6 +630,10 @@ extern "C-unwind" fn encode_detour(out: *mut u8, session: *const u8, text: *mut 
     // SAFETY: installed before any gateway session runs.
     let original: EncodeOutbound = unsafe { std::mem::transmute(OUT_ENCODE_TRAMP.load(Ordering::Acquire)) };
     let screened = COMMAND_FRAME.with(|frame| frame.replace(0));
+    // SAFETY: `text` is a valid Phoenix `String`.
+    if unsafe { hide_presence(session, text) } {
+        return original(out, session, text);
+    }
     // SAFETY: `text` is a valid Phoenix `String`.
     if !gateway::has_outbound_listeners() || screened == unsafe { (*text)[1] } {
         return original(out, session, text);

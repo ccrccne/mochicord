@@ -22,6 +22,8 @@ pub use native::core;
 #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
 pub(crate) use native::drop_future;
 #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
+pub use native::identify;
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 pub use native::{Layout, StaticBytesVtable, defaults, install, put_body, resolved, take_bytes};
 
 #[cfg(all(target_os = "macos", target_arch = "x86_64"))]
@@ -152,7 +154,7 @@ mod native {
     use std::ffi::c_void;
     use std::ops::ControlFlow;
     use std::sync::atomic::{AtomicUsize, Ordering};
-    use std::sync::{Arc, OnceLock};
+    use std::sync::{Arc, Mutex, OnceLock};
 
     use serde_json::Value;
 
@@ -574,14 +576,84 @@ mod native {
     static NATIVE: OnceLock<Result<Native, String>> = OnceLock::new();
     static IMAGE: OnceLock<(usize, usize)> = OnceLock::new();
     static SPAWN_TRAMP: AtomicUsize = AtomicUsize::new(0);
-    // Pointer to the shared client state Arc, kept alive by one strong count.
-    static CORE: AtomicUsize = AtomicUsize::new(0);
+    // The shared client state Arc that spawned last. Every account has its own.
+    static LAST: AtomicUsize = AtomicUsize::new(0);
+    // All of them, each kept alive by one strong count.
+    static CORES: Mutex<Vec<Core>> = Mutex::new(Vec::new());
+
+    #[derive(Clone, Copy)]
+    struct Core {
+        arc: usize,
+        user: Option<u64>,
+    }
+
     static REFUSAL_LOGGED: OnceLock<()> = OnceLock::new();
     static FIRST_ANSWER: OnceLock<()> = OnceLock::new();
 
-    #[cfg(any(windows, target_os = "macos"))]
+    fn cores<R>(f: impl FnOnce(&mut Vec<Core>) -> R) -> R {
+        f(&mut CORES.lock().unwrap_or_else(|err| err.into_inner()))
+    }
+
+    // The client of the account the window shows. Until it is known whose each one is, the first that is
+    // signed in, which is the window's own because the others are made after it.
+    fn pick(cores: &[Core], shown: u64, signed_in: impl Fn(usize) -> bool) -> Option<usize> {
+        let own = cores.iter().rev().find(|core| shown != 0 && core.user == Some(shown));
+        own.or_else(|| cores.iter().find(|core| core.user.is_none() && signed_in(core.arc)))
+            .map(|core| core.arc)
+    }
+
+    fn signed_in(core: usize) -> bool {
+        let Some(Ok(native)) = NATIVE.get() else { return true };
+        // SAFETY: CORES keeps the Arc alive, and the offsets were found in this build.
+        unsafe { *((*((core + native.token.client) as *const usize) + native.token.no_token) as *const u8) != 0xff }
+    }
+
     pub fn core() -> usize {
-        CORE.load(Ordering::Acquire)
+        let shown = crate::api::accounts::shown();
+        cores(|cores| match cores[..] {
+            [] => 0,
+            [only] => only.arc,
+            _ => pick(cores, shown, signed_in).unwrap_or_else(|| LAST.load(Ordering::Acquire)),
+        })
+    }
+
+    /// Asks Discord whose each client is, when there are several and one isn't known or `user` is new.
+    pub fn identify(user: u64) {
+        let asked = cores(|cores| {
+            if cores.len() < 2 {
+                return Vec::new();
+            }
+            let new = user != 0 && cores.iter().all(|core| core.user != Some(user));
+            cores
+                .iter()
+                .filter(|core| new || core.user.is_none())
+                .map(|core| core.arc)
+                .collect()
+        });
+        for arc in asked {
+            let request = serde_json::json!({ "method": "GET", "path": "/users/@me" });
+            let done = move |result: Result<Response, String>| {
+                let user = result
+                    .ok()
+                    .and_then(|reply| serde_json::from_str::<Value>(&reply.text).ok())
+                    .and_then(|me| me["id"].as_str()?.parse().ok());
+                let Some(user) = user else { return };
+                cores(|cores| {
+                    if let Some(core) = cores.iter_mut().find(|core| core.arc == arc) {
+                        core.user = Some(user);
+                    }
+                });
+                log(&format!(
+                    "rest: found the client of the account that is {}",
+                    if user == crate::api::accounts::shown() {
+                        "shown"
+                    } else {
+                        "in the background"
+                    }
+                ));
+            };
+            send_from(arc, &request, false, Box::new(done));
+        }
     }
 
     pub fn resolved(image: &Image) -> Result<&'static Native, String> {
@@ -683,6 +755,7 @@ mod native {
     }
 
     struct Request {
+        core: usize,
         method: [u64; 3],
         route: String,
         options: Options,
@@ -1757,11 +1830,19 @@ mod native {
     ) -> usize {
         // SAFETY: spawn reads the Arc pointer from its first argument too.
         let arc = unsafe { *core };
-        if CORE.load(Ordering::Relaxed) != arc {
-            // SAFETY: the strong count is the first word of the ArcInner.
-            unsafe { (*(arc as *const AtomicUsize)).fetch_add(1, Ordering::Relaxed) };
-            CORE.store(arc, Ordering::Release);
-            crate::api::state::retry_pending_hydrate();
+        if LAST.swap(arc, Ordering::AcqRel) != arc {
+            let known = cores(|cores| {
+                let known = cores.iter().any(|core| core.arc == arc);
+                if !known {
+                    // SAFETY: the strong count is the first word of the ArcInner.
+                    unsafe { (*(arc as *const AtomicUsize)).fetch_add(1, Ordering::Relaxed) };
+                    cores.push(Core { arc, user: None });
+                }
+                known
+            });
+            if !known {
+                crate::api::state::retry_pending_hydrate();
+            }
         }
         // SAFETY: the trampoline is set before the entry is patched. Newer spawns take a sixth
         // stack argument, and where spawn takes five the extra slot is the caller's and goes unread.
@@ -1924,9 +2005,8 @@ mod native {
         let future = match request.future {
             Some(future) => future,
             None => {
-                let core = CORE.load(Ordering::Acquire);
-                let client = core + native.token.client;
-                if *((*(client as *const usize) + native.token.no_token) as *const u8) == 0xff {
+                let client = request.core + native.token.client;
+                if !signed_in(request.core) {
                     settle(request.done.take(), Err("not signed in".to_owned()));
                     return 0;
                 }
@@ -2060,9 +2140,9 @@ mod native {
     }
 
     // SAFETY: spawn takes a Box<dyn Future> as data and vtable, and its stack arguments are the
-    // ones Phoenix's typing.rs caller passes. CORE holds a strong count.
-    unsafe fn spawn_future(native: &Native, data: usize, vtable: usize) {
-        let core = &CORE;
+    // ones Phoenix's typing.rs caller passes. CORES holds a strong count of `core`.
+    unsafe fn spawn_future(native: &Native, core: usize, data: usize, vtable: usize) {
+        let core = &AtomicUsize::new(core);
         let tramp = SPAWN_TRAMP.load(Ordering::Acquire);
         let handle = match native.spawn_args {
             SpawnArgs::LocationFifth => {
@@ -2087,6 +2167,10 @@ mod native {
     }
 
     pub fn send(request: &Value, anonymous: bool, done: Done) {
+        send_from(core(), request, anonymous, done);
+    }
+
+    fn send_from(core: usize, request: &Value, anonymous: bool, done: Done) {
         let Some(native) = loaded() else {
             return done(Err("RestAPI is not available on this Discord build".to_owned()));
         };
@@ -2099,7 +2183,6 @@ mod native {
                 return done(Err("RestAPI is not available on this Discord build".to_owned()));
             }
         };
-        let core = CORE.load(Ordering::Acquire);
         if core == 0 {
             return done(Err("Discord is not ready yet".to_owned()));
         }
@@ -2144,6 +2227,7 @@ mod native {
         );
 
         let request = Box::into_raw(Box::new(Request {
+            core,
             method: [method, 0, 0],
             route: request["path"].as_str().unwrap_or_default().to_owned(),
             options,
@@ -2155,7 +2239,42 @@ mod native {
             future: None,
             done: Some(done),
         }));
-        unsafe { spawn_future(native, request as usize, &FUTURE_VTABLE as *const FutureVtable as usize) };
+        unsafe {
+            spawn_future(
+                native,
+                core,
+                request as usize,
+                &FUTURE_VTABLE as *const FutureVtable as usize,
+            )
+        };
+    }
+
+    #[cfg(test)]
+    mod core_tests {
+        use super::{Core, pick};
+
+        #[test]
+        fn requests_go_out_as_the_account_the_window_shows() {
+            let core = |arc, user| Core { arc, user };
+            let all = |_| true;
+            // Nobody is known yet: the window's own account is made first, unless it signed out.
+            let cores = [core(1, None), core(2, None)];
+            assert_eq!(pick(&cores, 0, all), Some(1));
+            assert_eq!(pick(&cores, 70, |arc| arc != 1), Some(2));
+            assert_eq!(pick(&cores, 70, |_| false), None);
+            // The account shown wins, whichever was used last, and after switching too.
+            let cores = [core(1, Some(70)), core(2, Some(71))];
+            assert_eq!(pick(&cores, 70, all), Some(1));
+            assert_eq!(pick(&cores, 71, all), Some(2));
+            // The other account is never used in its place.
+            assert_eq!(pick(&[core(1, None), core(2, Some(71))], 70, all), Some(1));
+            assert_eq!(pick(&cores, 72, all), None);
+            // One that signed in again has a newer client.
+            assert_eq!(
+                pick(&[core(1, Some(70)), core(2, Some(71)), core(3, Some(70))], 70, all),
+                Some(3)
+            );
+        }
     }
 
     #[cfg(test)]
@@ -2388,6 +2507,7 @@ mod native {
                 let settled = Arc::new(AtomicBool::new(false));
                 let seen = settled.clone();
                 let request = Box::into_raw(Box::new(Request {
+                    core: 0,
                     method: [2, 0, 0],
                     route: "/channels/1/messages".to_owned(),
                     options: Vec::new(),

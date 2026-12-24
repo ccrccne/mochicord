@@ -10,11 +10,17 @@ use super::{gateway, state};
 use crate::log;
 
 const READY_LIMIT: usize = 64 << 20;
+const HIDER: &str = "HideOtherAccounts";
+/// The presence an account has while it is hidden.
+const HIDDEN: &str = r#"{"op":3,"d":{"status":"invisible","since":0,"activities":[],"afk":true}}"#;
 
 struct Account {
     user: u64,
     session: usize,
     ready: Option<Vec<u8>>,
+    // The last presence Phoenix sent for it, to go back to.
+    presence: Option<String>,
+    hidden: bool,
 }
 
 struct Accounts {
@@ -48,6 +54,8 @@ impl Accounts {
             user,
             session,
             ready: None,
+            presence: None,
+            hidden: false,
         });
         let known = self.list.iter().any(|a| a.user == self.shown);
         if !known && (self.shown != 0 || session == self.first || others_ready) {
@@ -66,6 +74,35 @@ impl Accounts {
     // Unlike `is_shown`, a session whose account isn't known yet doesn't count.
     fn takes_sends(&self, session: usize) -> bool {
         self.list.len() > 1 && self.user(session) == Some(self.shown)
+    }
+
+    // Only an account that isn't the one shown is hidden, and never the only one there is.
+    fn hides(&self, session: usize) -> bool {
+        self.list.len() > 1 && self.user(session).is_some_and(|user| user != self.shown)
+    }
+
+    // What goes out instead of a presence Phoenix sends on this session, or None to leave it.
+    fn sent(&mut self, session: usize, frame: &str, hiding: bool) -> Option<&'static str> {
+        let hide = hiding && self.hides(session);
+        let account = self.list.iter_mut().find(|a| a.session == session)?;
+        if frame == HIDDEN {
+            return None;
+        }
+        account.presence = Some(frame.to_owned());
+        account.hidden = hide;
+        hide.then_some(HIDDEN)
+    }
+
+    // The presence this session still has to send because its account was shown, left or the plugin changed.
+    fn due(&mut self, session: usize, hiding: bool) -> Option<String> {
+        let hide = hiding && self.hides(session);
+        let account = self.list.iter_mut().find(|a| a.session == session)?;
+        let presence = account.presence.clone()?;
+        if account.hidden == hide {
+            return None;
+        }
+        account.hidden = hide;
+        Some(if hide { HIDDEN.to_owned() } else { presence })
     }
 
     // The account shown before and the READY of the new one, or None when nothing changes.
@@ -114,6 +151,8 @@ pub fn arrived(session: usize, frame: &[u8]) -> bool {
         ));
         let data = data.to_owned();
         std::thread::spawn(move || {
+            #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
+            super::rest::identify(user);
             let packed = miniz_oxide::deflate::compress_to_vec(data.as_bytes(), 1);
             with(|accounts| {
                 if let Some(account) = accounts.list.iter_mut().find(|a| a.user == user) {
@@ -127,6 +166,11 @@ pub fn arrived(session: usize, frame: &[u8]) -> bool {
 
 pub fn is_shown(session: usize) -> bool {
     with(|accounts| accounts.is_shown(session))
+}
+
+/// The user whose account the window shows, or 0 before any is known.
+pub fn shown() -> u64 {
+    with(|accounts| accounts.shown)
 }
 
 /// Keeps the state of an account that isn't shown up to date.
@@ -150,6 +194,41 @@ pub fn sends_apart() -> bool {
 /// Whether plugin frames that wait can go out on this session.
 pub fn takes_sends(session: usize) -> bool {
     with(|accounts| accounts.takes_sends(session))
+}
+
+fn hiding() -> bool {
+    crate::plugins::is_enabled(HIDER, false, false)
+}
+
+/// What to send instead of an outgoing frame of this session, when its account is hidden.
+pub fn outgoing(session: usize, frame: &[u8]) -> Option<&'static str> {
+    if gateway::outbound_op(frame) != Some(gateway::GatewayOp::PresenceUpdate as u8) {
+        return None;
+    }
+    let frame = std::str::from_utf8(frame).ok()?;
+    let hiding = hiding();
+    with(|accounts| {
+        if hiding && accounts.user(session).is_none() {
+            log("accounts: a presence went out on a session that isn't known");
+        }
+        let hidden = accounts.sent(session, frame, hiding);
+        if hidden.is_some() {
+            log("accounts: one that isn't shown stays offline");
+        }
+        hidden
+    })
+}
+
+/// The presence frame this session has to send now, if any.
+pub fn due_presence(session: usize) -> Option<String> {
+    let several = with(|accounts| accounts.list.len() > 1);
+    let due = several.then(|| with(|accounts| accounts.due(session, hiding())))??;
+    log(if due == HIDDEN {
+        "accounts: one that isn't shown went offline"
+    } else {
+        "accounts: one got its own status back"
+    });
+    Some(due)
 }
 
 /// The users signed in, when there is more than one to tell apart.
@@ -188,7 +267,7 @@ pub fn show(user: u64) {
 
 #[cfg(test)]
 mod tests {
-    use super::{Accounts, payload, ready_user};
+    use super::{Accounts, HIDDEN, payload, ready_user};
 
     #[test]
     fn the_first_account_to_connect_is_shown_even_when_another_is_ready_before() {
@@ -216,6 +295,33 @@ mod tests {
         // The background account connects again on a new session.
         accounts.ready(0x30, 1);
         assert!(!accounts.is_shown(0x30));
+    }
+
+    #[test]
+    fn hides_the_accounts_that_are_not_shown_and_brings_them_back() {
+        const DND: &str = r#"{"op":3,"d":{"status":"dnd"}}"#;
+        const ONLINE: &str = r#"{"op":3,"d":{"status":"online"}}"#;
+        let mut accounts = Accounts::new();
+        accounts.connected(0x10);
+        accounts.ready(0x10, 1);
+        // The only account is never hidden.
+        assert_eq!(accounts.sent(0x10, ONLINE, true), None);
+        accounts.ready(0x20, 2);
+        assert_eq!(accounts.sent(0x20, DND, true), Some(HIDDEN));
+        assert_eq!(accounts.sent(0x10, ONLINE, true), None);
+        assert!(accounts.due(0x10, true).is_none() && accounts.due(0x20, true).is_none());
+        // Its own hidden frame is not taken for the presence to go back to.
+        assert_eq!(accounts.sent(0x20, HIDDEN, true), None);
+        // Showing the other account swaps them, once.
+        accounts.show(2);
+        assert_eq!(accounts.due(0x20, true).as_deref(), Some(DND));
+        assert_eq!(accounts.due(0x10, true).as_deref(), Some(HIDDEN));
+        assert!(accounts.due(0x10, true).is_none() && accounts.due(0x20, true).is_none());
+        // Turning the plugin off brings back what was hidden.
+        assert_eq!(accounts.due(0x10, false).as_deref(), Some(ONLINE));
+        assert_eq!(accounts.sent(0x10, DND, false), None);
+        // A session that isn't known is left alone.
+        assert_eq!(accounts.sent(0x30, ONLINE, true), None);
     }
 
     #[test]
