@@ -768,6 +768,10 @@ mod tests {
 
     #[test]
     fn the_plugins_scope_holds_every_setting_like_equicord() {
+        // Other tests write settings, and both lists must see the same ones.
+        let _settings = settings_model::tests::LOCK
+            .lock()
+            .unwrap_or_else(|err| err.into_inner());
         let all: Vec<String> = keys(Scope::All, None).into_iter().map(|(key, _)| key).collect();
         let plugins: Vec<String> = keys(Scope::Plugins, None).into_iter().map(|(key, _)| key).collect();
         for toggle in &TOGGLES {
