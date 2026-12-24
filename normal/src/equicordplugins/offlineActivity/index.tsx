@@ -5,21 +5,25 @@
  */
 
 import { definePluginSettings } from "@api/Settings";
+import { BaseText } from "@components/BaseText";
 import { useForceUpdater } from "@utils/react";
 import definePlugin, { OptionType } from "@utils/types";
-import { PresenceStore, RelationshipStore, Tooltip, useEffect, UserStore, useStateFromStores } from "@webpack/common";
+import { findComponentByCodeLazy } from "@webpack";
+import { PresenceStore, RelationshipStore, useEffect, UserStore, useStateFromStores } from "@webpack/common";
 
 import { pick } from "../../mochicord/i18n";
+
+const Section = findComponentByCodeLazy("headingVariant:", '"section"', "headingIcon:");
 
 const MINUTE = 60_000;
 
 const DID = {
-    message: ["escribió un mensaje", "wrote a message"],
-    typing: ["estaba escribiendo", "was typing"],
-    reaction: ["reaccionó a un mensaje", "reacted to a message"],
-    call: ["estaba en una llamada", "was in a call"],
-    edit: ["editó un mensaje", "edited a message"],
-    profile: ["cambió su foto o nombre", "changed their picture or name"],
+    message: ["Escribió un mensaje", "Wrote a message"],
+    typing: ["Estaba escribiendo", "Was typing"],
+    reaction: ["Reaccionó a un mensaje", "Reacted to a message"],
+    call: ["Estaba en una llamada", "Was in a call"],
+    edit: ["Editó un mensaje", "Edited a message"],
+    profile: ["Cambió su foto o nombre", "Changed their picture or name"],
 } as const;
 type Kind = keyof typeof DID;
 
@@ -37,18 +41,12 @@ let timer: ReturnType<typeof setInterval> | undefined;
 const settings = definePluginSettings({
     minutes: {
         type: OptionType.SELECT,
-        description: "How long the mark stays after the last thing they did",
+        description: "How long it stays in the profile after the last thing they did",
         options: [
             { label: "5 minutes", value: 5 },
             { label: "10 minutes", value: 10, default: true },
             { label: "30 minutes", value: 30 },
         ],
-        onChange: () => tidy(),
-    },
-    messages: {
-        type: OptionType.BOOLEAN,
-        description: "Show the mark in messages too",
-        default: true,
         onChange: () => tidy(),
     },
 });
@@ -95,7 +93,7 @@ function ago(mark: Mark) {
     return minutes < 1 ? pick("hace un momento", "a moment ago") : pick(`hace ${minutes} min`, `${minutes} min ago`);
 }
 
-function OfflineActivity({ userId, inMessage }: { userId: string; inMessage?: boolean; }) {
+function OfflineActivity({ userId }: { userId: string; }) {
     const update = useForceUpdater();
     const status = useStateFromStores([PresenceStore], () => PresenceStore.getStatus(userId));
     useEffect(() => {
@@ -108,35 +106,26 @@ function OfflineActivity({ userId, inMessage }: { userId: string; inMessage?: bo
     }, [userId]);
 
     const mark = marks.get(userId);
-    if (status !== "offline" || !mark || isOver(mark) || inMessage && !settings.store.messages) return null;
+    if (status !== "offline" || !mark || isOver(mark)) return null;
 
-    const [spanish, english] = DID[mark.kind];
-    const full = mark.inCall
-        ? pick("Aparece desconectado, pero está en una llamada ahora", "Shows as offline, but is in a call now")
-        : pick(`Aparece desconectado, pero ${spanish} ${ago(mark)}`, `Shows as offline, but ${english} ${ago(mark)}`);
     const late = mark.kind === "profile" ? pick(". Discord pudo avisarlo tarde", ". Discord may have told it late") : "";
     return (
-        <Tooltip text={full + late}>
-            {tooltipProps => (
-                <span {...tooltipProps} style={{ fontSize: "11px", marginLeft: 6, whiteSpace: "nowrap", color: "var(--status-positive)" }}>
-                    {mark.inCall ? pick("en llamada", "in a call") : (mark.kind === "profile" ? pick("posiblemente activo ", "possibly active ") : pick("activo ", "active ")) + ago(mark)}
-                </span>
-            )}
-        </Tooltip>
+        <Section heading={pick("Activo estando desconectado", "Active while offline")} headingVariant="text-xs/semibold" headingColor="text-strong">
+            <BaseText size="sm">
+                {mark.inCall ? pick("En una llamada ahora", "In a call now") : `${pick(DID[mark.kind][0], DID[mark.kind][1])} ${ago(mark)}${late}`}
+            </BaseText>
+        </Section>
     );
 }
 
 export default definePlugin({
     name: "OfflineActivity",
-    description: "Shows next to the name when someone who appears offline writes, types, edits, reacts, joins a call or changes their picture or name. Someone invisible who does nothing can't be told apart.",
+    description: "Shows in the profile when someone who appears offline writes, types, edits, reacts, joins a call or changes their picture or name. Someone invisible who does nothing can't be told apart.",
     authors: [{ name: "cancercocaine", id: 1425095870399123662n }],
+    dependencies: ["ProfileSectionsAPI"],
     settings,
 
-    renderMemberListDecorator: ({ user }) =>
-        user ? <OfflineActivity userId={user.id} /> : null,
-
-    renderMessageDecoration: ({ message }) =>
-        message?.author ? <OfflineActivity userId={message.author.id} inMessage /> : null,
+    renderProfileSection: { render: OfflineActivity, priority: 0 },
 
     flux: {
         MESSAGE_CREATE({ message, optimistic }: any) {

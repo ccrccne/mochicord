@@ -13305,15 +13305,15 @@ fn voice_log_keeps_who_comes_in_and_out_of_the_call() {
 
 #[test]
 fn offline_activity_marks_only_who_is_known_to_be_offline() {
-    use crate::plugin_api::member_list_decorators::{Row, for_row};
+    use crate::plugin_api::profile_sections::{test_age_sections, test_sections};
     let mut rig = Rig::new();
     crate::api::state::reset();
     let ready = json!({
-        "user": { "id": "100", "username": "me" },
+        "user": { "id": "848339671629290100", "username": "me" },
         "guilds": [],
         "relationships": [
-            { "id": "200", "type": 1, "user": { "id": "200", "username": "hidden" } },
-            { "id": "201", "type": 1, "user": { "id": "201", "username": "here" } },
+            { "id": "848339671629290200", "type": 1, "user": { "id": "848339671629290200", "username": "hidden" } },
+            { "id": "848339671629290201", "type": 1, "user": { "id": "848339671629290201", "username": "here" } },
         ],
     });
     crate::api::state::ingest("READY", &ready.to_string());
@@ -13325,55 +13325,76 @@ fn offline_activity_marks_only_who_is_known_to_be_offline() {
     };
     let presence = |id: &str, status: &str| json!({ "user": { "id": id }, "status": status, "client_status": {}, "activities": [] });
     let mark = |rig: &mut Rig, user: u64| {
-        let row = Row::Friend { user };
-        for_row(row);
-        let rows = json!({ "rows": [{ "type": "friend", "guildId": "", "userId": user.to_string(), "channelId": "", "isOwner": false }] });
-        rig.after("equicord:member-decorators", &rows.to_string());
-        for_row(row).into_iter().find_map(|shown| shown.text)
+        // It is only in the profile: LastSeen is the one next to the names.
+        test_sections(user, false);
+        test_age_sections(user, false, std::time::Duration::from_secs(1));
+        test_sections(user, false);
+        rig.pump();
+        let found = test_sections(user, false);
+        found
+            .into_iter()
+            .find_map(|(_, _, node, _)| node["children"][1]["text"].as_str().map(str::to_owned))
     };
     let typing = |id: &str| json!({ "user_id": id, "channel_id": "9", "timestamp": 1 });
 
-    event(&mut rig, "PRESENCE_UPDATE", presence("201", "online"));
-    for id in ["200", "201", "202", "100"] {
+    event(&mut rig, "PRESENCE_UPDATE", presence("848339671629290201", "online"));
+    for id in [
+        "848339671629290200",
+        "848339671629290201",
+        "848339671629290202",
+        "848339671629290100",
+    ] {
         event(&mut rig, "TYPING_START", typing(id));
     }
-    assert_eq!(mark(&mut rig, 200).as_deref(), Some("active a moment ago"));
+    assert_eq!(
+        mark(&mut rig, 848339671629290200).as_deref(),
+        Some("Was typing a moment ago")
+    );
     // Online, unknown and yourself.
-    assert_eq!(mark(&mut rig, 201), None);
-    assert_eq!(mark(&mut rig, 202), None);
-    assert_eq!(mark(&mut rig, 100), None);
+    assert_eq!(mark(&mut rig, 848339671629290201), None);
+    assert_eq!(mark(&mut rig, 848339671629290202), None);
+    assert_eq!(mark(&mut rig, 848339671629290100), None);
 
     // Someone who is no friend counts once Discord says they went offline.
-    event(&mut rig, "PRESENCE_UPDATE", presence("202", "offline"));
-    assert_eq!(mark(&mut rig, 202), None);
-    let message = json!({ "id": "5", "channel_id": "9", "content": "hi", "author": { "id": "202", "username": "x" } });
+    event(&mut rig, "PRESENCE_UPDATE", presence("848339671629290202", "offline"));
+    assert_eq!(mark(&mut rig, 848339671629290202), None);
+    let message = json!({ "id": "5", "channel_id": "9", "content": "hi", "author": { "id": "848339671629290202", "username": "x" } });
     event(&mut rig, "MESSAGE_CREATE", message);
-    assert!(mark(&mut rig, 202).is_some());
+    assert!(mark(&mut rig, 848339671629290202).is_some());
 
-    let voice = |channel: Value| json!({ "user_id": "200", "channel_id": channel, "guild_id": "1" });
+    let voice = |channel: Value| json!({ "user_id": "848339671629290200", "channel_id": channel, "guild_id": "1" });
     event(&mut rig, "VOICE_STATE_UPDATE", voice(json!("8")));
-    assert_eq!(mark(&mut rig, 200).as_deref(), Some("in a call"));
+    assert_eq!(mark(&mut rig, 848339671629290200).as_deref(), Some("In a call now"));
     event(&mut rig, "VOICE_STATE_UPDATE", voice(Value::Null));
-    assert_eq!(mark(&mut rig, 200).as_deref(), Some("active a moment ago"));
+    assert_eq!(
+        mark(&mut rig, 848339671629290200).as_deref(),
+        Some("Was in a call a moment ago")
+    );
 
     // Showing as online, there is nothing left to tell, also after going offline again.
-    event(&mut rig, "PRESENCE_UPDATE", presence("200", "online"));
-    assert_eq!(mark(&mut rig, 200), None);
-    event(&mut rig, "PRESENCE_UPDATE", presence("200", "offline"));
-    assert_eq!(mark(&mut rig, 200), None);
+    event(&mut rig, "PRESENCE_UPDATE", presence("848339671629290200", "online"));
+    assert_eq!(mark(&mut rig, 848339671629290200), None);
+    event(&mut rig, "PRESENCE_UPDATE", presence("848339671629290200", "offline"));
+    assert_eq!(mark(&mut rig, 848339671629290200), None);
 
     // A new name counts as possible, and only against how they looked while offline.
-    let member = |name: &str| json!({ "guild_id": "1", "roles": [], "user": { "id": "200", "username": name, "global_name": null, "avatar": null } });
+    let member = |name: &str| json!({ "guild_id": "1", "roles": [], "user": { "id": "848339671629290200", "username": name, "global_name": null, "avatar": null } });
     event(&mut rig, "GUILD_MEMBER_UPDATE", member("hidden"));
-    assert_eq!(mark(&mut rig, 200), None);
+    assert_eq!(mark(&mut rig, 848339671629290200), None);
     event(&mut rig, "GUILD_MEMBER_UPDATE", member("renamed"));
-    assert_eq!(mark(&mut rig, 200).as_deref(), Some("possibly active a moment ago"));
+    assert_eq!(
+        mark(&mut rig, 848339671629290200).as_deref(),
+        Some("Changed their picture or name a moment ago. Discord may have told it late")
+    );
 
     // A preview that loads updates the message too, with no edit or an old one.
-    let update = |edited: Value| json!({ "id": "6", "channel_id": "9", "content": "hi", "author": { "id": "200", "username": "renamed" }, "edited_timestamp": edited });
+    let update = |edited: Value| json!({ "id": "6", "channel_id": "9", "content": "hi", "author": { "id": "848339671629290200", "username": "renamed" }, "edited_timestamp": edited });
     event(&mut rig, "MESSAGE_UPDATE", update(Value::Null));
     event(&mut rig, "MESSAGE_UPDATE", update(json!("2020-01-01T00:00:00+00:00")));
-    assert_eq!(mark(&mut rig, 200).as_deref(), Some("possibly active a moment ago"));
+    assert_eq!(
+        mark(&mut rig, 848339671629290200).as_deref(),
+        Some("Changed their picture or name a moment ago. Discord may have told it late")
+    );
     rig.load(
         "ClockTest",
         r#"equicord.definePlugin({ start() { equicord.storage.set("now", new Date().toISOString()); } })"#,
@@ -13381,7 +13402,10 @@ fn offline_activity_marks_only_who_is_known_to_be_offline() {
     let now = rig.storage("ClockTest")["now"].clone();
     assert!(now.is_string());
     event(&mut rig, "MESSAGE_UPDATE", update(now));
-    assert_eq!(mark(&mut rig, 200).as_deref(), Some("active a moment ago"));
+    assert_eq!(
+        mark(&mut rig, 848339671629290200).as_deref(),
+        Some("Edited a message a moment ago")
+    );
     rig.disable("OfflineActivity");
     crate::api::state::reset();
 }

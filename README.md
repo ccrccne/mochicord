@@ -24,7 +24,7 @@ These thirteen carry the slime badge inside Discord, and the plugin list has a f
 | <img src="web/insignia.png" width="22" alt=""> **LightMode** | Pauses the plugins that only decorate Discord while a game or a video fills the screen, and brings them back after. For Discord Phoenix. |
 | <img src="web/insignia.png" width="22" alt=""> **LongestMessages** | Finds the longest messages you wrote and the longest ones written to you. |
 | <img src="web/insignia.png" width="22" alt=""> **NameHistory** | Keeps the changes of username, display name, nicknames and picture of people. Right click someone → Name history. |
-| <img src="web/insignia.png" width="22" alt=""> **OfflineActivity** | Shows next to the name when someone who appears offline writes, types, edits, reacts, joins a call or changes their picture or name. Someone invisible who does nothing can't be told apart. |
+| <img src="web/insignia.png" width="22" alt=""> **OfflineActivity** | Shows in the profile when someone who appears offline writes, types, edits, reacts, joins a call or changes their picture or name. Someone invisible who does nothing can't be told apart. |
 | <img src="web/insignia.png" width="22" alt=""> **PeopleSearch** | Finds anyone in your servers by a bit of their name, and opens a direct message with them. |
 | <img src="web/insignia.png" width="22" alt=""> **Rachas** | Shows a star with the days in a row you and a friend have been writing to each other in private. |
 | <img src="web/insignia.png" width="22" alt=""> **VoiceLog** | Keeps who comes in and out of the call you are in, with the time, to see who joins for a second and leaves. |
@@ -66,7 +66,7 @@ Estos trece llevan la insignia del slime dentro de Discord, y la lista de plugin
 | <img src="web/insignia.png" width="22" alt=""> **LightMode** | Pausa los plugins que solo decoran Discord mientras un juego o un video ocupa toda la pantalla, y los reactiva después. Para Discord Phoenix. |
 | <img src="web/insignia.png" width="22" alt=""> **LongestMessages** | Encuentra los mensajes más largos que escribiste y los más largos que te escribieron. |
 | <img src="web/insignia.png" width="22" alt=""> **NameHistory** | Guarda los cambios de nombre de usuario, nombre visible, apodos y foto de la gente. Clic derecho en alguien → Historial de nombres. |
-| <img src="web/insignia.png" width="22" alt=""> **OfflineActivity** | Muestra al lado del nombre cuando alguien que aparece desconectado escribe, edita, reacciona, entra a una llamada o cambia su foto o nombre. Si está en invisible y no hace nada, no se puede saber. |
+| <img src="web/insignia.png" width="22" alt=""> **OfflineActivity** | Muestra en el perfil cuando alguien que aparece desconectado escribe, edita, reacciona, entra a una llamada o cambia su foto o nombre. Si está en invisible y no hace nada, no se puede saber. |
 | <img src="web/insignia.png" width="22" alt=""> **PeopleSearch** | Busca a cualquier persona de tus servidores con un pedacito de su nombre, y le abre un mensaje directo. |
 | <img src="web/insignia.png" width="22" alt=""> **Rachas** | Muestra una estrellita con los días seguidos que llevas hablando por privado con alguien. |
 | <img src="web/insignia.png" width="22" alt=""> **VoiceLog** | Guarda quién entra y sale de la llamada en la que estás, con la hora, para ver a los que entran un segundo y se van. |
