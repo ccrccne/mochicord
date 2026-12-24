@@ -1,8 +1,8 @@
 const EN = {
     "nav-dudas": "Questions", titulo: "Your plugins, in both Discords",
     bajada: "Mochicord works in regular Discord and in Phoenix. Switch between them with one click and your plugins come along.",
-    elegir: "Discord", normal: "Regular Discord", "nav-descargar": "Download", descargar: "Download Mochicord",
-    requisitos: "Free, for Windows 10 and 11, with Discord already installed. It is 15 MB.",
+    elegir: "Discord", normal: "Regular Discord", "nav-descargar": "Download", descargar: "Download the beta",
+    requisitos: "Mochicord 1.0.0 beta. Free, for Windows 10 and 11, with Discord already installed. It is 15 MB.",
     smartscreen: "If Windows says it protected your PC, that is because the app is new and has no paid signature: choose “More info” and “Run anyway”.",
     "t-propios": "Home-made", "b-propios": "Nine plugins created for Mochicord. Inside Discord, look for the slime next to their name.",
     "t-buscador": "Find a plugin", "b-buscador": "And see whether the Discord you use has it. The Phoenix version is new, so some may still fail.", buscar: "Name or what it does", donde: "Works in",

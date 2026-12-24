@@ -6,7 +6,7 @@
 
 A Discord mod with plugins and themes, for regular Discord and Discord Phoenix. Pick a Discord and your plugins go with you, with their settings.
 
-**[Download Mochicord](https://github.com/ccrccne/mochicord/releases/latest/download/Mochicord.exe)** for Windows 10 and 11, with Discord already installed. Windows may say it protected your PC because the app has no paid signature: choose *More info*, then *Run anyway*. If something breaks, open Mochicord and choose *Repair*.
+**[Download the Mochicord beta](https://github.com/ccrccne/mochicord/releases/latest/download/Mochicord.exe)** for Windows 10 and 11, with Discord already installed. Windows may say it protected your PC because the app has no paid signature: choose *More info*, then *Run anyway*. If something breaks, open Mochicord and choose *Repair*.
 
 <p align="center"><img src="web/programa-en.webp" width="640" alt="The Mochicord window: the slime carries the plugins from the regular Discord planet to the Phoenix one"></p>
 
@@ -44,7 +44,7 @@ Copyright © 2026 [ccrccne](https://github.com/ccrccne). The code is [GPL-3.0 or
 
 Un mod de Discord con plugins y temas, para el Discord normal y Discord Phoenix. Eliges un Discord y tus plugins van contigo, con sus ajustes.
 
-**[Descargar Mochicord](https://github.com/ccrccne/mochicord/releases/latest/download/Mochicord.exe)** para Windows 10 y 11, con Discord ya instalado. Windows puede decir que protegió tu PC porque el programa no tiene firma pagada: toca *Más información* y *Ejecutar de todas formas*. Si algo falla, abre Mochicord y toca *Reparar*.
+**[Descargar la beta de Mochicord](https://github.com/ccrccne/mochicord/releases/latest/download/Mochicord.exe)** para Windows 10 y 11, con Discord ya instalado. Windows puede decir que protegió tu PC porque el programa no tiene firma pagada: toca *Más información* y *Ejecutar de todas formas*. Si algo falla, abre Mochicord y toca *Reparar*.
 
 <p align="center"><img src="web/programa-es.webp" width="640" alt="La ventana de Mochicord: el slime lleva los plugins del planeta del Discord normal al de Phoenix"></p>
 
