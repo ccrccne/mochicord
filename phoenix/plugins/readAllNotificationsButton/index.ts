@@ -63,6 +63,7 @@ async function readAll(): Promise<void> {
                     const { headers } = await RestAPI.post({
                         url: "/read-states/ack-bulk",
                         body: { read_states: batch.map(ack => ({ ...ack, read_state_type: 0 })) },
+                        failImmediatelyWhenRateLimited: true,
                     });
                     if (activeRun !== run) return;
                     if (i + BATCH_SIZE < unread.length) {

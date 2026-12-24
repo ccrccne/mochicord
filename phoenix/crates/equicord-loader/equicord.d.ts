@@ -582,6 +582,8 @@ declare namespace Equicord {
         query?: Record<string, string | number | boolean | null | undefined>;
         body?: Json;
         headers?: Record<string, string>;
+        /** Rejects with status 429 at once. Otherwise a short rate limit is waited out and the request sent again. */
+        failImmediatelyWhenRateLimited?: boolean;
     }
 
     interface Response<T = any> {

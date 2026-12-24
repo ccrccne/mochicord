@@ -5,6 +5,7 @@ import { addUserAreaButton, openUserAreaButtonMenu, updateUserAreaButton } from 
 import { getUserSettingLazy, onUserSettingsChange } from "@api/UserSettings";
 import { Devs } from "@utils/constants";
 import { t } from "@utils/i18n";
+import { showToast } from "@utils/native";
 import definePlugin, { OptionType } from "@utils/types";
 
 const ShowCurrentGame = getUserSettingLazy<boolean>("status", "showCurrentGame")!;
@@ -54,6 +55,10 @@ function buttonState() {
     };
 }
 
+function sayRefused() {
+    showToast?.(t("Discord did not answer. Try again in a moment."), "danger");
+}
+
 function refreshButton() {
     if (started && removeSlot) currentSlot().update(BUTTON_ID, buttonState());
 }
@@ -76,7 +81,10 @@ function spotifyMenu(): Equicord.UiMenuItem[] {
             action() {
                 spotifyOverrides.set(account.id, !checked);
                 RestAPI.patch({ url: `/users/@me/connections/${account.type}/${account.id}`, body: { show_activity: !checked } })
-                    .catch(() => spotifyOverrides.delete(account.id));
+                    .catch(() => {
+                        spotifyOverrides.delete(account.id);
+                        sayRefused();
+                    });
             },
         };
     });
@@ -95,7 +103,7 @@ function registerButton() {
     removeSlot = currentSlot().add(BUTTON_ID, {
         ...buttonState(),
         onClick: () => {
-            void ShowCurrentGame.updateSetting(old => old === false);
+            ShowCurrentGame.updateSetting(old => old === false).catch(sayRefused);
         },
         onContextMenu: () => {
             void openSpotifyMenu();

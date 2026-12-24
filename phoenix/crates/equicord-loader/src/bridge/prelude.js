@@ -201,7 +201,7 @@
     };
 
     const request = method => options => new Promise((resolve, reject) => {
-        const { url, query, body, headers } = typeof options === "string" ? { url: options } : options;
+        const { url, query, body, headers, failImmediatelyWhenRateLimited } = typeof options === "string" ? { url: options } : options;
         if (typeof url !== "string" || !url.startsWith("/") || url.startsWith("//")) {
             throw new TypeError("url must be an API path like /users/@me");
         }
@@ -210,9 +210,20 @@
             .filter(([, value]) => value != null)
             .map(([key, value]) => `${encodeURIComponent(key)}=${encodeURIComponent(value)}`);
         if (pairs.length) path += (path.includes("?") ? "&" : "?") + pairs.join("&");
-        const id = host.requestId();
-        requests.set(id, { resolve, reject });
-        host.request(id, JSON.stringify({ method, path, body, headers }));
+        const json = JSON.stringify({ method, path, body, headers });
+        let tries = 0;
+        const send = () => {
+            const id = host.requestId();
+            requests.set(id, { resolve, reject, again });
+            host.request(id, json);
+        };
+        // Waits as long as Discord asks instead of losing what the user did, like Discord's own requests.
+        const again = failImmediatelyWhenRateLimited ? undefined : seconds => {
+            if (!(seconds >= 0 && seconds <= 10) || ++tries > 3) return false;
+            schedule(false)(send, seconds * 1000 + 50);
+            return true;
+        };
+        send();
     });
 
     const _b64Table = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
@@ -1140,6 +1151,44 @@
             ?? JSON.parse(host.frecencyOp("set", String((await request("GET")("/users/@me/settings-proto/2")).body?.settings ?? ""))),
         profile: (userId, guildId) => queryStore("profile", String(userId), guildId ? String(guildId) : ""),
     });
+
+    // Changes to Discord's settings show at once and are sent one by one, only the newest of each.
+    const settingWrites = new Map();
+    const settingListeners = new Set();
+    let savingSettings = false;
+    const writeUserSetting = (group, name, value) => {
+        const res = JSON.parse(host.userSettingsOp("updateSetting", JSON.stringify({ group: String(group), name: String(name), value: value ?? null })));
+        if (res.error !== undefined) throw new Error(res.error);
+        return res.settings;
+    };
+    const userSettingsChanged = () => {
+        for (const listener of [...settingListeners]) guard("userSettings.onChange", () => listener({}));
+    };
+    const saveUserSettings = async () => {
+        if (savingSettings) return;
+        savingSettings = true;
+        while (settingWrites.size) {
+            const [key, write] = settingWrites.entries().next().value;
+            const { settings, value } = write;
+            const waiting = write.waiting.splice(0);
+            try {
+                await equicord.RestAPI.patch({ url: "/users/@me/settings-proto/1", body: { settings } });
+                write.old = value;
+                waiting.forEach(({ resolve }) => resolve());
+                if (settings === write.settings) settingWrites.delete(key);
+            } catch (error) {
+                if (settings !== write.settings) {
+                    write.waiting.push(...waiting);
+                    continue;
+                }
+                settingWrites.delete(key);
+                writeUserSetting(write.group, write.name, write.old);
+                waiting.forEach(({ reject }) => reject(error));
+                userSettingsChanged();
+            }
+        }
+        savingSettings = false;
+    };
 
     const generateId = () => host.generateId();
 
@@ -3119,21 +3168,28 @@
                 return JSON.parse(host.userSettingsOp("getSetting", JSON.stringify({ group: String(group), name: String(name) }))).value ?? undefined;
             },
             async updateSetting(group, name, value) {
-                const op = next => JSON.parse(host.userSettingsOp("updateSetting", JSON.stringify({ group: String(group), name: String(name), value: next ?? null })));
                 const old = equicord.userSettings.getSetting(group, name);
-                const res = op(typeof value === "function" ? value(old) : value);
-                if (res.error !== undefined) throw new Error(res.error);
-                try {
-                    await equicord.RestAPI.patch({ url: "/users/@me/settings-proto/1", body: { settings: res.settings } });
-                } catch (e) {
-                    op(old);
-                    throw e;
-                }
+                const next = typeof value === "function" ? value(old) : value;
+                const settings = writeUserSetting(group, name, next);
+                const key = `${group}.${name}`;
+                const write = settingWrites.get(key) ?? { group, name, old, waiting: [] };
+                Object.assign(write, { value: next, settings });
+                settingWrites.set(key, write);
+                const saved = new Promise((resolve, reject) => write.waiting.push({ resolve, reject }));
+                void saveUserSettings();
+                userSettingsChanged();
+                return saved;
             },
             onChange(handler) {
                 const off1 = listen("after")("USER_SETTINGS_UPDATE", data => handler(data, "USER_SETTINGS_UPDATE"));
-                const off2 = listen("after")("USER_SETTINGS_PROTO_UPDATE", data => handler(data, "USER_SETTINGS_PROTO_UPDATE"));
-                return () => { off1(); off2(); };
+                const off2 = listen("after")("USER_SETTINGS_PROTO_UPDATE", data => {
+                    // The answer to an older change must not undo one that is still on its way.
+                    for (const write of settingWrites.values()) writeUserSetting(write.group, write.name, write.value);
+                    handler(data, "USER_SETTINGS_PROTO_UPDATE");
+                });
+                const own = data => handler(data, "USER_SETTINGS_PROTO_UPDATE");
+                settingListeners.add(own);
+                return () => { off1(); off2(); settingListeners.delete(own); };
             },
         }),
         audio: (() => {
@@ -3803,7 +3859,7 @@
             else request?.resolve(result);
         },
         settled(id, json) {
-            const { resolve, reject, url, file, cloud } = requests.get(id) ?? {};
+            const { resolve, reject, url, file, cloud, again } = requests.get(id) ?? {};
             requests.delete(id);
             if (!resolve) return;
             const parsed = JSON.parse(json);
@@ -3847,6 +3903,7 @@
                 body = JSON.parse(text);
             } catch { }
             const response = { status, ok: status >= 200 && status < 300, headers, body, text };
+            if (status === 429 && again?.(Number(body?.retry_after ?? headers["retry-after"]))) return;
             if (response.ok) resolve(response);
             else reject(Object.assign(new Error(`request failed with status ${status}`), response));
         },

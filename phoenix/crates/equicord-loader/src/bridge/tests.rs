@@ -7132,6 +7132,73 @@ fn batch5_presence_and_rpc_plugins_intercept_and_send_outbound_frames() {
 }
 
 #[test]
+fn the_game_activity_button_answers_at_once_and_waits_out_a_rate_limit() {
+    let mut rig = Rig::new();
+    crate::api::state::reset();
+    crate::plugin_api::user_settings::ingest("READY", &json!({ "user_settings_proto": "WgoKCAoGb25saW5l" }));
+    let sent = std::sync::Arc::new(Mutex::new(Vec::new()));
+    let answers = std::sync::Arc::new(Mutex::new(vec![(200, "{}"), (429, r#"{"retry_after":1.5}"#)]));
+    let (sink, queue) = (sent.clone(), answers.clone());
+    crate::api::rest::set_test_mock(Some(move |req: &Value| {
+        let (status, text) = if req["method"] == "PATCH" {
+            sink.lock().unwrap().push(req["body"]["settings"].clone());
+            queue.lock().unwrap().pop().unwrap_or((200, "{}"))
+        } else {
+            (200, "[]")
+        };
+        Ok(crate::api::rest::Response {
+            status,
+            headers: std::collections::BTreeMap::new(),
+            text: text.to_owned(),
+            bytes: text.as_bytes().to_vec(),
+        })
+    }));
+    let icon = || {
+        let slots = crate::plugin_api::extensions::list(Some("user_area"), None);
+        slots
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|e| e["id"] == "game-activity-toggle")
+            .unwrap()["meta"]["icon"]
+            .clone()
+    };
+    let on = "equicord/user-area/game-controller.svg";
+    let off = "equicord/user-area/game-controller-slash.svg";
+    let click = json!({ "slot": "user_area", "owner": "GameActivityToggle", "id": "game-activity-toggle" }).to_string();
+    rig.builtin("GameActivityToggle");
+    rig.pump();
+    assert_eq!(icon(), on);
+
+    // Before Discord says anything, and while it asks to wait.
+    for expected in [off, on, off] {
+        rig.after("equicord:extension-click", &click);
+        assert_eq!(icon(), expected);
+    }
+    rig.pump();
+    assert_eq!(sent.lock().unwrap().len(), 1);
+    assert_eq!(icon(), off);
+    rig.engine.fire_all_timers();
+    rig.pump();
+    rig.pump();
+    // The same change again, and nothing for the clicks in between.
+    let calls = sent.lock().unwrap().clone();
+    assert_eq!(calls.len(), 2, "{calls:?}");
+    assert!(calls.iter().all(|settings| settings == &calls[0]));
+    assert_eq!(icon(), off);
+
+    // A refusal puts it back.
+    answers.lock().unwrap().push((500, "{}"));
+    rig.after("equicord:extension-click", &click);
+    assert_eq!(icon(), on);
+    rig.pump();
+    assert_eq!(icon(), off);
+    rig.disable("GameActivityToggle");
+    crate::api::rest::clear_test_mock();
+    crate::api::state::reset();
+}
+
+#[test]
 fn batch5_voice_automation_plugins_follow_wait_rejoin_and_screenshare() {
     let mut rig = Rig::new();
     crate::api::state::reset();
