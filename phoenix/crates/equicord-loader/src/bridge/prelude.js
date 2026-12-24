@@ -3192,9 +3192,11 @@
                     for (const write of settingWrites.values()) writeUserSetting(write.group, write.name, write.value);
                     handler(data, "USER_SETTINGS_PROTO_UPDATE");
                 });
+                // Plugins start before the settings arrive, and showing another account brings its own.
+                const off3 = listen("after")("READY", data => handler(data, "READY"));
                 const own = data => handler(data, "USER_SETTINGS_PROTO_UPDATE");
                 settingListeners.add(own);
-                return () => { off1(); off2(); settingListeners.delete(own); };
+                return () => { off1(); off2(); off3(); settingListeners.delete(own); };
             },
         }),
         audio: (() => {

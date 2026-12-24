@@ -1000,6 +1000,13 @@ fn ingest_settings(event: &str, data: &Value) {
 pub fn ingest_account_settings(ready: &str) {
     if let Ok(data) = serde_json::from_str::<Value>(ready) {
         ingest_settings("READY", &data);
+        // That READY is as old as the connection, the settings may have changed since.
+        if let Some(proto) = super::kept::settings(&data) {
+            crate::plugin_api::user_settings::ingest(
+                "READY",
+                &serde_json::json!({ "user_settings_proto": base64_encode(&proto) }),
+            );
+        }
         if let Some(kept) = Kept::read(&data) {
             with_state_mut(|state| kept.fill(state, &data));
         }

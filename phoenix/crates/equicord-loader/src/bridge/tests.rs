@@ -7132,6 +7132,36 @@ fn batch5_presence_and_rpc_plugins_intercept_and_send_outbound_frames() {
 }
 
 #[test]
+fn the_game_activity_button_shows_the_setting_that_arrives_after_it() {
+    let mut rig = Rig::new();
+    let _rest = rig.record_rest();
+    crate::api::state::reset();
+    crate::plugin_api::user_settings::reset();
+    let button = || {
+        let slots = crate::plugin_api::extensions::list(Some("user_area"), None);
+        let slots = slots.as_array().unwrap();
+        slots.iter().find(|e| e["id"] == "game-activity-toggle").unwrap()["meta"].clone()
+    };
+    // Plugins start before Discord sends the account and its settings.
+    rig.builtin("GameActivityToggle");
+    rig.pump();
+    assert_eq!(button()["icon"], "equicord/user-area/game-controller.svg");
+
+    // status { status: "online", showCurrentGame: false }
+    let ready = json!({ "user": { "id": "100" }, "user_settings_proto": "WgwKCAoGb25saW5lGgA=" }).to_string();
+    crate::api::state::ingest("READY", &ready);
+    rig.after("READY", &ready);
+    assert_eq!(
+        crate::plugin_api::user_settings::get_setting("status", "showCurrentGame"),
+        false
+    );
+    assert_eq!(button()["icon"], "equicord/user-area/game-controller-slash.svg");
+    assert_eq!(button()["redGlow"], true);
+    rig.disable("GameActivityToggle");
+    crate::api::state::reset();
+}
+
+#[test]
 fn the_game_activity_button_answers_at_once_and_waits_out_a_rate_limit() {
     let mut rig = Rig::new();
     crate::api::state::reset();
