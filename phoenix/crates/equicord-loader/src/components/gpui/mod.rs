@@ -174,9 +174,10 @@ pub use modal::{
 #[cfg(test)]
 pub use modal::{has_text_input, remember_text_input};
 pub(crate) use scroll_offset::ScrollOffset;
-#[cfg(windows)]
 pub(crate) use widgets::MENU_SURFACE;
 pub(crate) use widgets::MenuMark;
+#[cfg(windows)]
+pub(crate) use widgets::Rows;
 pub use widgets::{Choice, LAST_PRESS, slider_value};
 
 #[repr(C, align(8))]

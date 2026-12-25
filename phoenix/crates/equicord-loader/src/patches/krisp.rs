@@ -1,11 +1,13 @@
 // Our load-config patch breaks Discord.exe's Authenticode signature, which Krisp
 // checks. wintrust memory-maps the file to hash it, so we map that view copy-on-
 // write and restore the original flags in the copy: hash matches, file untouched.
+// Discord asks more than once and other code reads the file too, so every view that
+// covers the flags gets them.
 
 use std::collections::HashSet;
 use std::ffi::{OsString, c_void};
 use std::os::windows::ffi::OsStringExt;
-use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicU32, AtomicU64, AtomicUsize, Ordering};
 use std::sync::{OnceLock, RwLock};
 
 use crate::utils::hook::Hook;
@@ -20,6 +22,7 @@ unsafe extern "system" {
 use super::repatch::load_config::{DependentFlags, FileOffset};
 const PAGE_READONLY: u32 = 0x02;
 const PAGE_WRITECOPY: u32 = 0x08;
+const SEC_IMAGE: u32 = 0x0100_0000;
 
 type NtCreateSectionFn =
     unsafe extern "system" fn(*mut *mut c_void, u32, *mut c_void, *mut i64, u32, u32, *mut c_void) -> i32;
@@ -38,7 +41,6 @@ type NtMapViewFn = unsafe extern "system" fn(
 
 static CS_TRAMP: AtomicUsize = AtomicUsize::new(0);
 static MV_TRAMP: AtomicUsize = AtomicUsize::new(0);
-static DONE: AtomicBool = AtomicBool::new(false);
 static FLAGS_OFFSET: AtomicU64 = AtomicU64::new(0);
 static ORIGINAL_FLAGS: AtomicU32 = AtomicU32::new(0);
 static SECTIONS: RwLock<Option<HashSet<usize>>> = RwLock::new(None);
@@ -46,8 +48,8 @@ static EXE_NAME: OnceLock<String> = OnceLock::new();
 
 // DependentLoadFlags file offset in Discord.exe and its value before our patch, or
 // None if the file is not patched (signature intact, nothing to spoof).
-fn original_flags() -> Option<(FileOffset, DependentFlags)> {
-    let flags = super::repatch::load_config::load_flags(&std::env::current_exe().ok()?)?;
+fn original_flags(exe: &std::path::Path) -> Option<(FileOffset, DependentFlags)> {
+    let flags = super::repatch::load_config::load_flags(exe)?;
     flags
         .value
         .allows_app_dir()
@@ -65,6 +67,20 @@ fn is_discord_exe(handle: *mut c_void) -> bool {
     EXE_NAME.get().is_some_and(|name| path.ends_with(name.as_str()))
 }
 
+fn is_tagged(section: usize) -> bool {
+    SECTIONS
+        .read()
+        .unwrap_or_else(|e| e.into_inner())
+        .as_ref()
+        .is_some_and(|sections| sections.contains(&section))
+}
+
+fn untag(section: usize) {
+    if let Some(sections) = SECTIONS.write().unwrap_or_else(|e| e.into_inner()).as_mut() {
+        sections.remove(&section);
+    }
+}
+
 extern "system" fn create_section_detour(
     section_handle: *mut *mut c_void,
     access: u32,
@@ -77,7 +93,7 @@ extern "system" fn create_section_detour(
     // Only an upgraded read-only Discord.exe section is tagged, so the later write
     // can only land on a copy-on-write page, never read-only or file-backed shared.
     let upgrade =
-        !DONE.load(Ordering::Relaxed) && protect & 0xFF == PAGE_READONLY && !file.is_null() && is_discord_exe(file);
+        protect & 0xFF == PAGE_READONLY && allocation & SEC_IMAGE == 0 && !file.is_null() && is_discord_exe(file);
     let protect = if upgrade {
         protect & !0xFF | PAGE_WRITECOPY
     } else {
@@ -95,13 +111,18 @@ extern "system" fn create_section_detour(
             file,
         )
     };
-    if status >= 0 && upgrade && !section_handle.is_null() {
+    if status >= 0 && !section_handle.is_null() {
         let section = unsafe { *section_handle } as usize;
-        SECTIONS
-            .write()
-            .unwrap_or_else(|e| e.into_inner())
-            .get_or_insert_with(HashSet::new)
-            .insert(section);
+        if upgrade {
+            SECTIONS
+                .write()
+                .unwrap_or_else(|e| e.into_inner())
+                .get_or_insert_with(HashSet::new)
+                .insert(section);
+        } else if is_tagged(section) {
+            // Windows gave the handle of a closed section to another one.
+            untag(section);
+        }
     }
     status
 }
@@ -131,22 +152,12 @@ extern "system" fn map_view_detour(
     } else {
         (unsafe { *view_size }) as u64
     };
-    let covers = !DONE.load(Ordering::Relaxed)
-        && protect & 0xFF == PAGE_READONLY
+    let covers = protect & 0xFF == PAGE_READONLY
         && start <= off
         && (want == 0 || off + 2 <= start.saturating_add(want))
-        && SECTIONS
-            .write()
-            .unwrap_or_else(|e| e.into_inner())
-            .as_mut()
-            .is_some_and(|s| s.remove(&(section as usize)));
-    let protect = if covers {
-        protect & !0xFF | PAGE_WRITECOPY
-    } else {
-        protect
-    };
+        && is_tagged(section as usize);
     let orig: NtMapViewFn = unsafe { std::mem::transmute(MV_TRAMP.load(Ordering::Acquire)) };
-    let status = unsafe {
+    let map = |protect: u32| unsafe {
         orig(
             section,
             process,
@@ -160,7 +171,16 @@ extern "system" fn map_view_detour(
             protect,
         )
     };
-    if status >= 0 && covers && !base.is_null() {
+    if !covers {
+        return map(protect);
+    }
+    let status = map(protect & !0xFF | PAGE_WRITECOPY);
+    if status < 0 {
+        // Another section by now, or no memory for a copy: the caller gets what it asked for.
+        untag(section as usize);
+        return map(protect);
+    }
+    if !base.is_null() {
         let start = if section_offset.is_null() {
             0
         } else {
@@ -181,7 +201,6 @@ extern "system" fn map_view_detour(
                 // SAFETY: the view is copy-on-write, so this restores the original flags
                 // in a private page copy; both bytes are inside the view.
                 unsafe { std::ptr::copy_nonoverlapping(bytes.as_ptr(), addr as *mut u8, 2) };
-                DONE.store(true, Ordering::Relaxed);
             }
         }
     }
@@ -189,12 +208,19 @@ extern "system" fn map_view_detour(
 }
 
 pub fn install() -> String {
-    let Some((off, orig)) = original_flags() else {
+    match std::env::current_exe() {
+        Ok(exe) => install_for(&exe),
+        Err(err) => format!("krisp: no host exe: {err}"),
+    }
+}
+
+fn install_for(exe: &std::path::Path) -> String {
+    let Some((off, orig)) = original_flags(exe) else {
         return "krisp: host signature intact; spoof not needed".to_owned();
     };
-    let Some(name) = std::env::current_exe()
-        .ok()
-        .and_then(|exe| Some(format!("\\{}", exe.file_name()?.to_string_lossy().to_lowercase())))
+    let Some(name) = exe
+        .file_name()
+        .map(|name| format!("\\{}", name.to_string_lossy().to_lowercase()))
     else {
         return "krisp: could not name the host exe".to_owned();
     };
@@ -307,4 +333,119 @@ pub fn watch_media_library(on_load: fn(usize, usize) -> String) -> String {
         return format!("DLL notification refused ({status:#x})");
     }
     format!("waiting for {MEDIA_LIBRARY}")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::os::windows::ffi::OsStrExt;
+
+    #[repr(C)]
+    struct FileInfo {
+        size: u32,
+        path: *const u16,
+        file: *mut c_void,
+        subject: *const c_void,
+    }
+
+    #[repr(C)]
+    struct TrustData {
+        size: u32,
+        policy: *mut c_void,
+        sip: *mut c_void,
+        ui: u32,
+        revocation: u32,
+        choice: u32,
+        file: *const FileInfo,
+        action: u32,
+        state: *mut c_void,
+        url: *const u16,
+        flags: u32,
+        context: u32,
+        signature: *mut c_void,
+    }
+
+    #[link(name = "wintrust")]
+    unsafe extern "system" {
+        fn WinVerifyTrust(window: isize, action: *const [u32; 4], data: *mut TrustData) -> i32;
+    }
+
+    #[link(name = "kernel32")]
+    unsafe extern "system" {
+        fn CreateFileMappingW(
+            file: *mut c_void,
+            security: *mut c_void,
+            protect: u32,
+            high: u32,
+            low: u32,
+            name: *const u16,
+        ) -> *mut c_void;
+        fn MapViewOfFile(section: *mut c_void, access: u32, high: u32, low: u32, bytes: usize) -> *mut c_void;
+        fn UnmapViewOfFile(view: *const c_void) -> i32;
+        fn CloseHandle(handle: *mut c_void) -> i32;
+    }
+
+    fn verify(exe: &std::path::Path) -> i32 {
+        // WINTRUST_ACTION_GENERIC_VERIFY_V2
+        const ACTION: [u32; 4] = [0x00AA_C56B, 0x11D0_CD44, 0xC000_C28C, 0xEE95_C24F];
+        let path: Vec<u16> = exe.as_os_str().encode_wide().chain(std::iter::once(0)).collect();
+        let info = FileInfo {
+            size: size_of::<FileInfo>() as u32,
+            path: path.as_ptr(),
+            file: std::ptr::null_mut(),
+            subject: std::ptr::null(),
+        };
+        let mut data = TrustData {
+            size: size_of::<TrustData>() as u32,
+            policy: std::ptr::null_mut(),
+            sip: std::ptr::null_mut(),
+            ui: 2,
+            revocation: 0,
+            choice: 1,
+            file: &info,
+            action: 0,
+            state: std::ptr::null_mut(),
+            url: std::ptr::null(),
+            // Only what is on this computer: no revocation, nothing downloaded.
+            flags: 0x10 | 0x1000,
+            context: 0,
+            signature: std::ptr::null_mut(),
+        };
+        // SAFETY: the records are laid out as wintrust.h says and outlive the call.
+        unsafe { WinVerifyTrust(-1, &ACTION, &mut data) }
+    }
+
+    /// What reading the icon of the host does.
+    fn map_whole(exe: &std::path::Path) {
+        use std::os::windows::io::AsRawHandle;
+        let file = std::fs::File::open(exe).unwrap();
+        // SAFETY: an open file, and the view is only made and dropped.
+        unsafe {
+            let section = CreateFileMappingW(
+                file.as_raw_handle(),
+                std::ptr::null_mut(),
+                PAGE_READONLY,
+                0,
+                0,
+                std::ptr::null(),
+            );
+            assert!(!section.is_null());
+            let view = MapViewOfFile(section, 4, 0, 0, 0);
+            assert!(!view.is_null());
+            UnmapViewOfFile(view);
+            CloseHandle(section);
+        }
+    }
+
+    #[test]
+    #[ignore = "needs EQUICORD_PATCHED_HOST, the path of a Discord.exe that loads Mochicord"]
+    fn the_host_stays_signed_after_something_else_read_it() {
+        let exe = std::path::PathBuf::from(std::env::var_os("EQUICORD_PATCHED_HOST").unwrap());
+        assert_ne!(verify(&exe), 0, "this host is not patched");
+        assert!(install_for(&exe).contains("installed"));
+        for round in 0..3 {
+            map_whole(&exe);
+            assert_eq!(verify(&exe), 0, "round {round}");
+        }
+    }
 }

@@ -199,6 +199,44 @@ fn install_title_scope(image: &Image) -> String {
 
 static TITLE_VIEW: AtomicU64 = AtomicU64::new(0);
 
+const RAIL: usize = 0;
+const USER_AREA: usize = 1;
+const MESSAGE_BOX: usize = 2;
+static PLACE_QUEUED: [AtomicBool; 3] = [const { AtomicBool::new(false) }; 3];
+
+fn draw_place<const PLACE: usize>(app: *mut core::ffi::c_void) {
+    PLACE_QUEUED[PLACE].store(false, Ordering::Release);
+    let drawn = match PLACE {
+        RAIL => Gpui::notify_rail(app),
+        USER_AREA => Gpui::notify_user_panels(app),
+        _ => {
+            let view = crate::plugin_api::chat_buttons::view();
+            Gpui::notify_view(app, view);
+            view != 0
+        }
+    };
+    if !drawn {
+        Gpui::notify_current_view(app);
+    }
+}
+
+/// Draws the place of one kind of plugin button again, so that a server's count does not draw the chat.
+pub(crate) fn redraw_slot(slot: &str) {
+    let (place, draw): (usize, fn(*mut core::ffi::c_void)) = match slot {
+        "server_list" => (RAIL, draw_place::<RAIL>),
+        "user_area" => (USER_AREA, draw_place::<USER_AREA>),
+        "chat_button" => (MESSAGE_BOX, draw_place::<MESSAGE_BOX>),
+        _ => return redraw(),
+    };
+    if PLACE_QUEUED[place].swap(true, Ordering::AcqRel) {
+        return;
+    }
+    match crate::plugin_api::notifications::on_app(draw) {
+        Ok(()) => crate::plugin_api::notifications::wake(),
+        Err(_) => PLACE_QUEUED[place].store(false, Ordering::Release),
+    }
+}
+
 /// Draws every place with plugin buttons again. The title bar, the Friends tabs and the message box are in views of
 /// their own, so notifying the workspace is not enough.
 pub(crate) fn redraw() {

@@ -720,7 +720,15 @@ pub struct Choice<'a> {
 
 use super::MENU_MOVEMENT;
 
-static ROW_VIEWS: Mutex<std::collections::BTreeSet<u64>> = Mutex::new(std::collections::BTreeSet::new());
+static ROW_VIEWS: [Mutex<std::collections::BTreeSet<u64>>; 2] =
+    [const { Mutex::new(std::collections::BTreeSet::new()) }; 2];
+
+/// Whose rows were drawn in a view.
+#[derive(Clone, Copy)]
+pub(crate) enum Rows {
+    Lists,
+    Chat,
+}
 
 impl Gpui {
     pub(crate) fn menu_row(
@@ -2032,52 +2040,61 @@ impl Gpui {
         }
     }
 
-    /// Every view being rendered now, from the window's root to the one on top.
+    /// Remembers the view a list or chat row is being drawn in, which keeps it as drawn until it is told.
     #[cfg(all(windows, target_arch = "x86_64"))]
-    pub(crate) fn rendered_views(window: *mut c_void) -> Vec<u64> {
-        const DEEPEST: usize = 32;
-        let Some(&(_, _, [views, depth], _)) = DISMISS.get() else {
-            return Vec::new();
-        };
-        if window.is_null() {
-            return Vec::new();
-        }
-        let window = window.cast::<u8>();
-        // SAFETY: caller provides the live GPUI Window on its render thread.
-        unsafe {
-            let len = window.add(depth).cast::<usize>().read_unaligned();
-            let first = window.add(views).cast::<*const u64>().read_unaligned();
-            (len.saturating_sub(DEEPEST)..len)
-                .map(|index| first.add(index).read_unaligned())
-                .collect()
-        }
-    }
-
-    /// Remembers the views a list or chat row is being drawn in, which keep it as drawn until they are told.
-    #[cfg(all(windows, target_arch = "x86_64"))]
-    pub(crate) fn drew_rows(window: *mut c_void) {
+    pub(crate) fn drew_rows(rows: Rows, window: *mut c_void) {
         const MOST_VIEWS: usize = 128;
-        let views = Self::rendered_views(window);
-        let mut known = ROW_VIEWS.lock().unwrap_or_else(|err| err.into_inner());
-        if known.len() >= MOST_VIEWS {
+        let view = Self::rendered_view_id(window);
+        if view == 0 {
+            return;
+        }
+        let mut known = ROW_VIEWS[rows as usize].lock().unwrap_or_else(|err| err.into_inner());
+        if known.len() >= MOST_VIEWS && !known.contains(&view) {
             known.clear();
         }
-        known.extend(views.into_iter().filter(|&view| view != 0));
+        known.insert(view);
     }
 
-    /// Draws the lists and the chat again, for what arrived after their rows were drawn.
-    pub(crate) fn notify_row_views(app: *mut c_void) {
-        let views = ROW_VIEWS.lock().unwrap_or_else(|err| err.into_inner()).clone();
-        for view in views {
+    /// Draws the lists or the chat again, for what arrived after their rows were drawn. Phoenix draws the views around
+    /// them too, but not their neighbours. False if none was drawn yet.
+    #[track_caller]
+    pub(crate) fn notify_row_views(app: *mut c_void, rows: Rows) -> bool {
+        let views = ROW_VIEWS[rows as usize]
+            .lock()
+            .unwrap_or_else(|err| err.into_inner())
+            .clone();
+        for &view in &views {
             Self::notify_view(app, view);
         }
+        !views.is_empty()
+    }
+
+    /// Draws the account panel again. False if it was not drawn yet.
+    #[track_caller]
+    pub(crate) fn notify_user_panels(app: *mut c_void) -> bool {
+        let view = USER_PANELS_VIEW.load(Ordering::Relaxed);
+        Self::notify_view(app, view);
+        view != 0
+    }
+
+    /// Draws the server list again. False if it was not drawn yet.
+    #[track_caller]
+    pub(crate) fn notify_rail(app: *mut c_void) -> bool {
+        let (rail, root) = (RAIL_VIEW.load(Ordering::Relaxed), RAIL_ROOT.load(Ordering::Relaxed));
+        Self::notify_view(app, rail);
+        if root != rail {
+            Self::notify_view(app, root);
+        }
+        rail != 0
     }
 
     pub(crate) fn active_render_view_id() -> u64 {
         Self::rendered_view_id(RENDER_WINDOW.load(Ordering::Relaxed) as *mut c_void)
     }
 
+    #[track_caller]
     pub(crate) fn notify_view(app: *mut c_void, view: u64) {
+        crate::utils::redraws::asked();
         let Some(&(_, _, _, notify)) = DISMISS.get() else {
             return;
         };
@@ -2089,7 +2106,9 @@ impl Gpui {
     }
 
     /// Trigger a GPUI redraw on the active rendered view (if available), `UserPanels`, the guild rail and workspace.
+    #[track_caller]
     pub fn notify_current_view(app: *mut c_void) {
+        crate::utils::redraws::asked();
         if app.is_null() {
             return;
         }
@@ -2136,7 +2155,9 @@ impl Gpui {
         }
     }
 
+    #[track_caller]
     pub fn notify_entity(app: *mut c_void, entity: u64) {
+        crate::utils::redraws::asked();
         if app.is_null() || entity == 0 {
             return;
         }

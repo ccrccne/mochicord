@@ -336,6 +336,7 @@ impl ClientState {
 }
 
 static STATE: RwLock<Option<ClientState>> = RwLock::new(None);
+const SLOW_STATE: std::time::Duration = std::time::Duration::from_millis(200);
 
 fn with_state_mut(f: impl FnOnce(&mut ClientState)) {
     if let Ok(mut guard) = STATE.write() {
@@ -345,7 +346,22 @@ fn with_state_mut(f: impl FnOnce(&mut ClientState)) {
 }
 
 fn with_state<R>(f: impl FnOnce(&ClientState) -> R) -> Option<R> {
-    let guard = STATE.read().ok()?;
+    let guard = match STATE.try_read() {
+        Ok(guard) => guard,
+        Err(std::sync::TryLockError::Poisoned(_)) => return None,
+        Err(std::sync::TryLockError::WouldBlock) => {
+            let asked = Instant::now();
+            let guard = STATE.read().ok()?;
+            let waited = asked.elapsed();
+            if waited > SLOW_STATE {
+                crate::log(&format!(
+                    "state: somebody waited {} ms for it to be changed",
+                    waited.as_millis()
+                ));
+            }
+            guard
+        }
+    };
     guard.as_ref().map(f)
 }
 
@@ -1645,7 +1661,8 @@ pub fn query_json(op: &str, arg1: &str, arg2: &str) -> String {
         // Phoenix keeps the profiles it fetched as their REST responses, keyed by user and guild.
         "profile" => {
             let guild = (!arg2.is_empty()).then_some(arg2);
-            let row = phoenix_cache(|cache| cache.texts(c"SELECT v FROM meta WHERE k='domain.profiles'", &[])?.pop());
+            let row = phoenix_cache(c"SELECT v FROM meta WHERE k='domain.profiles'", Vec::new())
+                .and_then(|mut rows| rows.pop());
             let Some(Value::Object(mut domain)) = row.and_then(|row| serde_json::from_str(&row).ok()) else {
                 return "null".to_owned();
             };
@@ -1662,18 +1679,13 @@ pub fn query_json(op: &str, arg1: &str, arg2: &str) -> String {
     }
 }
 
-fn phoenix_cache<R>(read: impl FnOnce(&crate::sqlite::Db) -> Option<R>) -> Option<R> {
+fn phoenix_cache(sql: &'static core::ffi::CStr, args: Vec<Vec<u8>>) -> Option<Vec<String>> {
+    static READER: std::sync::OnceLock<Option<crate::sqlite::Reader>> = std::sync::OnceLock::new();
     let user = with_state(|s| s.me_id.as_deref()?.parse::<u64>().ok()).flatten()?;
-    thread_local! {
-        static CACHE: std::cell::RefCell<Option<(u64, crate::sqlite::Db)>> = const { std::cell::RefCell::new(None) };
-    }
-    CACHE.with_borrow_mut(|open| {
-        if open.as_ref().is_none_or(|(owner, _)| *owner != user) {
-            *open = crate::sqlite::Db::cache(user).map(|db| (user, db));
-        }
-        let (_, cache) = open.as_ref()?;
-        read(cache)
-    })
+    READER
+        .get_or_init(|| crate::sqlite::Reader::start(crate::sqlite::Db::cache))
+        .as_ref()?
+        .texts(user, sql, args)
 }
 
 // Phoenix keeps the messages it showed in its cache database, with empty and default fields left out.
@@ -1681,21 +1693,21 @@ fn phoenix_messages(channel: &str, message: Option<&str>, limit: usize) -> Vec<M
     let Ok(channel_id) = channel.parse::<u64>() else {
         return Vec::new();
     };
-    let rows = phoenix_cache(|cache| match message.map(str::parse::<u64>) {
-        Some(Ok(id)) => cache.texts(
+    let rows = match message.map(str::parse::<u64>) {
+        Some(Ok(id)) => phoenix_cache(
             c"SELECT v FROM messages WHERE k=?1",
-            &[format!("{channel_id:020}:{id:020}").as_bytes()],
+            vec![format!("{channel_id:020}:{id:020}").into_bytes()],
         ),
         Some(Err(_)) => None,
-        None => cache.texts(
+        None => phoenix_cache(
             c"SELECT v FROM messages WHERE k>?1 AND k<?2 ORDER BY k DESC LIMIT CAST(?3 AS INTEGER)",
-            &[
-                format!("{channel_id:020}:").as_bytes(),
-                format!("{channel_id:020};").as_bytes(),
-                limit.min(MAX_PHOENIX_MESSAGES).to_string().as_bytes(),
+            vec![
+                format!("{channel_id:020}:").into_bytes(),
+                format!("{channel_id:020};").into_bytes(),
+                limit.min(MAX_PHOENIX_MESSAGES).to_string().into_bytes(),
             ],
         ),
-    });
+    };
     rows.unwrap_or_default()
         .iter()
         .rev()

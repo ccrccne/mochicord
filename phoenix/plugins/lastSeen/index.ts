@@ -6,6 +6,7 @@
 
 import * as DataStore from "@api/DataStore";
 import { refreshMemberListDecorators } from "@api/MemberListDecorators";
+import { refreshMessageDecorations } from "@api/MessageDecorations";
 import { PresenceStore } from "@api/Stores";
 import { t } from "@utils/i18n";
 import { formatDate } from "@utils/places";
@@ -20,6 +21,7 @@ let seen: Record<string, Seen> = {};
 const online = new Map<string, Online>();
 let loaded = false;
 let saveTimer: number | undefined;
+let minute: number | undefined;
 
 const save = () => DataStore.set(STORE_KEY, seen);
 
@@ -44,20 +46,25 @@ function ago(time: number): string {
     return hours < 24 ? t("{} h ago", hours) : t("{} d ago", Math.floor(hours / 24));
 }
 
+function refresh(id: string) {
+    refreshMemberListDecorators(id);
+    refreshMessageDecorations(id);
+}
+
 function presence(data: Record<string, any> | undefined) {
     const id: string | undefined = data?.user?.id ?? data?.user_id;
     if (!id || typeof data?.status !== "string") return;
     const old = online.get(id);
     if (data.status !== "offline") {
         online.set(id, { status: data.status, platform: platformOf(data.client_status) || old?.platform || "" });
-        if (!old) refreshMemberListDecorators(id);
+        if (!old) refresh(id);
         return;
     }
     online.delete(id);
     if (!old) return;
     seen[id] = { t: Date.now(), p: old.platform };
     saveSoon();
-    refreshMemberListDecorators(id);
+    refresh(id);
 }
 
 function everyone(data: Record<string, any> | undefined) {
@@ -109,10 +116,13 @@ definePlugin({
         for (const id of Object.keys(seen)) if (seen[id].t < limit) delete seen[id];
         loaded = true;
         refreshMemberListDecorators();
+        // The chat keeps its text until it is asked for again.
+        minute = setInterval(() => refreshMessageDecorations(), 60_000);
     },
 
     stop() {
         clearTimeout(saveTimer);
+        clearInterval(minute);
         saveTimer = undefined;
         if (loaded) void save();
         loaded = false;

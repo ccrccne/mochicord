@@ -149,13 +149,15 @@ function recordClientStatus(userId: unknown, cs: Record<string, unknown> | undef
     lastPlatforms.set(userId, names);
 }
 
-/** Records what an event says about many people and asks again for the rows it changes. */
+/** Records what an event says about people and asks again only for the rows it changes. Large servers send these all the time. */
 function recordAll(entries: [userId: unknown, status: Record<string, unknown> | undefined][]): void {
     for (const [userId, status] of entries) {
         if (typeof userId !== "string" || !status) continue;
         const before = JSON.stringify(platforms.get(userId));
         recordClientStatus(userId, status);
-        if (JSON.stringify(platforms.get(userId)) !== before) refreshMemberListDecorators(userId);
+        if (JSON.stringify(platforms.get(userId)) === before) continue;
+        refreshMemberListDecorators(userId);
+        refreshMessageDecorations(userId);
     }
 }
 
@@ -281,24 +283,17 @@ definePlugin({
         GUILD_CREATE(g: { presences?: { user?: { id?: string }; user_id?: string; client_status?: Record<string, unknown> }[] }) {
             if (!Array.isArray(g?.presences)) return;
             recordAll(g.presences.map(p => [p?.user?.id ?? p?.user_id, p?.client_status]));
-            refreshMessageDecorations();
         },
         GUILD_MEMBER_LIST_UPDATE(data: { ops?: { item?: any; items?: any[] }[] }) {
             const items = (data?.ops ?? []).flatMap(op => op.items ?? [op.item]);
             recordAll(items.map(item => [item?.member?.user?.id, item?.member?.presence?.client_status]));
-            refreshMessageDecorations();
         },
         PRESENCE_UPDATE(p: { user?: { id?: string }; user_id?: string; client_status?: Record<string, unknown> }) {
-            const uid = p?.user?.id ?? p?.user_id;
-            recordClientStatus(uid, p?.client_status);
-            if (typeof uid !== "string") return;
-            refreshMemberListDecorators(uid);
-            refreshMessageDecorations(uid);
+            recordAll([[p?.user?.id ?? p?.user_id, p?.client_status]]);
         },
         PRESENCES_REPLACE(presences: { user?: { id?: string }; user_id?: string; client_status?: Record<string, unknown> }[]) {
             if (!Array.isArray(presences)) return;
             recordAll(presences.map(p => [p?.user?.id ?? p?.user_id, p?.client_status]));
-            refreshMessageDecorations();
         },
         SESSIONS_REPLACE(sessions: unknown[]) {
             recordOwnSessions(sessions);

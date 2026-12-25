@@ -531,7 +531,9 @@ pub(crate) fn release(owner: &str) -> std::collections::BTreeSet<&'static str> {
     surfaces
 }
 
+#[track_caller]
 pub(crate) fn redraw() {
+    crate::utils::redraws::asked();
     #[cfg(all(windows, target_arch = "x86_64"))]
     native::redraw_surfaces();
     #[cfg(any(

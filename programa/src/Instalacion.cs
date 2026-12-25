@@ -10,7 +10,7 @@ namespace Mochicord
     /// <summary>Instala el programa en la cuenta de Windows de la persona (no pide permisos de administrador) y lo desinstala.</summary>
     static class Instalacion
     {
-        public const string Version = "1.0.4";
+        public const string Version = "1.0.5";
         public const string Autor = "ccrccne";
 
         // Las pruebas los cambian para no tocar el Windows de verdad.

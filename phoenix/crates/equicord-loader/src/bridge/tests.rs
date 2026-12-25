@@ -12141,6 +12141,30 @@ fn platform_indicators_appear_in_chat_once_the_presence_arrives() {
         rig.pump();
         assert_eq!(icons(row), [json!(icon)]);
     }
+
+    // Large servers repeat the same list all the time. Only somebody who changed is asked for again.
+    let asked = || {
+        [FRIEND, OWN, MEMBER]
+            .map(|(id, _)| crate::plugin_api::message_accessories::last_request(DECORATION, CHANNEL, id).unwrap())
+    };
+    let list = |status: &str| {
+        let presence = json!({ "user": { "id": MEMBER.1 }, "status": "idle", "client_status": { status: "idle" } });
+        json!({ "ops": [{ "op": "UPDATE", "item": { "member": { "user": { "id": MEMBER.1 }, "presence": presence } } }] })
+            .to_string()
+    };
+    let before = asked();
+    for _ in 0..3 {
+        rig.after("GUILD_MEMBER_LIST_UPDATE", &list("web"));
+        rig.pump();
+    }
+    assert_eq!(asked(), before);
+    // The answer arrives without the row being drawn first.
+    rig.after("GUILD_MEMBER_LIST_UPDATE", &list("mobile"));
+    rig.pump();
+    let after = asked();
+    assert_eq!(after[..2], before[..2]);
+    assert_ne!(after[2], before[2]);
+    assert_eq!(icons(MEMBER), [json!("equicord/platform/mobile.svg")]);
     plugins::unregister("PlatformIndicators");
 }
 

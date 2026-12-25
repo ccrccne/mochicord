@@ -56,6 +56,7 @@ unsafe extern "C-unwind" fn draw_window(window: usize, app: usize) -> usize {
     let collects_targets = super::surface_targets::cache_available() && super::surface_refs::begin_target_frame(window);
     // SAFETY: Native sidebar setters run inside this Window and App draw borrow.
     let sidebar_frame = unsafe { super::sidebar_width_probe::begin_frame(window, app) };
+    let started = std::time::Instant::now();
     // SAFETY: this hook has the native GPUI Window rather than its platform handle.
     let token = unsafe {
         super::super::surface_scene::with_native_draw(window, || {
@@ -64,6 +65,7 @@ unsafe extern "C-unwind" fn draw_window(window: usize, app: usize) -> usize {
             })
         })
     };
+    crate::utils::redraws::drew(started.elapsed());
     crate::components::theme_engine::window_drawn();
     // Anchor a new header transition to the frame that shows its starting layout.
     super::header_cache::frame_drawn(window);

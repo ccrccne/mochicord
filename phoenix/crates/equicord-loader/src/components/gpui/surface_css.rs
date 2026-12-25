@@ -1444,6 +1444,7 @@ fn needs_transform_transition() -> bool {
 
 /// The caller still borrows the native Window. At most one request is needed
 /// per element in a draw even when both opacity and translation are changing.
+#[track_caller]
 unsafe fn request_transition_frame(window: usize, element: crate::plugin_api::surface_classes::ElementId) {
     if super::surface_refs::mark_transition_request(element)
         && !unsafe { super::surface_animation::request_frame(window) }

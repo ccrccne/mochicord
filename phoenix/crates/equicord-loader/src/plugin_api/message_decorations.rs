@@ -80,6 +80,8 @@ fn rendered_channel(message_id: u64) -> Option<u64> {
 }
 
 pub(crate) fn remember_rendered(channel_id: u64, message_id: u64) {
+    #[cfg(all(windows, target_arch = "x86_64", not(test)))]
+    Gpui::drew_rows(gpui::Rows::Chat, Gpui::main_window() as *mut c_void);
     if channel_id != 0
         && message_id != 0
         && let Ok(mut rows) = RENDERED_ROWS.lock()
@@ -119,7 +121,9 @@ pub(crate) fn forget_shown(channel_id: u64) {
 
 static REDRAW_QUEUED: AtomicBool = AtomicBool::new(false);
 
+#[track_caller]
 pub(crate) fn request_redraw() {
+    crate::utils::redraws::asked();
     if !REDRAW_QUEUED.swap(true, Ordering::AcqRel)
         && crate::plugin_api::notifications::on_app(redraw_accessories).is_err()
     {
@@ -129,8 +133,10 @@ pub(crate) fn request_redraw() {
 
 fn redraw_accessories(app: *mut c_void) {
     REDRAW_QUEUED.store(false, Ordering::Release);
+    if Gpui::notify_row_views(app, gpui::Rows::Chat) {
+        return;
+    }
     Gpui::notify_current_view(app);
-    Gpui::notify_row_views(app);
     #[cfg(any(target_arch = "x86_64", all(target_os = "macos", target_arch = "aarch64")))]
     if gpui::workspace_id() == 0 {
         // Channel navigation can supply the Workspace before settings has

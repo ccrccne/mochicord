@@ -5,6 +5,7 @@ pub mod kept;
 pub mod rows;
 
 use std::collections::HashMap;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
@@ -153,13 +154,25 @@ fn registry() -> MutexGuard<'static, Registry> {
     REGISTRY.lock().unwrap_or_else(|err| err.into_inner())
 }
 
+static REDRAW_QUEUED: AtomicBool = AtomicBool::new(false);
+
+/// Draws the lists again. What changes until then is drawn by the same pass.
 pub(super) fn redraw() {
-    #[cfg(all(windows, target_arch = "x86_64"))]
-    kept::changed();
-    let _ = crate::plugin_api::notifications::on_app(|app| {
-        Gpui::notify_current_view(app);
-        Gpui::notify_row_views(app);
-    });
+    if !REDRAW_QUEUED.swap(true, Ordering::AcqRel)
+        && crate::plugin_api::notifications::on_app(|app| {
+            REDRAW_QUEUED.store(false, Ordering::Release);
+            #[cfg(all(windows, target_arch = "x86_64"))]
+            kept::changed();
+            if !Gpui::notify_row_views(app, crate::components::gpui::Rows::Lists) {
+                Gpui::notify_current_view(app);
+            }
+        })
+        .is_err()
+    {
+        REDRAW_QUEUED.store(false, Ordering::Release);
+        #[cfg(all(windows, target_arch = "x86_64"))]
+        kept::changed();
+    }
 }
 
 pub fn register(owner: &str, payload: &Value) -> Result<(), String> {
@@ -243,16 +256,28 @@ pub fn refresh(user: Option<u64>) {
     ask(&rows);
 }
 
-pub fn answer(owner: &str, payload: &Value) {
+/// Takes what a plugin says about every row it was asked for, and draws them again at most once.
+pub fn answer_all(owner: &str, payload: &Value) {
+    let mut changed = false;
+    for row in payload.as_array().into_iter().flatten() {
+        changed |= answer(owner, row);
+    }
+    if changed {
+        redraw();
+    }
+}
+
+/// Whether the row shows something else now.
+fn answer(owner: &str, payload: &Value) -> bool {
     let (Some(row), Some(answered)) = (Row::parse(payload), payload["decorators"].as_array()) else {
-        return;
+        return false;
     };
     let mut changed = false;
     {
         let mut registry = registry();
         let Registry { registrations, answers } = &mut *registry;
         let Some(known) = answers.as_mut().and_then(|answers| answers.get_mut(&row)) else {
-            return;
+            return false;
         };
         for entry in answered {
             let Some(identifier) = entry["identifier"].as_str() else {
@@ -293,9 +318,7 @@ pub fn answer(owner: &str, payload: &Value) {
             }
         }
     }
-    if changed {
-        redraw();
-    }
+    changed
 }
 
 pub fn for_row(row: Row) -> Vec<Decoration> {

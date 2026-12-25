@@ -225,6 +225,19 @@ pub fn register(owner: &str, slot: &str, target: &str, id: &str, meta: Value) ->
             return Ok(());
         }
     }
+    // A plugin that adds the same button again, as on every key typed, changes nothing on screen.
+    if (is_button_slot(slot) || slot == "voice_panel")
+        && reg.iter().any(|e| {
+            e.owner == owner
+                && e.slot == slot
+                && e.target == target
+                && e.id == id
+                && e.hidden == hidden
+                && e.meta == meta
+        })
+    {
+        return Ok(());
+    }
     reg.retain(|e| !(e.owner == owner && e.slot == slot && e.target == target && e.id == id));
     reg.push(ExtensionEntry {
         slot: slot.to_owned(),
@@ -241,10 +254,12 @@ pub fn register(owner: &str, slot: &str, target: &str, id: &str, meta: Value) ->
         crate::plugin_api::chat_buttons::sync_menu();
     }
     if slot == "message_accessory" || row_factory {
+        crate::utils::redraws::because(owner, slot);
         redraw_accessories(accessory_factory || row_factory);
     }
     if is_button_slot(slot) {
-        super::header_bar::title_bar::redraw();
+        crate::utils::redraws::because(owner, slot);
+        super::header_bar::title_bar::redraw_slot(slot);
     }
     redraw_voice_panel(slot);
     Ok(())
@@ -306,7 +321,8 @@ pub fn unregister(owner: &str, slot: &str, target: &str, id: &str) -> bool {
     }
     drop(reg);
     if changed && is_button_slot(slot) {
-        super::header_bar::title_bar::redraw();
+        crate::utils::redraws::because(owner, slot);
+        super::header_bar::title_bar::redraw_slot(slot);
     }
     if changed {
         redraw_voice_panel(slot);
@@ -332,10 +348,10 @@ pub fn update(owner: &str, slot: &str, target: &str, id: &str, patch: Value) -> 
     else {
         return false;
     };
-    let button_changed = is_button_slot(slot)
-        && patch
-            .as_object()
-            .is_none_or(|patch| patch.iter().any(|(key, value)| entry.meta[key.as_str()] != *value));
+    let changed = patch
+        .as_object()
+        .is_none_or(|patch| patch.iter().any(|(key, value)| entry.meta[key.as_str()] != *value));
+    let button_changed = changed && is_button_slot(slot);
     if let (Some(dst), Some(src)) = (entry.meta.as_object_mut(), patch.as_object()) {
         for (k, v) in src {
             dst.insert(k.clone(), v.clone());
@@ -352,15 +368,19 @@ pub fn update(owner: &str, slot: &str, target: &str, id: &str, patch: Value) -> 
         crate::components::expression_picker::redraw();
     }
     if slot == "message_accessory" {
+        crate::utils::redraws::because(owner, slot);
         redraw_accessories(false);
     }
     if redraw {
         crate::components::gpui::redraw_workspace();
     }
     if button_changed {
-        super::header_bar::title_bar::redraw();
+        crate::utils::redraws::because(owner, slot);
+        super::header_bar::title_bar::redraw_slot(slot);
     }
-    redraw_voice_panel(slot);
+    if changed {
+        redraw_voice_panel(slot);
+    }
     true
 }
 
@@ -645,6 +665,28 @@ mod tests {
         set_hidden("message_decoration", owner, "keep-f", false);
         clear_owner(owner);
         assert!(visible_matching(slots, keep).iter().all(Vec::is_empty));
+    }
+
+    #[test]
+    fn adding_the_same_button_again_keeps_its_place_and_a_new_text_is_taken() {
+        let _lock = crate::api::settings_model::tests::LOCK
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
+        let owner = "ExtSameButtonPlugin";
+        let _registered = Registered(owner);
+        let mine = || {
+            visible_matching(["chat_button"], |e: &ExtensionEntry| e.owner == owner)[0]
+                .iter()
+                .map(|e| (e.id.clone(), e.meta["text"].clone()))
+                .collect::<Vec<_>>()
+        };
+        register(owner, "chat_button", "", "count", json!({ "text": "1" })).unwrap();
+        register(owner, "chat_button", "", "other", json!({ "text": "x" })).unwrap();
+        register(owner, "chat_button", "", "count", json!({ "text": "1" })).unwrap();
+        assert_eq!(mine(), [("count".into(), json!("1")), ("other".into(), json!("x"))]);
+        register(owner, "chat_button", "", "count", json!({ "text": "2" })).unwrap();
+        assert!(mine().contains(&("count".into(), json!("2"))));
+        assert_eq!(mine().len(), 2);
     }
 
     #[test]

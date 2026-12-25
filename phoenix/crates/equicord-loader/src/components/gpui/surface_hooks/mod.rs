@@ -268,7 +268,9 @@ pub(crate) fn install_draw(image: &Image) -> String {
     }
 }
 
+#[track_caller]
 pub(crate) fn request_active_draw() -> bool {
+    crate::utils::redraws::asked();
     // SAFETY: GetActiveWindow returns this UI thread's active HWND, or zero.
     request_draw(unsafe { window::GetActiveWindow() })
 }

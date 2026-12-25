@@ -40,7 +40,9 @@ pub(super) unsafe fn reduce_motion(app: usize) -> bool {
 }
 
 /// The caller holds the live GPUI Window on its render thread.
+#[track_caller]
 pub(super) unsafe fn request_frame(window: usize) -> bool {
+    crate::utils::redraws::asked();
     FRAME_REQUEST
         .get()
         .is_some_and(|request| unsafe { request.schedule(window) })

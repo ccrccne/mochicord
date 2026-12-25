@@ -858,11 +858,7 @@ fn host<'js>(ctx: &Ctx<'js>, shared: &Rc<Shared>, name: &str) -> rquickjs::Resul
                 "remove" => {
                     member_list_decorators::unregister(&owner, payload["identifier"].as_str().unwrap_or_default());
                 }
-                "answer" => {
-                    for row in payload.as_array().into_iter().flatten() {
-                        member_list_decorators::answer(&owner, row);
-                    }
-                }
+                "answer" => member_list_decorators::answer_all(&owner, &payload),
                 "refresh" => {
                     member_list_decorators::refresh(payload["userId"].as_str().and_then(|id| id.parse().ok()));
                 }

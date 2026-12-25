@@ -29,6 +29,31 @@ struct RenderedRow {
     pending: HashMap<FactoryId, Pending>,
     nodes: HashMap<FactoryId, Value>,
     props: Value,
+    factories: Vec<FactoryId>,
+}
+
+impl RenderedRow {
+    /// Starts a new request for what the row's factories show.
+    fn ask(&mut self, channel: u64, message: u64) -> Value {
+        self.request = NEXT_REQUEST.fetch_add(1, Ordering::Relaxed);
+        self.sent = Some(Instant::now());
+        self.pending = self
+            .factories
+            .iter()
+            .cloned()
+            .map(|id| (id, Pending::Dispatch))
+            .collect();
+        let mut request = json!({
+            "channelId": channel.to_string(),
+            "messageId": message.to_string(),
+            "request": self.request.to_string(),
+            "factories": self.factories,
+        });
+        if let (Some(request), Some(props)) = (request.as_object_mut(), self.props.as_object()) {
+            request.extend(props.clone());
+        }
+        request
+    }
 }
 
 #[derive(Default)]
@@ -70,7 +95,43 @@ pub(crate) fn invalidate_slot(slot: &'static str, channel: u64, message: u64) ->
     true
 }
 
+/// Asks again for what one author's messages show. They are drawn again only if an answer differs.
+fn ask_decorations_of(author: &str) -> Vec<Value> {
+    if !crate::plugin_api::extensions::has_visible_slot(DECORATION) {
+        return Vec::new();
+    }
+    let rows: Vec<RowId> = CACHE
+        .lock()
+        .unwrap_or_else(|error| error.into_inner())
+        .iter()
+        .flat_map(|cache| cache.rows.keys())
+        .filter(|(slot, ..)| *slot == DECORATION)
+        .copied()
+        .collect();
+    // The author is looked up without the lock, which the client state takes in the other order.
+    let theirs: Vec<RowId> = rows
+        .into_iter()
+        .filter(|(_, channel, message)| {
+            crate::api::state::message_author(&channel.to_string(), &message.to_string()).as_deref() == Some(author)
+        })
+        .collect();
+    let mut cache = CACHE.lock().unwrap_or_else(|error| error.into_inner());
+    let Some(cache) = cache.as_mut() else {
+        return Vec::new();
+    };
+    theirs
+        .into_iter()
+        .filter_map(|id @ (_, channel, message)| Some(cache.rows.get_mut(&id)?.ask(channel, message)))
+        .collect()
+}
+
 pub(crate) fn refresh_decorations(author: Option<&str>) {
+    if let Some(author) = author {
+        for request in ask_decorations_of(author) {
+            crate::bridge::dispatch_event("equicord:render-message-decorations", request);
+        }
+        return;
+    }
     let rows: Vec<RowId> = CACHE
         .lock()
         .unwrap_or_else(|error| error.into_inner())
@@ -81,11 +142,7 @@ pub(crate) fn refresh_decorations(author: Option<&str>) {
         .collect();
     let mut redraw = false;
     for (slot, channel, message) in rows {
-        if author.is_none()
-            || crate::api::state::message_author(&channel.to_string(), &message.to_string()).as_deref() == author
-        {
-            redraw |= invalidate_slot(slot, channel, message);
-        }
+        redraw |= invalidate_slot(slot, channel, message);
     }
     if redraw {
         super::message_decorations::request_redraw();
@@ -194,8 +251,6 @@ fn render<T>(
         );
     }
 
-    #[cfg(all(windows, target_arch = "x86_64", not(test)))]
-    crate::components::gpui::Gpui::drew_rows(crate::components::gpui::Gpui::main_window() as *mut std::ffi::c_void);
     let row_id = (slot, channel, message);
     let mut guard = CACHE.lock().unwrap_or_else(|error| error.into_inner());
     let cache = guard.get_or_insert_default();
@@ -217,24 +272,12 @@ fn render<T>(
         row.pending.values().any(|state| matches!(state, Pending::Dispatch)) && sent.elapsed() >= RETRY_AFTER
     });
     let request = needs_request.then(|| {
-        row.request = NEXT_REQUEST.fetch_add(1, Ordering::Relaxed);
-        row.sent = Some(Instant::now());
-        let factories: Vec<_> = entries
+        row.factories = entries
             .iter()
             .filter(|entry| is_factory(entry))
             .map(factory_id)
             .collect();
-        row.pending = factories.iter().cloned().map(|id| (id, Pending::Dispatch)).collect();
-        let mut request = json!({
-            "channelId": channel.to_string(),
-            "messageId": message.to_string(),
-            "request": row.request.to_string(),
-            "factories": factories,
-        });
-        if let (Some(request), Some(props)) = (request.as_object_mut(), props.as_object()) {
-            request.extend(props.clone());
-        }
-        request
+        row.ask(channel, message)
     });
     let resolved = entries
         .into_iter()
@@ -291,6 +334,12 @@ pub(crate) fn accept(slot: &'static str, owner: &str, payload: &Value) -> bool {
         super::message_decorations::request_redraw();
     }
     true
+}
+
+#[cfg(test)]
+pub(crate) fn last_request(slot: &'static str, channel: u64, message: u64) -> Option<u64> {
+    let cache = CACHE.lock().unwrap_or_else(|error| error.into_inner());
+    Some(cache.as_ref()?.rows.get(&(slot, channel, message))?.request)
 }
 
 pub(crate) fn is_factory(entry: &ExtensionEntry) -> bool {

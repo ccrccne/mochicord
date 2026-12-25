@@ -1194,7 +1194,9 @@ fn views_ready() -> Result<(), ViewRefusal> {
 
 // Draws our modal again on the main thread, for content that arrived after its last render.
 #[cfg_attr(not(any(windows, target_os = "macos")), allow(dead_code))]
+#[track_caller]
 pub fn redraw_view() -> Result<(), ViewRefusal> {
+    crate::utils::redraws::asked();
     views_ready()?;
     if super::DISMISS.get().is_none() {
         return Err(ViewRefusal::NotLocated);
