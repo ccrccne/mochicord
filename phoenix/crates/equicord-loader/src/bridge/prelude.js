@@ -3865,12 +3865,12 @@
             if (error) request?.reject(new Error(error));
             else request?.resolve(result);
         },
-        settled(id, json) {
+        settled(id, json, answered, raw) {
             const { resolve, reject, url, file, cloud, again } = requests.get(id) ?? {};
             requests.delete(id);
             if (!resolve) return;
             const parsed = JSON.parse(json);
-            const { error, status, headers, text } = parsed;
+            const { error, status, headers, text = answered } = parsed;
             if (cloud) return error === undefined ? resolve(parsed.value ?? undefined) : reject(new Error(error));
             if (file) {
                 if (error !== undefined) return reject(new Error(error));
@@ -3886,9 +3886,9 @@
             if (url !== undefined) {
                 const named = new Map(Object.entries(headers).map(([name, value]) => [name.toLowerCase(), value]));
                 const finalUrl = typeof parsed.url === "string" && parsed.url.length > 0 ? parsed.url : url;
-                const b64 = typeof parsed.bytesBase64 === "string" ? parsed.bytesBase64 : null;
                 const toBytes = () => {
-                    if (b64 !== null) return base64ToBytes(b64);
+                    if (raw) return new Uint8Array(raw.slice(0));
+                    if (parsed.utf8) return new (getCodecApis().TextEncoder)().encode(text);
                     const enc = [];
                     for (let i = 0; i < text.length; i++) enc.push(text.charCodeAt(i) & 0xff);
                     return new Uint8Array(enc);

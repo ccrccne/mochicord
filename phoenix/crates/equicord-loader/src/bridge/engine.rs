@@ -210,6 +210,17 @@ fn b64_encode(bytes: &[u8]) -> String {
     out
 }
 
+fn settled(bridge: &Object, id: u32, json: &str, body: Option<super::Body>) -> rquickjs::Result<()> {
+    let settled = bridge.get::<_, Function>("settled")?;
+    let Some(super::Body { text, bytes }) = body else {
+        return settled.call((id, json));
+    };
+    let bytes = bytes
+        .map(|bytes| rquickjs::ArrayBuffer::new(bridge.ctx().clone(), bytes))
+        .transpose()?;
+    settled.call((id, json, text, bytes))
+}
+
 fn settle(
     shared: &Shared,
     plugin: String,
@@ -218,28 +229,30 @@ fn settle(
 ) -> impl FnOnce(Result<rest::Response, String>) + Send + 'static {
     let replies = shared.message_replies.borrow().clone();
     move |result| {
-        let json = match result {
+        let (json, body) = match result {
             Ok(mut response) => {
                 let effective_url = response.headers.remove("x-equicord-effective-url");
                 let mut payload = json!({
                     "status": response.status,
                     "headers": response.headers,
-                    "text": response.text,
                 });
                 if let Some(url) = effective_url {
                     payload["url"] = Value::String(url);
                 }
-                if include_bytes && response.bytes.len() <= 8 * 1024 * 1024 {
-                    payload["bytesBase64"] = Value::String(b64_encode(&response.bytes));
-                }
-                payload
+                let told_by_text = response.text.as_bytes() == response.bytes;
+                payload["utf8"] = Value::Bool(told_by_text);
+                let bytes = (include_bytes && !told_by_text && response.bytes.len() <= 8 * 1024 * 1024)
+                    .then_some(response.bytes);
+                let text = response.text;
+                (payload, Some(super::Body { text, bytes }))
             }
-            Err(error) => json!({ "error": error }),
+            Err(error) => (json!({ "error": error }), None),
         };
         let task = Task::Settled {
             plugin,
             id,
             json: json.to_string(),
+            body,
         };
         if let Some(replies) = replies {
             let _ = replies.send(MessageReply(Some(task)));
@@ -510,6 +523,7 @@ fn host<'js>(ctx: &Ctx<'js>, shared: &Rc<Shared>, name: &str) -> rquickjs::Resul
                     plugin,
                     id,
                     json: payload.to_string(),
+                    body: None,
                 });
             });
         })?,
@@ -553,6 +567,7 @@ fn host<'js>(ctx: &Ctx<'js>, shared: &Rc<Shared>, name: &str) -> rquickjs::Resul
                     plugin,
                     id,
                     json: payload.to_string(),
+                    body: None,
                 });
             });
         })?,
@@ -593,6 +608,7 @@ fn host<'js>(ctx: &Ctx<'js>, shared: &Rc<Shared>, name: &str) -> rquickjs::Resul
                     plugin,
                     id,
                     json: payload.to_string(),
+                    body: None,
                 });
             });
         })?,
@@ -627,6 +643,7 @@ fn host<'js>(ctx: &Ctx<'js>, shared: &Rc<Shared>, name: &str) -> rquickjs::Resul
                     plugin,
                     id,
                     json: payload.to_string(),
+                    body: None,
                 });
             });
         })?,
@@ -652,6 +669,7 @@ fn host<'js>(ctx: &Ctx<'js>, shared: &Rc<Shared>, name: &str) -> rquickjs::Resul
                         plugin,
                         id,
                         json: payload.to_string(),
+                        body: None,
                     });
                 });
             },
@@ -675,6 +693,7 @@ fn host<'js>(ctx: &Ctx<'js>, shared: &Rc<Shared>, name: &str) -> rquickjs::Resul
                         plugin,
                         id,
                         json: payload.to_string(),
+                        body: None,
                     });
                 });
             },
@@ -995,6 +1014,7 @@ fn host<'js>(ctx: &Ctx<'js>, shared: &Rc<Shared>, name: &str) -> rquickjs::Resul
                     plugin,
                     id,
                     json: json.to_string(),
+                    body: None,
                 });
             });
         })?,
@@ -2119,11 +2139,9 @@ impl Engine {
                                     return Ok(Verdict::Pass);
                                 }
                                 if let Ok(mut reply) = reply
-                                    && let Some(Task::Settled { id, json, .. }) = reply.0.take()
+                                    && let Some(Task::Settled { id, json, body, .. }) = reply.0.take()
                                 {
-                                    bridge
-                                        .get::<_, Function>("settled")?
-                                        .call::<_, ()>((id, json.as_str()))?;
+                                    settled(bridge, id, &json, body)?;
                                     continue;
                                 }
                                 let Some((at, id)) = timer else {
@@ -2430,15 +2448,11 @@ impl Engine {
                     });
                 }
             }
-            Task::Settled { plugin, id, json } => {
-                let is_file = serde_json::from_str::<Value>(&json)
-                    .ok()
-                    .is_some_and(|v| v["file"] == true);
-                let ready = |loaded: &Loaded| loaded.plugin.name == plugin && (loaded.running || is_file);
+            Task::Settled { plugin, id, json, body } => {
+                let is_file = || serde_json::from_str::<Value>(&json).is_ok_and(|v| v["file"] == true);
+                let ready = |loaded: &Loaded| loaded.plugin.name == plugin && (loaded.running || is_file());
                 if let Some(index) = self.loaded.iter().position(ready) {
-                    self.call(index, TASK_LIMIT, |_, bridge| {
-                        bridge.get::<_, Function>("settled")?.call::<_, ()>((id, json.as_str()))
-                    });
+                    self.call(index, TASK_LIMIT, |_, bridge| settled(bridge, id, &json, body));
                 }
             }
             Task::CheckSettings {

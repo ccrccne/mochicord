@@ -74,6 +74,14 @@ fn before_limit(event: &str) -> Duration {
     }
 }
 
+/// What a request answered, kept out of the JSON: a list can have megabytes, and no plugin runs while it is read.
+#[cfg(feature = "quickjs")]
+pub(crate) struct Body {
+    text: String,
+    /// Only when the text alone does not say which bytes they were.
+    bytes: Option<Vec<u8>>,
+}
+
 pub enum Task {
     #[cfg(windows)]
     ToolboxClick {
@@ -159,6 +167,7 @@ pub enum Task {
         plugin: String,
         id: u32,
         json: String,
+        body: Option<Body>,
     },
     // Unloads the plugin with this name, then loads the source if there is one.
     Reload {

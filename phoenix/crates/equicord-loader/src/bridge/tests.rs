@@ -529,6 +529,7 @@ fn settings_tabs_follow_plugin_lifetimes_and_route_actions() {
         plugin: "ThemeLibrary".to_owned(),
         id: 1,
         json: json!({"status": 200, "headers": {}, "text": r#"[{"name":"Night","description":"Dark"}]"#}).to_string(),
+        body: None,
     });
     rig.ui_action("ThemeLibrary", "$tab", "hide", None);
     let themes = rig.render_ui("ThemeLibrary", "$tab").unwrap();
@@ -1862,6 +1863,7 @@ fn fetch_takes_only_https_and_settles_like_the_web() {
         id: 1,
         json: json!({ "status": 200, "headers": { "content-type": "application/json" }, "text": r#"{"a":1}"# })
             .to_string(),
+        body: None,
     });
     assert_eq!(
         rig.storage("TestFetch")["got"],
@@ -1871,6 +1873,7 @@ fn fetch_takes_only_https_and_settles_like_the_web() {
         plugin: "TestFetch".to_owned(),
         id: 2,
         json: json!({ "status": 404, "headers": {}, "text": "gone" }).to_string(),
+        body: None,
     });
     assert_eq!(rig.storage("TestFetch")["missing"], json!([false, "gone"]));
 }
@@ -2227,6 +2230,7 @@ fn clear_urls_cleans_with_cached_rules_then_fetched_ones() {
         plugin: "ClearURLs".to_owned(),
         id: 1,
         json: json!({ "status": 200, "headers": {}, "text": fetched }).to_string(),
+        body: None,
     });
     assert_eq!(rig.storage("ClearURLs")["rules"], fetched);
     assert_eq!(
@@ -2276,6 +2280,7 @@ fn relationship_notifier_toasts_removals_offline_and_live() {
             plugin: "RelationshipNotifier".to_owned(),
             id,
             json: json!({ "status": 200, "headers": {}, "text": body.to_string() }).to_string(),
+            body: None,
         });
     }
     let drain_bodies = || -> Vec<String> {
@@ -13466,4 +13471,62 @@ fn offline_activity_marks_only_who_is_known_to_be_offline() {
     );
     rig.disable("OfflineActivity");
     crate::api::state::reset();
+}
+
+#[test]
+fn a_big_download_reaches_the_plugin_whole_and_does_not_hold_up_the_others() {
+    let mut rig = Rig::new();
+    let big = format!(
+        r#"{{"name":"ñandú 🐦","users":{{{}"0":"last"}}}}"#,
+        (1..150_000)
+            .map(|id| format!(r#""{id:018}":"{id:020x}","#))
+            .collect::<String>()
+    );
+    let length = big.encode_utf16().count();
+    let size = big.len();
+    crate::api::rest::set_test_mock(Some(move |req: &Value| {
+        let bytes = if req["path"] == "https://a.b/picture" {
+            vec![0x89, 0x50, 0xff, 0x00, 0xc3]
+        } else if req["path"] == "https://a.b/word" {
+            "ñ\u{fffd}".into()
+        } else {
+            big.as_bytes().to_vec()
+        };
+        Ok(crate::api::rest::Response {
+            status: 200,
+            headers: std::collections::BTreeMap::new(),
+            text: String::from_utf8_lossy(&bytes).into_owned(),
+            bytes,
+        })
+    }));
+    rig.load(
+        "Downloads",
+        r#"equicord.definePlugin({
+            async start() {
+                const list = await fetch("https://a.b/list");
+                const text = await list.text();
+                equicord.storage.set("list", [text.length, text.slice(0, 18), text.slice(-8)]);
+                const small = await (await fetch("https://a.b/picture")).bytes();
+                equicord.storage.set("picture", [...small]);
+                const word = await fetch("https://a.b/word");
+                equicord.storage.set("word", [await word.text(), ...await word.bytes()]);
+                const again = await (await fetch("https://a.b/picture")).arrayBuffer();
+                equicord.storage.set("again", [...new Uint8Array(again)]);
+            },
+        })"#,
+    );
+    let started = std::time::Instant::now();
+    rig.pump();
+    println!("{size} bytes delivered in {} ms", started.elapsed().as_millis());
+    crate::api::rest::clear_test_mock();
+    assert_eq!(
+        rig.storage("Downloads")["list"],
+        json!([length, "{\"name\":\"ñandú 🐦\"", "\"last\"}}"])
+    );
+    assert_eq!(rig.storage("Downloads")["picture"], json!([0x89, 0x50, 0xff, 0, 0xc3]));
+    assert_eq!(
+        rig.storage("Downloads")["word"],
+        json!(["ñ\u{fffd}", 0xc3, 0xb1, 0xef, 0xbf, 0xbd])
+    );
+    assert_eq!(rig.storage("Downloads")["again"], json!([0x89, 0x50, 0xff, 0, 0xc3]));
 }
