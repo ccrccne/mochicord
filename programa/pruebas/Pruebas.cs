@@ -333,6 +333,7 @@ namespace Mochicord
             respuesta = Publicada("99.0.0", buena, huella);
             Es(Novedad.Actualizar(Lado.Phoenix), 0, "actualiza");
             Es(corrido, "abc --silencio --instalar --phoenix", "pone la bajada y abre Phoenix");
+            Es(Directory.Exists(Novedad.Carpeta), false, "y no la deja guardada");
             Novedad.Actualizar(Lado.Normal);
             Es(corrido, "abc --silencio --instalar --normal", "o el normal");
             salida = 1;

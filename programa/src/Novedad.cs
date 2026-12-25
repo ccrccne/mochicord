@@ -77,7 +77,8 @@ namespace Mochicord
                 var paquete = LeerPaquete(Encoding.UTF8.GetString(Pedir(Consulta)), Instalacion.Version);
                 // El programa ya es el último y solo Discord sigue con el anterior.
                 if (paquete == null) return Ejecutar(Instalacion.Aqui, "--silencio " + abrir);
-                return Ejecutar(Bajar(paquete), "--silencio --instalar " + abrir);
+                try { return Ejecutar(Bajar(paquete), "--silencio --instalar " + abrir); }
+                finally { Instalacion.Limpiar(); } // ya no hace falta lo descargado
             }
         }
 
