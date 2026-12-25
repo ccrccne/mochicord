@@ -3669,7 +3669,12 @@ Undeafen	Quitar ensordecer
 Could not update voice state for {}.	No se pudo cambiar la voz de {}.
 Mute and deafen others on the server when you have permission.	Silencia y ensordece a otros en el servidor si tienes permiso.
 Mochicord {} is available	Mochicord {} está disponible
-Click here to download the new version.	Haz clic aquí para descargar la versión nueva.
+Click here to update. Discord closes and opens again on its own.	Haz clic aquí para actualizar. Discord se cierra y se abre solo.
+Downloading the new version. Discord closes and opens again on its own.	Descargando la versión nueva. Discord se cierra y se abre solo.
+Mochicord could not be updated	No se pudo actualizar Mochicord
+Check your internet and click here to try again.	Revisa tu internet y haz clic aquí para intentarlo de nuevo.
+The update could not be installed.	No se pudo instalar la actualización.
+Something went wrong with the update.	Algo falló con la actualización.
 Shows your other accounts as offline while you are using a different one.	Hace que tus otras cuentas aparezcan desconectadas mientras usas una distinta.
 Gives back the memory Discord no longer uses, while you are in another window.	Devuelve la memoria que Discord ya no usa, mientras estás en otra ventana.
 How often memory is cleaned	Cada cuánto se limpia la memoria

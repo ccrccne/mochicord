@@ -265,16 +265,73 @@ fn announce(version: &str) {
         return;
     }
     log(&format!("updater: version {version} is out, this is {VERSION}"));
-    let title = format!("Mochicord {version} is available");
-    let notice = serde_json::json!({
-        "title": crate::i18n::tr(&title),
-        "body": crate::i18n::tr("Click here to download the new version."),
-        "permanent": true,
-    });
-    notifications::show_clicking(&notice, Click::Update);
+    notice(
+        &format!("Mochicord {version} is available"),
+        "Click here to update. Discord closes and opens again on its own.",
+        Click::Update,
+    );
 }
 
-pub(crate) fn open_download() {
+fn notice(title: &str, body: &str, click: Click) {
+    let notice = serde_json::json!({
+        "title": crate::i18n::tr(title),
+        "body": crate::i18n::tr(body),
+        "permanent": true,
+    });
+    notifications::show_clicking(&notice, click);
+}
+
+/// The Mochicord app, which downloads the new version, checks it, puts it in place and opens Discord again.
+#[cfg(windows)]
+fn app() -> Option<PathBuf> {
+    let local = std::env::var_os("LOCALAPPDATA").map(PathBuf::from)?;
+    Some(local.join("Mochicord").join("Mochicord.exe")).filter(|app| app.is_file())
+}
+
+/// Updates from inside Discord. Phoenix is closed by the app once everything is downloaded, so this only goes on
+/// when the update failed.
+#[cfg(windows)]
+fn update_with(app: &Path) -> Result<(), String> {
+    let status = Command::new(app)
+        .args(["--silencio", "--actualizar", "--phoenix"])
+        .current_dir(app.parent().unwrap_or(app))
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .status()
+        .map_err(|err| err.to_string())?;
+    status
+        .success()
+        .then_some(())
+        .ok_or_else(|| format!("the app ended with {status}"))
+}
+
+/// What a click on the notice, or on the button in the settings, does.
+pub(crate) fn install_update() {
+    #[cfg(windows)]
+    if let Some(app) = app() {
+        {
+            let mut state = STATE.lock().unwrap_or_else(|err| err.into_inner());
+            if matches!(*state, State::Updating(_)) {
+                return;
+            }
+            *state = State::Updating("Updating...");
+        }
+        notifications::show("Downloading the new version. Discord closes and opens again on its own.");
+        std::thread::spawn(move || match update_with(&app) {
+            Ok(()) => set(State::Idle),
+            Err(err) => {
+                log(&format!("updater: could not update, {err}"));
+                set(State::Failed("The update could not be installed.".into()));
+                notice(
+                    "Mochicord could not be updated",
+                    "Check your internet and click here to try again.",
+                    Click::Update,
+                );
+            }
+        });
+        return;
+    }
     super::equicord::open(OsStr::new(RELEASES));
 }
 
@@ -359,7 +416,7 @@ fn check() {
 
 fn update() {
     if !cfg!(feature = "dev") {
-        return open_download();
+        return install_update();
     }
     let mut state = STATE.lock().unwrap_or_else(|err| err.into_inner());
     if !matches!(&*state, State::Outdated(..)) {
@@ -539,7 +596,7 @@ pub fn render(g: &Gpui) -> Div {
         State::Outdated(text, ..) => text,
         State::Updating(status) => status,
         State::Updated => "Successfully updated. Restart now to apply the changes?",
-        State::Failed(_) => "Could not complete the update check.",
+        State::Failed(_) => "Something went wrong with the update.",
     };
     let page = g.child(
         page,
@@ -572,20 +629,7 @@ pub fn render(g: &Gpui) -> Div {
             let row = g.button_with(row, "Check for Updates", SECONDARY, SMALL, false, None, false, check);
             g.child(
                 page,
-                g.button_with(
-                    row,
-                    if cfg!(feature = "dev") {
-                        "Update Now"
-                    } else {
-                        "Download"
-                    },
-                    PRIMARY,
-                    SMALL,
-                    false,
-                    None,
-                    false,
-                    update,
-                ),
+                g.button_with(row, "Update Now", PRIMARY, SMALL, false, None, false, update),
             )
         }
         _ => g.child(

@@ -32,6 +32,7 @@ export const enum IpcEvents {
     SET_SETTINGS = "VencordSetSettings",
     THEME_UPDATE = "VencordThemeUpdate",
     OPEN_EXTERNAL = "VencordOpenExternal",
+    INSTALL_UPDATE = "MochicordInstallUpdate",
 
     UPDATER_LIST_UPDATES = "VencordListUpdates",
     UPDATER_GET_REPO = "VencordGetRepo",

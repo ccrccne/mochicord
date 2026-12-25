@@ -67,6 +67,8 @@ namespace Mochicord
         public static void Limpiar()
         {
             try { Borrar(Viejo); } catch (Exception) { }
+            // Si es este mismo el que se está ejecutando, lo quita la próxima vez.
+            try { if (Directory.Exists(Novedad.Carpeta)) Directory.Delete(Novedad.Carpeta, true); } catch (Exception) { }
         }
 
         static void Borrar(string ruta) { if (File.Exists(ruta)) File.Delete(ruta); }

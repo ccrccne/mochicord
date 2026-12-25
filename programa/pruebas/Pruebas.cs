@@ -313,6 +313,47 @@ namespace Mochicord
             Es(Novedad.Leer("{\"message\":\"Not Found\"}", "1.0.0"), null, "sin versiones");
         }
 
+        static string Publicada(string version, string direccion, string huella)
+        {
+            return "{\"tag_name\":\"v" + version + "\",\"assets\":[{\"name\":\"notas.txt\"},{\"name\":\"Mochicord.exe\",\"browser_download_url\":\"" + direccion + "\",\"digest\":" + huella + "}]}";
+        }
+
+        static void ActualizarDesdeDiscord()
+        {
+            Nuevo(true);
+            const string buena = "https://github.com/ccrccne/mochicord/releases/download/v99.0.0/Mochicord.exe";
+            // SHA-256 de "abc".
+            const string huella = "\"sha256:ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad\"";
+            string respuesta = "", corrido = null;
+            int salida = 0;
+            Novedad.Pedir = d => System.Text.Encoding.UTF8.GetBytes(d == buena ? "abc" : respuesta);
+            Novedad.Ejecutar = (programa, opciones) => { corrido = (File.Exists(programa) ? File.ReadAllText(programa) : programa) + " " + opciones; return salida; };
+            Func<string> falla = () => { corrido = null; try { Novedad.Actualizar(Lado.Phoenix); return null; } catch (InvalidDataException) { return "falla"; } };
+
+            respuesta = Publicada("99.0.0", buena, huella);
+            Es(Novedad.Actualizar(Lado.Phoenix), 0, "actualiza");
+            Es(corrido, "abc --silencio --instalar --phoenix", "pone la bajada y abre Phoenix");
+            Novedad.Actualizar(Lado.Normal);
+            Es(corrido, "abc --silencio --instalar --normal", "o el normal");
+            salida = 1;
+            Es(Novedad.Actualizar(Lado.Phoenix), 1, "avisa si no se pudo");
+
+            respuesta = Publicada("99.0.0", buena, huella.Replace("ba78", "0000"));
+            Es(falla(), "falla", "otra huella"); Es(corrido, null, "no ejecuta lo que no coincide");
+            respuesta = Publicada("99.0.0", buena, "null");
+            Es(falla(), "falla", "sin huella"); Es(corrido, null, "ni lo que no puede comprobar");
+            respuesta = Publicada("99.0.0", "https://github.com/otra/mochicord/releases/download/v99.0.0/Mochicord.exe", huella);
+            Es(falla(), "falla", "de otro sitio"); Es(corrido, null, "ni lo de otro sitio");
+
+            salida = 0;
+            Instalacion.Aqui = "aqui";
+            respuesta = Publicada(Instalacion.Version, buena, huella);
+            Novedad.Actualizar(Lado.Phoenix);
+            Es(corrido, "aqui --silencio --phoenix", "si el programa ya es el último, solo lo pone en Discord");
+            Instalacion.Limpiar();
+            Es(Directory.Exists(Novedad.Carpeta), false, "no deja la descarga");
+        }
+
         static object Registrado(string nombre)
         {
             using (var clave = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(Instalacion.Registro)) return clave == null ? null : clave.GetValue(nombre);
@@ -371,7 +412,7 @@ namespace Mochicord
         static int Main()
         {
             Func<string, string, bool, string> anotar = (programa, argumentos, esperar) => { abiertos.Add(Path.GetFileName(programa) + "|" + argumentos + "|" + esperar); return null; };
-            foreach (Action prueba in new Action[] { IdaYVuelta, SinVencord, PluginRecienLlegado, Problemas, NoDejaSinDiscord, ArchivoOcupado, Reparacion, OtroProcesador, OtraPersona, VersionNueva, InstalarYDesinstalar })
+            foreach (Action prueba in new Action[] { IdaYVuelta, SinVencord, PluginRecienLlegado, Problemas, NoDejaSinDiscord, ArchivoOcupado, Reparacion, OtroProcesador, OtraPersona, VersionNueva, ActualizarDesdeDiscord, InstalarYDesinstalar })
             {
                 Discords.Arrancar = anotar;
                 Discords.Carga = Carga;

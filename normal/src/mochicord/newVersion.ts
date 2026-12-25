@@ -9,7 +9,6 @@ import { Logger } from "@utils/Logger";
 
 import { pick } from "./i18n";
 
-const RELEASES = "https://github.com/ccrccne/mochicord/releases/latest";
 const EVERY = 6 * 60 * 60 * 1000;
 const RETRY = 10 * 60 * 1000;
 
@@ -26,6 +25,20 @@ export function newer(tag: string, current: string): string | null {
     return null;
 }
 
+async function install() {
+    showNotification({
+        title: "Mochicord",
+        body: pick("Descargando la versión nueva. Discord se cierra y se abre solo.", "Downloading the new version. Discord closes and opens again on its own."),
+    });
+    if (await VencordNative.native.installUpdate()) return;
+    showNotification({
+        title: pick("No se pudo actualizar Mochicord", "Mochicord could not be updated"),
+        body: pick("Revisa tu internet y haz clic aquí para intentarlo de nuevo.", "Check your internet and click here to try again."),
+        permanent: true,
+        onClick: install,
+    });
+}
+
 let told = "";
 
 async function look() {
@@ -36,9 +49,9 @@ async function look() {
     told = version;
     showNotification({
         title: pick(`Mochicord ${version} está disponible`, `Mochicord ${version} is available`),
-        body: pick("Haz clic aquí para descargar la versión nueva.", "Click here to download the new version."),
+        body: pick("Haz clic aquí para actualizar. Discord se cierra y se abre solo.", "Click here to update. Discord closes and opens again on its own."),
         permanent: true,
-        onClick: () => VencordNative.native.openExternal(RELEASES),
+        onClick: install,
     });
 }
 

@@ -49,6 +49,7 @@ namespace Mochicord
             { "incompleto", new[] { "A este Mochicord.exe le faltan archivos. Descárgalo de nuevo.", "This Mochicord.exe is missing files. Download it again." } },
             { "no-quita", new[] { "No se pudo quitar Mochicord de Discord Phoenix. Cierra Discord y vuelve a intentarlo.", "Mochicord could not be removed from Discord Phoenix. Close Discord and try again." } },
             { "no-cierra", new[] { "Discord no se cerró. Ciérralo desde el ícono junto al reloj y vuelve a intentarlo.", "Discord did not close. Quit it from the icon next to the clock and try again." } },
+            { "no-actualiza", new[] { "No se pudo actualizar. Revisa tu internet y vuelve a intentarlo.", "The update could not be installed. Check your internet and try again." } },
             { "no-abre", new[] { "Discord no se abrió con Mochicord. Prueba \"Reparar\" o \"Abrir sin Mochicord\".", "Discord did not open with Mochicord. Try \"Repair\" or \"Open without Mochicord\"." } },
             { "falta-original", new[] { "Falta un archivo original de Discord, así que no quité nada. Reinstala Discord desde discord.com.", "An original Discord file is missing, so nothing was removed. Reinstall Discord from discord.com." } },
             { "sin-discord", new[] { "No encontré Discord en esta PC. Instálalo desde discord.com y vuelve a intentarlo.", "Discord was not found on this PC. Install it from discord.com and try again." } },
@@ -60,7 +61,8 @@ namespace Mochicord
             { "reparado", new[] { "¡Reparado! Discord se está abriendo con tus plugins.", "Repaired! Discord is opening with your plugins." } },
             { "error", new[] { "Algo falló: {0}", "Something went wrong: {0}" } },
             { "sin-mods", new[] { "Abrir sin Mochicord", "Open without Mochicord" } },
-            { "novedad", new[] { "Descargar la versión {0}", "Download version {0}" } },
+            { "novedad", new[] { "Actualizar a la versión {0}", "Update to version {0}" } },
+            { "actualizando", new[] { "Descargando la versión nueva. Discord se cierra y se abre solo.", "Downloading the new version. Discord closes and opens again on its own." } },
             { "autor", new[] { "Mochicord {0}, creado por {1}", "Mochicord {0}, made by {1}" } },
             { "desinstalar", new[] { "Desinstalar", "Uninstall" } },
             { "cancelar", new[] { "Cancelar", "Cancel" } },
@@ -122,7 +124,7 @@ namespace Mochicord
             Pieza<Button>("SinMods").Click += delegate { Abrir(Discords.Elegido(), false); };
             Pieza<Button>("Reparar").Click += delegate { Reparar(); };
             Pieza<Button>("Idioma").Click += delegate { Textos.Es = !Textos.Es; Pintar(); };
-            Pieza<Button>("Novedad").Click += delegate { Process.Start(new ProcessStartInfo(Novedad.Pagina) { UseShellExecute = true }); };
+            Pieza<Button>("Novedad").Click += delegate { PonerNueva(); };
             W.Loaded += async delegate
             {
                 nueva = await Task.Run(() => Buscar());
@@ -153,6 +155,16 @@ namespace Mochicord
                 cierre.Tick += delegate { cierre.Stop(); if (!ocupado && mensaje == "listo" && modo == Modo.Cambiar) W.Close(); };
                 cierre.Start();
             });
+        }
+
+        void PonerNueva()
+        {
+            if (modo != Modo.Cambiar) return;
+            Hacer(() =>
+            {
+                if (Novedad.Actualizar(Discords.Abierto() ?? Discords.Elegido()) != 0) throw new Aviso("no-actualiza");
+                return null;
+            }, "instalado", "actualizando", () => { Instalado = true; W.Close(); });
         }
 
         void Reparar()
@@ -464,7 +476,7 @@ namespace Mochicord
             Pieza<Button>("Novedad").Content = string.Format(Textos.De("novedad"), nueva);
             Pieza<Button>("Novedad").Visibility = nueva == null ? Visibility.Collapsed : Visibility.Visible;
             Pieza<TextBlock>("Autor").Text = string.Format(Textos.De("autor"), Instalacion.Version, Instalacion.Autor);
-            foreach (string b in new[] { "SinMods", "Reparar", "Quitar", "PanelSi", "PanelNo" }) Pieza<Button>(b).IsEnabled = !ocupado;
+            foreach (string b in new[] { "Novedad", "SinMods", "Reparar", "Quitar", "PanelSi", "PanelNo" }) Pieza<Button>(b).IsEnabled = !ocupado;
             Pieza<Button>("SinMods").Content = Textos.De("sin-mods");
             Pieza<Button>("Reparar").Content = Textos.De("reparar");
             Pieza<Button>("Reparar").ToolTip = Textos.De("reparar-ayuda");
@@ -531,6 +543,7 @@ namespace Mochicord
             Func<string, bool> pide = o => Array.IndexOf(opciones, o) >= 0;
             try
             {
+                if (pide("--actualizar")) return Novedad.Actualizar(pide("--phoenix") ? Lado.Phoenix : Lado.Normal);
                 if (pide("--instalar")) Instalacion.Instalar(Instalacion.TieneEscritorio);
                 if (pide("--normal")) Discords.Abrir(Lado.Normal, true);
                 if (pide("--phoenix")) Discords.Abrir(Lado.Phoenix, true);
