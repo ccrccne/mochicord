@@ -1,9 +1,11 @@
 // Every typing indicator Phoenix sends starts in one function, which returns
 // nothing. Returning early is the same exit its throttle takes. See docs/re/typing.md.
 
+use std::sync::Mutex;
 #[cfg(all(windows, target_arch = "x86_64"))]
 use std::sync::atomic::AtomicBool;
 use std::sync::atomic::{AtomicU8, AtomicUsize, Ordering};
+use std::time::{Duration, Instant};
 
 use serde_json::Value;
 
@@ -19,6 +21,27 @@ static POLICY: AtomicU8 = AtomicU8::new(0);
 static SCOPED_BLOCK_LOGGED: AtomicBool = AtomicBool::new(false);
 static TRAMPOLINE: AtomicUsize = AtomicUsize::new(0);
 
+/// The channel last typed in, whether it may show the indicator, and when the plugin said so.
+type Decided = Mutex<Option<(usize, bool, Instant)>>;
+static DECIDED: Decided = Mutex::new(None);
+const DECISION_LASTS: Duration = Duration::from_secs(5);
+
+/// Phoenix comes here with every letter, and the plugin only answers for the first one of a while. Without an answer
+/// the indicator stays hidden, and the next letter asks again.
+#[cfg(any(test, all(windows, target_arch = "x86_64")))]
+fn decide(decided: &Decided, channel: usize, now: Instant, ask: impl FnOnce() -> Option<bool>) -> bool {
+    let known = *decided.lock().unwrap_or_else(|error| error.into_inner());
+    if let Some((of, allowed, since)) = known
+        && of == channel
+        && now.saturating_duration_since(since) < DECISION_LASTS
+    {
+        return allowed;
+    }
+    let answer = ask();
+    *decided.lock().unwrap_or_else(|error| error.into_inner()) = answer.map(|allowed| (channel, allowed, now));
+    answer.unwrap_or(false)
+}
+
 type Entry = extern "C-unwind" fn(usize, usize, usize, usize, usize, usize);
 
 extern "C-unwind" fn detour(handle: usize, arg1: usize, channel: usize, arg3: usize, arg4: usize, arg5: usize) {
@@ -32,12 +55,16 @@ extern "C-unwind" fn detour(handle: usize, arg1: usize, channel: usize, arg3: us
 
         // The Win64 typing entry takes the channel snowflake as its third argument.
         // Check the policy here before Phoenix can send through any transport.
-        let data = serde_json::json!({ "channel_id": channel.to_string() });
-        let allowed = matches!(
-            gateway::local("equicord:typing-before", data.to_string()),
-            Some(Verdict::Replace(decision))
-                if serde_json::from_str::<Value>(&decision).is_ok_and(|value| value["allow"] == true)
-        );
+        let allowed = decide(&DECIDED, channel, Instant::now(), || {
+            let data = serde_json::json!({ "channel_id": channel.to_string() });
+            match gateway::local("equicord:typing-before", data.to_string()) {
+                Some(Verdict::Replace(decision)) => {
+                    Some(serde_json::from_str::<Value>(&decision).is_ok_and(|value| value["allow"] == true))
+                }
+                Some(Verdict::Drop) => Some(false),
+                _ => None,
+            }
+        });
         if !allowed {
             if !SCOPED_BLOCK_LOGGED.swap(true, Ordering::Relaxed) {
                 crate::log("typing: blocked an outgoing indicator by channel policy");
@@ -108,6 +135,7 @@ pub fn install(image: &Image) -> String {
                     0
                 };
                 POLICY.store(policy, Ordering::Relaxed);
+                *DECIDED.lock().unwrap_or_else(|error| error.into_inner()) = None;
                 Ok(Value::Null)
             });
             format!("typing: hooked at {target:#x}")
@@ -121,6 +149,25 @@ mod tests {
     use crate::utils::arguments;
     use crate::utils::image::testing::load;
     use crate::utils::pins::Pins;
+
+    #[test]
+    fn asks_the_plugin_once_for_many_letters() {
+        use super::{DECISION_LASTS, Decided, decide};
+        let decided = Decided::default();
+        let start = std::time::Instant::now();
+        let never = || -> Option<bool> { panic!("asked again") };
+        assert!(!decide(&decided, 1, start, || None), "hidden without an answer");
+        assert!(decide(&decided, 1, start, || Some(true)));
+        assert!(decide(&decided, 1, start + DECISION_LASTS / 2, never));
+        assert!(!decide(&decided, 2, start, || Some(false)), "another channel");
+        assert!(!decide(&decided, 2, start, never));
+        assert!(decide(&decided, 2, start + DECISION_LASTS, || Some(true)));
+        *decided.lock().unwrap() = None;
+        assert!(
+            !decide(&decided, 2, start + DECISION_LASTS, || Some(false)),
+            "the settings changed"
+        );
+    }
 
     #[test]
     fn locates_the_entry() {

@@ -54,7 +54,7 @@ const modifierKeys = [["ctrl", "control"], ["alt", "alt"], ["shift", "shift"], [
 const listeners = { keydown: new Map<KeyListener, boolean>(), keyup: new Map<KeyListener, boolean>() };
 let held: Equicord.Modifiers = { ctrl: false, alt: false, shift: false, meta: false };
 const pressed = new Map<string, [key: string, code: string]>();
-let stopPreventing: (() => void) | undefined;
+let stopPreventing: (() => void)[] = [];
 let stopListening: (() => void)[] = [];
 
 function dispatch(type: KeyboardEvent["type"], data: Equicord.KeyEvent, passive: boolean | null): boolean {
@@ -102,11 +102,15 @@ function modifiersChanged(next: Equicord.Modifiers): void {
 
 function sync(): void {
     const preventing = [...listeners.keydown.values()].some(passive => !passive);
-    if (preventing && !stopPreventing) {
-        stopPreventing = addGatewayInterceptor("equicord:keydown", (data: Equicord.KeyEvent) => dispatch("keydown", data, false) ? false : undefined);
-    } else if (!preventing && stopPreventing) {
-        stopPreventing();
-        stopPreventing = undefined;
+    if (preventing && !stopPreventing.length) {
+        stopPreventing = [
+            addGatewayInterceptor("equicord:keydown", (data: Equicord.KeyEvent) => dispatch("keydown", data, false) ? false : undefined),
+            // What is typed into a text field does not wait for an answer, so these cannot be prevented.
+            addGatewayListener("equicord:text-key", (data: Equicord.KeyEvent) => void dispatch("keydown", data, false)),
+        ];
+    } else if (!preventing) {
+        for (const stop of stopPreventing) stop();
+        stopPreventing = [];
     }
     const listening = listeners.keydown.size + listeners.keyup.size > 0;
     if (listening && !stopListening.length) {

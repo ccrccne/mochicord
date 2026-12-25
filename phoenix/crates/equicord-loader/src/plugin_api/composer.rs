@@ -470,7 +470,15 @@ pub fn install(image: &Image) -> String {
             .as_str()
             .and_then(|id| id.parse().ok())
             .ok_or("getDraft expects a channel id")?;
-        Ok(json!(drafts().get(&channel).map_or("", |draft| draft.text.as_str())))
+        // Plugins ask with every letter, and what is in the chat input needs no file.
+        let live = DRAFTS
+            .lock()
+            .unwrap_or_else(|error| error.into_inner())
+            .get(&channel)
+            .map(|draft| draft.text.clone());
+        Ok(json!(live.unwrap_or_else(|| {
+            drafts().remove(&channel).map(|draft| draft.text).unwrap_or_default()
+        })))
     });
     natives::register("getDrafts", |_| {
         Ok(drafts()

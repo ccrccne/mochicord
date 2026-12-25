@@ -11339,7 +11339,11 @@ fn unmodified_keybinds_require_known_non_text_focus() {
     settings_model::set("plugins.RandomVoice.keybindEnabled", true);
     rig.builtin("RandomVoice");
     rig.ui_action("RandomVoice", "keybind", "record-keybind", None);
-    rig.before("equicord:keydown", r#"{"key":"r"}"#);
+    // What is typed into a text field reaches the plugins too, without Phoenix waiting for them.
+    rig.after(
+        "equicord:text-key",
+        r#"{"key":"r","keyChar":"r","textInputFocused":true}"#,
+    );
     assert_eq!(rig.storage("RandomVoice")["keybind"], json!(["R"]));
     rig.builtin("ChannelTabs");
     rig.pump();

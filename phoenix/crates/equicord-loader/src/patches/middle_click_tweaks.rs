@@ -424,6 +424,35 @@ fn text_focus_offset(image: &Image) -> Result<usize, String> {
     Ok(offset)
 }
 
+/// Whether a key only changes the text of the field that has the focus. No plugin takes these from Phoenix, and waiting
+/// for the answer of a busy one makes the letters appear late.
+fn types_text(data: &serde_json::Value) -> bool {
+    if data["textInputFocused"] != true || ["ctrl", "alt", "meta"].iter().any(|held| data[held] == true) {
+        return false;
+    }
+    let key = data["key"].as_str().unwrap_or_default();
+    let one = |text: &str| {
+        let mut chars = text.chars();
+        chars.next().is_some_and(|char| !char.is_control()) && chars.next().is_none()
+    };
+    matches!(key, "space" | "backspace" | "delete") || one(key) || data["keyChar"].as_str().is_some_and(one)
+}
+
+/// Tells the plugins about a key, and whether one of them takes it from Phoenix.
+fn key_down(data: &serde_json::Value) -> bool {
+    use crate::api::gateway::{self, Verdict};
+
+    let text = data.to_string();
+    if types_text(data) {
+        gateway::emit("equicord:text-key", &text);
+        gateway::emit("equicord:keydown", &text);
+        return false;
+    }
+    let verdict = gateway::local("equicord:keydown", text.clone());
+    gateway::emit("equicord:keydown", &text);
+    matches!(verdict, Some(Verdict::Drop))
+}
+
 type DispatchEvent = extern "Rust" fn(*mut c_void, *const u8, *mut c_void) -> (bool, bool);
 
 extern "Rust" fn dispatch_event_detour<const KEYBOARD_ONLY: bool>(
@@ -498,7 +527,7 @@ extern "Rust" fn dispatch_event_detour<const KEYBOARD_ONLY: bool>(
         }
     }
     if matches!(kind, KEY_DOWN | KEY_UP | MODIFIERS_CHANGED) {
-        use crate::api::gateway::{self, Verdict};
+        use crate::api::gateway;
 
         // SAFETY: the validated dispatch entry receives a PlatformInput. Key events keep the key String at 0x08,
         // key_char Option<String> at 0x20, modifiers at 0x38 and is_held at 0x40, modifiers_changed its modifiers at 0x04.
@@ -534,14 +563,11 @@ extern "Rust" fn dispatch_event_detour<const KEYBOARD_ONLY: bool>(
                 return false;
             }
             data["repeat"] = (event.add(0x40).read() != 0).into();
-            let data = data.to_string();
             if KEYBOARD_ONLY {
-                gateway::emit("equicord:keydown", &data);
+                gateway::emit("equicord:keydown", &data.to_string());
                 return false;
             }
-            let verdict = gateway::local("equicord:keydown", data.clone());
-            gateway::emit("equicord:keydown", &data);
-            matches!(verdict, Some(Verdict::Drop))
+            key_down(&data)
         })
         .unwrap_or(false);
         // The key strings of a prevented event are never freed, a few bytes per press.
@@ -823,6 +849,55 @@ fn passive_keyboard_entry(image: &Image) -> Result<usize, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn typing_a_text_does_not_wait_for_the_plugins() {
+        use crate::api::gateway::{self, Owner, Verdict};
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        use std::time::{Duration, Instant};
+
+        const BUSY: Duration = Duration::from_millis(80);
+        static TYPED: AtomicUsize = AtomicUsize::new(0);
+        let owner = Owner::new();
+        let ids = [
+            gateway::before(owner, "equicord:keydown", |_, _| {
+                std::thread::sleep(BUSY);
+                Verdict::Drop
+            }),
+            gateway::after(owner, "equicord:text-key", |_, _| {
+                TYPED.fetch_add(1, Ordering::Relaxed);
+            }),
+        ];
+        let press = |key: &str, text: Option<&str>, focused: Option<bool>, held: &str| {
+            let data = serde_json::json!({
+                "key": key, "keyChar": text, "textInputFocused": focused, "repeat": false,
+                "ctrl": held.contains("ctrl"), "alt": held.contains("alt"), "shift": held.contains("shift"), "meta": false,
+            });
+            let start = Instant::now();
+            let prevented = super::key_down(&data);
+            (prevented, start.elapsed() >= BUSY)
+        };
+        let typed = [
+            press("a", Some("a"), Some(true), ""),
+            press("a", Some("A"), Some(true), "shift"),
+            press("ñ", Some("ñ"), Some(true), ""),
+            press("space", Some(" "), Some(true), ""),
+            press("backspace", None, Some(true), ""),
+        ];
+        let asked = [
+            press("b", None, Some(true), "ctrl shift"),
+            press("a", Some("a"), Some(false), ""),
+            press("a", Some("a"), None, ""),
+            press("escape", None, Some(true), ""),
+            press("enter", Some("\n"), Some(true), ""),
+            press("up", None, Some(true), ""),
+            press("f1", None, Some(true), ""),
+        ];
+        ids.into_iter().for_each(gateway::remove);
+        assert_eq!(typed, [(false, false); 5]);
+        assert_eq!(asked, [(true, true); 7]);
+        assert_eq!(TYPED.load(Ordering::Relaxed), typed.len());
+    }
 
     #[test]
     fn locates_mac_keyboard() {
